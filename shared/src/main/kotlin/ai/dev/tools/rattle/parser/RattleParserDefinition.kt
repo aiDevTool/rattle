@@ -3,7 +3,7 @@ package ai.dev.tools.rattle.parser
 import ai.dev.tools.rattle.lang.RattleLanguage
 import ai.dev.tools.rattle.lexer.RattleLexer
 import ai.dev.tools.rattle.lexer.RtTokens
-import ai.dev.tools.rattle.psi.RtElement
+import ai.dev.tools.rattle.psi.RtPsiElements
 import ai.dev.tools.rattle.psi.RtFile
 import com.intellij.lang.ASTNode
 import com.intellij.lang.ParserDefinition
@@ -38,7 +38,7 @@ class RattleParserDefinition : ParserDefinition {
 
     override fun getStringLiteralElements(): TokenSet = RtTokens.STRING_LITERALS
 
-    override fun createElement(node: ASTNode): PsiElement = RtElement(node)
+    override fun createElement(node: ASTNode): PsiElement = RtPsiElements.create(node)
 
     override fun createFile(viewProvider: FileViewProvider): PsiFile = RtFile(viewProvider)
 

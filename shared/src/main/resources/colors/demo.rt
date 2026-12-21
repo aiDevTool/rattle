@@ -1,0 +1,50 @@
+//! A stack of at most eight items.
+<a>#![</a><a>targets</a>("x86_64-linux")<a>]</a>
+
+use <mo>std</mo>::<mo>marker</mo>::<ty>Model</ty>;
+
+ghost { from native.List use length };
+
+const <c>LIMIT</c>: <p>usize</p> = 8;
+
+/// The items, with the newest last.
+<a>#[</a><a>derive</a>(Drop)<a>]</a>
+pub struct <s>Stack</s><<tp>T</tp>> {
+    <f>slots</f>: [<ty>Slot</ty><<ty>T</ty>>; 8],
+    <f>len</f>: <p>usize</p>,
+    ghost <g>packed</g>: { len ≤ 8 × specs.AreFullIn slots 0 len },
+}
+
+pub trait <t>Score</t> {
+    ghost <g>value</g>: { Self → ℕ };
+
+    fn <fd>score</fd>(&self) -> <p>u8</p>
+        ensures { result ≡ value self.now };
+}
+
+impl<<tp>T</tp>> <ty>Stack</ty><<ty>T</ty>> {
+    <ca>#[</ca><ca>total</ca><ca>]</ca>
+    pub fn <fd>pop</fd>(&mut self) -> <ty>T</ty>
+        requires { 0 < length self.old }
+        ensures <g>popped</g> { self.old ≡ self.new ++ [ result ] }
+    {
+        self.<f>len</f> -= 1;
+        <ck>prove</ck><ck>!</ck> { self.len < 8 };
+        self.<f>slots</f>[self.<f>len</f>].<mc>take</mc>()
+    }
+}
+
+fn <fd>count_above</fd>(<pa>readings</pa>: &[<p>u32</p>], <pa>limit</pa>: <p>u32</p>) -> <p>usize</p> {
+    let mut <mb>count</mb> = 0;
+    <l>'scan</l>: for &x in readings {
+        if x > limit {
+            count += 1;
+            <m>println</m><m>!</m>("above: {x}");
+        } else if x == 0 {
+            break <l>'scan</l>;
+        }
+    }
+    let pinned = &<k>pin</k> mut <fc>make</fc>(<c>LIMIT</c>, 'a', 1.5e3, b"bytes");
+    unsafe { /* never run */ }
+    count
+}

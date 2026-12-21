@@ -109,7 +109,7 @@ Rattle File
             PsiElement(Rt:::)('::')
             PsiElement(Rt:IDENTIFIER)('x')
           PsiElement(Rt:))(')')
-        PsiElement(Rt:IDENTIFIER)('pin')
+        PsiElement(Rt:pin)('pin')
         PsiElement(Rt:IDENTIFIER)('fut')
         PsiElement(Rt::)(':')
         PATH_TYPE
@@ -319,7 +319,7 @@ Rattle File
           PsiElement(Rt:()('(')
           SELF_PARAMETER
             PsiElement(Rt:&)('&')
-            PsiElement(Rt:IDENTIFIER)('pin')
+            PsiElement(Rt:pin)('pin')
             PsiElement(Rt:mut)('mut')
             PsiElement(Rt:self)('self')
           PsiElement(Rt:))(')')
@@ -606,7 +606,7 @@ Rattle File
       PsiElement(Rt:{)('{')
       PsiElement(Rt:})('}')
   FUNCTION
-    PsiElement(Rt:IDENTIFIER)('asm')
+    PsiElement(Rt:asm)('asm')
     PsiElement(Rt:fn)('fn')
     PsiElement(Rt:IDENTIFIER)('add')
     VALUE_PARAMETER_LIST
@@ -636,7 +636,7 @@ Rattle File
       PsiElement(Rt:{)('{')
       PsiElement(Rt:})('}')
   FUNCTION
-    PsiElement(Rt:IDENTIFIER)('safe')
+    PsiElement(Rt:safe)('safe')
     PsiElement(Rt:fn)('fn')
     PsiElement(Rt:IDENTIFIER)('checked')
     VALUE_PARAMETER_LIST
@@ -644,7 +644,7 @@ Rattle File
       PsiElement(Rt:))(')')
     PsiElement(Rt:;)(';')
   MACRO_RULES
-    PsiElement(Rt:IDENTIFIER)('macro_rules')
+    PsiElement(Rt:macro_rules)('macro_rules')
     PsiElement(Rt:!)('!')
     PsiElement(Rt:IDENTIFIER)('counters')
     TOKEN_TREE

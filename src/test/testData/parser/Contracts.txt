@@ -129,7 +129,7 @@ Rattle File
       PsiElement(Rt:,)(',')
       VALUE_PARAMETER
         BINDING_PAT
-          PsiElement(Rt:IDENTIFIER)('pin')
+          PsiElement(Rt:pin)('pin')
           PsiElement(Rt:IDENTIFIER)('y')
         PsiElement(Rt::)(':')
         PATH_TYPE

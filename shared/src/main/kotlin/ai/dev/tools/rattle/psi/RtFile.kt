@@ -8,7 +8,7 @@ import com.intellij.lang.ASTNode
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.psi.FileViewProvider
 
-class RtFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, RattleLanguage) {
+class RtFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, RattleLanguage), RtItemsOwner {
     override fun getFileType(): FileType = RattleFileType
 
     override fun toString(): String = "Rattle File"

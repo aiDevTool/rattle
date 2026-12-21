@@ -6,5 +6,12 @@
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
+        <lang.psiStructureViewFactory language="Rattle"
+                                      implementationClass="ai.dev.tools.rattle.ide.structure.RattleStructureViewFactory"/>
+        <lang.foldingBuilder language="Rattle"
+                             implementationClass="ai.dev.tools.rattle.ide.folding.RattleFoldingBuilder"/>
+        <breadcrumbsInfoProvider implementation="ai.dev.tools.rattle.ide.navigation.RattleBreadcrumbsProvider"/>
+        <annotator language="Rattle"
+                   implementationClass="ai.dev.tools.rattle.ide.annotator.RattleHighlightingAnnotator"/>
     </extensions>
 </idea-plugin>

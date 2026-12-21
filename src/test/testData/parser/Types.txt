@@ -209,7 +209,7 @@ Rattle File
         PsiElement(Rt::)(':')
         REF_TYPE
           PsiElement(Rt:&)('&')
-          PsiElement(Rt:IDENTIFIER)('pin')
+          PsiElement(Rt:pin)('pin')
           PsiElement(Rt:const)('const')
           PATH_TYPE
             PATH

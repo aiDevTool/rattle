@@ -106,6 +106,12 @@ class RtParsing(val b: PsiBuilder) {
         start.error(message)
     }
 
+    /** Reads a word that is a keyword only here, such as `pin`. */
+    fun keyword(type: IElementType) {
+        b.remapCurrentToken(type)
+        b.advanceLexer()
+    }
+
     /** Reads a name, whatever word spells it. */
     fun identifier(what: String = "a name"): Boolean {
         if (atIdentifier()) {
@@ -149,16 +155,39 @@ class RtParsing(val b: PsiBuilder) {
         (atWord("safe") && (nth(1) === RtTokens.FN || nth(1) === RtTokens.STATIC)) ||
             (atWord("asm") && nth(1) === RtTokens.FN)
 
-    /** Where an item starts among a block's statements. */
-    fun atItem(): Boolean = when (b.tokenType) {
+    /** Where an item starts among a block's statements, [steps] tokens from here. */
+    fun atItem(steps: Int = 0): Boolean = when (nth(steps)) {
         RtTokens.PUB, RtTokens.FINAL, RtTokens.FN, RtTokens.STRUCT, RtTokens.ENUM, RtTokens.TRAIT, RtTokens.IMPL,
         RtTokens.TYPE, RtTokens.STATIC, RtTokens.MOD, RtTokens.GHOST, RtTokens.USE, RtTokens.EXTERN,
         -> true
-        RtTokens.ASYNC -> nth(1) === RtTokens.FN || nth(1) === RtTokens.UNSAFE
-        RtTokens.CONST -> nth(1) !== RtTokens.LBRACE
-        RtTokens.UNSAFE -> nth(1) !== RtTokens.LBRACE
-        else -> atMacroRules() || (atWord("asm") && nth(1) === RtTokens.FN) ||
-            (atWord("safe") && (nth(1) === RtTokens.FN || nth(1) === RtTokens.STATIC))
+        RtTokens.ASYNC -> nth(steps + 1) === RtTokens.FN || nth(steps + 1) === RtTokens.UNSAFE
+        RtTokens.CONST -> nth(steps + 1) !== RtTokens.LBRACE
+        RtTokens.UNSAFE -> nth(steps + 1) !== RtTokens.LBRACE
+        RtTokens.IDENTIFIER -> atMacroRules(steps) || (nthWord(steps, "asm") && nth(steps + 1) === RtTokens.FN) ||
+            (nthWord(steps, "safe") && (nth(steps + 1) === RtTokens.FN || nth(steps + 1) === RtTokens.STATIC))
+        else -> false
+    }
+
+    /** How many tokens the attributes that start here take. */
+    fun attributesLength(): Int {
+        var steps = 0
+        while (nth(steps) === RtTokens.POUND) {
+            var end = steps + 1
+            if (nth(end) === RtTokens.BANG) end++
+            if (nth(end) !== RtTokens.LBRACKET) break
+            var depth = 0
+            while (true) {
+                when (nth(end)) {
+                    null -> return end
+                    RtTokens.LBRACKET -> depth++
+                    RtTokens.RBRACKET -> depth--
+                }
+                end++
+                if (depth == 0) break
+            }
+            steps = end
+        }
+        return steps
     }
 
     /** Reads an item, if one starts here. */
@@ -189,7 +218,7 @@ class RtParsing(val b: PsiBuilder) {
         }
         eat(RtTokens.ASYNC)
         eat(RtTokens.UNSAFE)
-        if (atModifierWord()) advance()
+        if (atModifierWord()) keyword(if (atWord("asm")) RtTokens.ASM else RtTokens.SAFE)
         val type = declaration()
         if (type != null) {
             start.done(type)
@@ -333,7 +362,7 @@ class RtParsing(val b: PsiBuilder) {
             }
             else -> {
                 if (!atMacroRules()) return null
-                advance()
+                keyword(RtTokens.MACRO_RULES)
                 advance()
                 identifier("the macro's name")
                 itemGroup()
@@ -496,7 +525,7 @@ class RtParsing(val b: PsiBuilder) {
     /** `pin mut`, `pin const`, `mut` or nothing. */
     fun access() {
         if (atPin()) {
-            advance()
+            keyword(RtTokens.PIN)
             if (!eat(RtTokens.CONST)) eat(RtTokens.MUT)
         } else {
             eat(RtTokens.MUT)
@@ -506,7 +535,7 @@ class RtParsing(val b: PsiBuilder) {
     /** After a `&`, `pin` needs `const` or `mut`. */
     fun borrowAccess() {
         if (atWord("pin") && (nth(1) === RtTokens.CONST || nth(1) === RtTokens.MUT)) {
-            advance()
+            keyword(RtTokens.PIN)
             advance()
         } else {
             eat(RtTokens.MUT)
@@ -652,7 +681,7 @@ class RtParsing(val b: PsiBuilder) {
             start.done(RtElementTypes.GHOST_FIELD)
             return true
         }
-        if (atPin()) advance()
+        if (atPin()) keyword(RtTokens.PIN)
         if (!atIdentifier()) {
             if (b.currentOffset == before) {
                 start.drop()
@@ -673,7 +702,7 @@ class RtParsing(val b: PsiBuilder) {
         val before = b.currentOffset
         attributes()
         visibility()
-        if (atPin()) advance()
+        if (atPin()) keyword(RtTokens.PIN)
         if (!type()) {
             if (b.currentOffset == before) {
                 start.drop()

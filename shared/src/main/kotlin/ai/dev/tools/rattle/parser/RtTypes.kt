@@ -267,7 +267,7 @@ private fun RtParsing.generic(): Boolean {
             start.done(RtElementTypes.CONST_PARAMETER)
         }
         atLevel() -> {
-            advance()
+            keyword(RtTokens.LEVEL)
             identifier()
             start.done(RtElementTypes.LEVEL_PARAMETER)
         }
@@ -311,7 +311,7 @@ private fun RtParsing.predicate(): Boolean {
     val start = mark()
     when {
         atLogic() -> {
-            advance()
+            keyword(RtTokens.LOGIC)
             identifier()
         }
         atIdentifier() && nth(1) === RtTokens.GT && nth(2) === RtTokens.EQ -> {

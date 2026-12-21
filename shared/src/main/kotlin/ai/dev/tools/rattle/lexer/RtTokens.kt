@@ -101,6 +101,23 @@ object RtTokens {
     @JvmField val SPEC = RtTokenType("spec")
     @JvmField val TOTAL_IF = RtTokenType("total_if")
 
+    // Words that the parser reads as keywords in one place each. The lexer gives them as identifiers.
+    /** `&pin mut`, `&pin const`, `pin` before a field, a parameter or a binding. */
+    @JvmField val PIN = RtTokenType("pin")
+    /** `&raw const` and `&raw mut`. */
+    @JvmField val RAW = RtTokenType("raw")
+    /** `safe fn` and `safe static`, in an `extern` block. */
+    @JvmField val SAFE = RtTokenType("safe")
+    /** `asm fn`, whose body is machine code. */
+    @JvmField val ASM = RtTokenType("asm")
+    /** A universe level among generic parameters: `<level l>`. */
+    @JvmField val LEVEL = RtTokenType("level")
+    /** `logic l`, among a `where`'s predicates. */
+    @JvmField val LOGIC = RtTokenType("logic")
+    /** `do { .. } finally { .. }` */
+    @JvmField val FINALLY = RtTokenType("finally")
+    @JvmField val MACRO_RULES = RtTokenType("macro_rules")
+
     // Punctuation
     @JvmField val SHL_EQ = RtTokenType("<<=")
     @JvmField val SHR_EQ = RtTokenType(">>=")
@@ -219,10 +236,15 @@ object RtTokens {
     @JvmField
     val CONTEXTUAL_CLAUSE_KEYWORDS = TokenSet.create(ALWAYS, CANCELED, PANICS_ONLY_IF, SPEC, TOTAL_IF)
 
+    /** The words that only the parser knows for keywords. */
+    @JvmField
+    val PARSER_KEYWORDS = TokenSet.create(PIN, RAW, SAFE, ASM, LEVEL, LOGIC, FINALLY, MACRO_RULES)
+
     @JvmField
     val KEYWORD_SET: TokenSet = TokenSet.orSet(
         TokenSet.create(*KEYWORDS.values.filter { it !== UNDERSCORE }.toTypedArray()),
         CONTEXTUAL_CLAUSE_KEYWORDS,
+        PARSER_KEYWORDS,
         TokenSet.create(RESERVED_KEYWORD),
     )
 }

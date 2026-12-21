@@ -686,7 +686,7 @@ Rattle File
       EXPR_STMT
         REF_EXPR
           PsiElement(Rt:&)('&')
-          PsiElement(Rt:IDENTIFIER)('raw')
+          PsiElement(Rt:raw)('raw')
           PsiElement(Rt:const)('const')
           PATH_EXPR
             PATH
@@ -695,7 +695,7 @@ Rattle File
       EXPR_STMT
         REF_EXPR
           PsiElement(Rt:&)('&')
-          PsiElement(Rt:IDENTIFIER)('pin')
+          PsiElement(Rt:pin)('pin')
           PsiElement(Rt:mut)('mut')
           PATH_EXPR
             PATH
@@ -734,7 +734,7 @@ Rattle File
                   PsiElement(Rt:()('(')
                   PsiElement(Rt:))(')')
             PsiElement(Rt:})('}')
-          PsiElement(Rt:IDENTIFIER)('finally')
+          PsiElement(Rt:finally)('finally')
           BLOCK
             PsiElement(Rt:{)('{')
             EXPR_STMT

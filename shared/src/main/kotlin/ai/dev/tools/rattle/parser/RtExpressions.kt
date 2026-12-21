@@ -130,7 +130,7 @@ private fun RtParsing.unary(structs: Boolean): PsiBuilder.Marker? {
             val start = mark()
             advance()
             if (atWord("raw") && (nth(1) === RtTokens.CONST || nth(1) === RtTokens.MUT)) {
-                advance()
+                keyword(RtTokens.RAW)
                 advance()
             } else {
                 borrowAccess()
@@ -478,7 +478,7 @@ private fun RtParsing.blockLike(): PsiBuilder.Marker {
         RtTokens.DO -> {
             advance()
             blockOrError()
-            if (atWord("finally")) advance() else error("Expected 'finally'")
+            if (atWord("finally")) keyword(RtTokens.FINALLY) else error("Expected 'finally'")
             blockOrError()
             start.done(RtElementTypes.DO_FINALLY_EXPR)
         }
@@ -566,12 +566,7 @@ private fun RtParsing.startsBracedCall(): Boolean {
 /** Reads a statement, if one starts here. */
 fun RtParsing.statement(): Boolean {
     if (at(RtTokens.POUND)) {
-        if (nth(1) === RtTokens.BANG) return item()
-        val start = mark()
-        attributes()
-        val isItem = atItem()
-        start.rollbackTo()
-        if (isItem) return item()
+        if (nth(1) === RtTokens.BANG || atItem(attributesLength())) return item()
     } else if (atItem()) {
         return item()
     }
