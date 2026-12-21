@@ -1,0 +1,13 @@
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.platform.backend"/>
+        <module name="intellij.platform.kernel.backend"/>
+        <module name="rattle.shared"/>
+
+        <plugin id="com.jetbrains.rust"/>
+        <module name="intellij.platform.lsp"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+    </extensions>
+</idea-plugin>
