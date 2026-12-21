@@ -27,6 +27,17 @@ dependencies {
 
         testFramework(TestFrameworkType.Platform)
     }
+
+    testImplementation(libs.junit)
+    testImplementation(libs.opentest4j)
+}
+
+tasks.test {
+    // The corpus tests read every Rattle and AnTT file of a checkout of https://github.com/anthropics/rattle.
+    val corpus = providers.gradleProperty("rattle.corpus")
+        .orElse(layout.projectDirectory.dir("reference/rattle-lang").asFile.absolutePath)
+    systemProperty("rattle.corpus", corpus.get())
+    maxHeapSize = "2g"
 }
 
 intellijPlatform {

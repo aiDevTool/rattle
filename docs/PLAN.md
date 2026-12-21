@@ -1,0 +1,167 @@
+# Rattle IntelliJ plugin — мегаплан
+
+Плагин поддержки языка [Rattle](https://github.com/anthropics/rattle) (`.rt`) и языка его контрактов и
+доказательств AnTT (`.antt`) для IDE на платформе IntelliJ. Ориентир по набору фич — плагин Rust /
+RustRover.
+
+## 1. Что изучено (всё лежит локально в `reference/`, в git не попадает)
+
+| Каталог | Что это |
+|---|---|
+| `reference/rattle-lang/` | Клон `anthropics/rattle`: компилятор, библиотека, 7 643 файла `.rt`, 20 566 файлов `.antt`, документация |
+| `reference/rustrover-plugin/resources/` | Все дескрипторы и ресурсы Rust-плагина из локального RustRover 2026.3 (RR-263.9005.96): 55 XML, описания инспекций и интеншенов, live/postfix/file templates |
+| `reference/rust-plugin-marketplace/` | Тот же плагин с Marketplace (id 22407, сборка 263.9005.96, mac-arm64) |
+| `reference/docs/jetbrains/` | `rust-plugin.html`, лендинг `jetbrains.com/rust`, 401 страница справки RustRover + оглавление |
+| `reference/plugins-examples/intellij-rust/` | Открытый предшественник Rust-плагина (MIT) — основной образец архитектуры |
+| `reference/plugins-examples/intellij-community/` | Официальные плагины TOML, Shell, YAML, Properties, EditorConfig, JSON |
+| `reference/plugins-examples/intellij-plugins/` | Официальные Terraform/HCL и Protobuf |
+| `reference/plugins-examples/{Grammar-Kit,intellij-sdk-code-samples,intellij-platform-plugin-template}` | Инструменты и образцы SDK |
+
+### Ключевые факты о языке
+
+- **Rattle** — синтаксис Rust плюс: клаузы контрактов после сигнатуры (`requires`, `ensures`, `ghost x: {..}`,
+  `total_if`, `panics_only_if`, `canceled`, `always`, `spec`, `for ".." {..}`, формы `requires*`, `requires io`,
+  именованные клаузы), ghost-поля и ghost-члены трейтов/impl, `ghost { from .. use .. };`, `prove! { .. }`,
+  `&pin mut` / `&pin const`, `pin`-поля, `asm fn`, `safe fn`, `final`, именованные impl (`impl Ord for P as ByX`),
+  `do { } finally { }`, параметры `level`/`logic`. Нет `union`, `static mut` и т.д.
+- Текст в фигурных скобках клаузы — **AnTT**, и заканчивается он по правилам AnTT (комментарии `--`, `{- -}`,
+  строки, `«имена»` не считаются скобками).
+- Формальная грамматика есть в самом компиляторе: `rattle/compiler/syntax/specs/` (`Tokens`, `Lookahead`,
+  `Grammar/*`, `AnttText`, `Hints`, `Literals`). Парсер плагина пишется 1:1 по ней.
+- **AnTT** — Agda-подобный язык: layout, mixfix-операторы (`◌+◌`), Unicode-ключевые знаки (`→ × ↦ λ`),
+  дырки `?` и `{! e !}`. Есть готовые `antt.tmLanguage.json`, tree-sitter грамматика, список слов с тестовыми
+  примерами (`antt/tools/words/words.json`) и LSP-сервер `antt lsp` (hover, definition, formatting, diagnostics,
+  semantic tokens).
+- **Крейт** = каталог с `BUILD.bazel` (`rattle_library` / `rattle_binary` / `rattle_test`, имя правила = имя
+  крейта, `deps`), `src/` (`.rt`, `.rs`), `specs/`, `proofs/`, `lemmas/` (`.antt`). Cargo нет, сборка — Bazel
+  либо `rattle build --unproved`.
+- Компилятор `rattle` собирается только под x86-64 Linux (часы бутстрапа). Поэтому вся базовая поддержка
+  языка в плагине — собственная (лексер, парсер, PSI, резолв), а внешние инструменты подключаются опционально.
+
+### Что умеет Rust-плагин (инвентаризация по дескрипторам)
+
+≈235 инспекций, ≈78 интеншенов, 23 completion contributor'а, 13 line marker'ов, 12 аннотаторов, 7 stub-индексов,
+4 inlay-провайдера, code vision, parameter info, структура, форматтер, рефакторинги (rename, move, change
+signature, inline, extract, introduce), live/postfix-шаблоны, макро-экспандер, Cargo-модель и tool window,
+run-конфигурации, тесты, отладчик, профайлер, покрытие, Valgrind, REPL, crates.io, TOML.
+
+## 2. Архитектурные решения
+
+1. **Самостоятельный плагин, без зависимости от Rust-плагина.** В шаблоне проекта backend зависел от
+   `com.jetbrains.rust` — убираю: Rust-плагин платный в IDEA/CLion, а Rattle должен ставиться в любую IDE
+   (IDEA Community, RustRover, CLion, PyCharm). `.rs`-файлы крейта остаются за Rust-плагином, если он есть.
+2. **Два языка**: `Rattle` и `AnTT`. AnTT внутри клауз — лениво разбираемый фрагмент языка AnTT внутри
+   PSI-дерева Rattle (не injection), чтобы подсветка, резолв и переименование работали сквозь оба языка.
+3. **Рукописные лексеры и парсеры на Kotlin** (без Grammar-Kit/JFlex): грамматика Rattle задана через точные
+   lookahead-тесты (`at_clause`, `at_pin`, `at_item` …), которые проще и надёжнее повторить рекурсивным
+   спуском на `PsiBuilder`; заодно полный контроль над восстановлением после ошибок.
+4. **Лексер Rattle с малым состоянием**: распознаёт позицию клаузы и выдаёт `{`, `ANTT_CODE`, `}`; содержимое
+   режется по правилам `AnttText.antt`. Контекстные слова (`pin`, `raw`, `asm`, `safe`, `level`, `logic`,
+   `finally`, `macro_rules`, `prove`) остаются идентификаторами и распознаются парсером.
+5. **Модули** (структура шаблона сохраняется, плагин работает и в Remote Dev):
+   `shared` — языки, лексеры, парсеры, PSI, подсветка, базовый редактор;
+   `backend` — индексы, резолв, инспекции, модель крейтов, инструменты, run-конфигурации;
+   `frontend` — только UI.
+6. **Платформа**: сборка против IntelliJ IDEA 2026.2, `since-build 262`; проверка Plugin Verifier'ом на
+   IDEA 2026.2/2026.3 и RustRover 2026.3.
+7. **Тесты** — основной способ проверки. Помимо обычных fixture-тестов есть **корпусные**: каждый `.rt` и
+   `.antt` файл из `reference/rattle-lang` должен лексироваться без потерь и разбираться без
+   `PsiErrorElement`. Небольшая выборка файлов (Apache-2.0) копируется в `testData`, чтобы CI работал без
+   `reference/`.
+
+## 3. Этапы
+
+Каждый этап заканчивается зелёными тестами, `verifyPlugin` и релизом.
+
+### M0 — каркас и первый релиз (0.1.0)
+
+- Языки, типы файлов `.rt` / `.antt`, иконки.
+- Лексер Rattle (все токены `Tokens.antt`: raw-строки, вложенные `/* */`, лайфтаймы, raw-имена, суффиксы
+  чисел, блоки AnTT) и лексер AnTT (проверяется примерами из `words.json`).
+- Подсветка синтаксиса обоих языков, страницы Color Settings, AnTT внутри клауз подсвечивается как AnTT.
+- Парсер Rattle целиком по грамматике + PSI; парсер AnTT на уровне объявлений (как tree-sitter грамматика:
+  объявления, сигнатуры, блоки layout, термы — плоской последовательностью).
+- Комментирование, парные скобки, кавычки, сворачивание, Structure View, breadcrumbs, sticky lines.
+- Семантическая подсветка по PSI (объявления, макросы, атрибуты, контекстные ключевые слова, клаузы).
+- Проверка шаблона «New Rattle File».
+
+### M1 — навигация и понимание кода (0.2.0)
+
+- Stub-деревья и индексы (имена элементов, impl'ы, модули); Go to Class / Symbol / File Structure.
+- Модель проекта: поиск крейтов по `BUILD.bazel` (`rattle_library`/`rattle_binary`/`rattle_test`, `name`,
+  `deps`, `test_deps`), корень `src/lib.rt` | `src/main.rt`, дерево модулей (`mod x;` ↔ `x.rt` / `x/mod.rt`,
+  `#[path]`), стандартные крейты `core`/`alloc`/`std` из указанного каталога Rattle.
+- Резолв Rattle: локальные переменные и паттерны, параметры, generics, лайфтаймы и метки, пути и `use`
+  (включая glob и группы), `self`/`super`/`crate`, поля, варианты, ассоциированные элементы, методы
+  (по имени с учётом типа получателя, насколько позволяет вывод), `macro_rules!`.
+- Резолв AnTT: `from M use a, b as c`, `use M as m`, `mod`, локальные связки (`λ`, `let`, параметры клауз),
+  путь модуля ↔ файл (`Rattle.CRATE.specs.File` ↔ `specs/File.antt`, `std`/`native`/`Prim` из каталога AnTT).
+- Сквозной резолв: в клаузе — параметры функции, `result`, `self.old/new/now`, `specs.NAME` → `specs/Lib.antt`,
+  `types.NAME` → объявление в `.rt`, имена из `ghost { from .. use .. }`; из `proofs/` — `f-needs`,
+  `f-given`, `known.*` → функция/клауза в `.rt`.
+- Find Usages, Rename (с проверкой зарезервированных слов AnTT и `«»`), Highlight usages, Go to
+  super/implementations, line markers (impl ↔ trait, контракт ↔ доказательство, цикл ↔ инвариант).
+- Completion: ключевые слова по контексту, имена из области видимости, пути, поля/методы, клаузы, атрибуты
+  (`#[total]`, `#[never_panics]`, `#[unconfined]`, `#[partial]`, `#[derive(..)]`), имена прелюдии AnTT.
+- Quick Documentation (doc-комментарии, сигнатура с контрактом), Parameter Info, Go to Type Declaration.
+
+### M2 — редактирование (0.3.0)
+
+- Форматтер Rattle (стиль `rattlefmt` — сверяется по корпусу: отформатированный файл не меняется), блоки
+  клауз; отступы AnTT (layout-aware Enter). Code Style settings.
+- Enter/typed/backspace handlers, Join Lines, Move Statement, Extend Selection, Surround With, Smart Enter.
+- **Ввод Unicode для AnTT**: `\to` → `→`, `\equiv` → `≡`, `\x` → `×`, `\lam` → `λ`, `\N` → `ℕ` … через
+  completion и live-шаблоны; замена ASCII-двойников квик-фиксом.
+- Live- и postfix-шаблоны (аналоги Rust + клаузы, `prove!`, заготовки `proofs/Invariants.antt`).
+- Интеншены: подмножество Rust-набора, применимое к Rattle (add/remove braces, flip binary, invert if,
+  match ↔ if let, add remaining arms, import, make pub, specify type, De Morgan, chop/join lists …) плюс
+  свои: «добавить `requires`/`ensures`», «дать клаузе имя», «создать `specs`-определение», «создать
+  заготовку доказательства/инварианта цикла», «добавить `#[derive(Drop)]`».
+- Инспекции синтаксического уровня (то, что компилятор отвергает после разбора): зарезервированные слова,
+  запрещённые символы (`Characters.antt`), многострочная клауза не с новой строки, параметр с
+  зарезервированным в AnTT именем без `«»`, отсутствующие в языке конструкции (`union`, `static mut`,
+  `asm!` …), клаузы в `.rs`, impl добавляет клаузы, дубли имён, именование, неиспользуемые импорты/переменные,
+  unresolved reference, отсутствующий `specs/NAME.antt` для `pub mod NAME` и т.п.
+
+### M3 — типы (0.4.0)
+
+- Упрощённый вывод типов (литералы, let, вызовы, поля, методы, generics без полноценного trait solving) —
+  для completion после точки, inlay hints (типы, имена параметров, цепочки), Go to Type, инспекций
+  (линейность: значение без `Drop` выходит из области видимости; несовпадение числа аргументов и т.д.).
+- Отображение типа Rattle → вид в клаузе (`u8` → `ℕ`, `i32` → `ℤ`, `Vec<T>` → `List T`, `&T` → `.now`,
+  `&mut T` → `.old`/`.new`) — в документации, completion и подсказках внутри клауз.
+- Рефакторинги: Introduce Variable/Constant/Parameter, Extract Function, Inline, Change Signature, Move.
+
+### M4 — инструменты (0.5.0)
+
+- Настройки тулчейна: `rattle`, `antt`, `bazel`, каталог исходников Rattle; автопоиск.
+- Run-конфигурации: `bazel build/run/test //pkg:name`, `bazel run //pkg:name.dev [-- --only PREFIX]`,
+  `rattle build --unproved [--watch|--incremental]`; gutter-иконки у `main`, `#[test]`, правил в `BUILD.bazel`.
+- Разбор вывода проверки: открытые цели, известные факты, «текст для вставки» → аннотации в редакторе,
+  Problems, отдельное окно **Rattle Goals** с переходом к функции и вставкой заготовки ответа.
+- AnTT: внешний аннотатор через `antt check --allow-holes` / `antt info --json`, hover с типом терма,
+  цели в дырках, действия refine/split; `antt lsp` там, где платформа даёт LSP API.
+- Внешнее форматирование: `rattlefmt` (tools/format), `antt fmt`.
+- `rattle expand` — просмотр раскрытия макросов.
+
+### M5 — доводка
+
+- Structural Search, spellchecker, TODO-индекс, Copyright, дубликаты, Grazie в комментариях.
+- Раскрытие `macro_rules!` внутри IDE.
+- Производительность на корпусе (20 тыс. файлов AnTT), Remote Dev, локализация сообщений.
+
+### Чего не будет (нет в языке/тулчейне)
+
+Cargo и crates.io, отладчик и профайлер (у исполняемых файлов нет debug info), покрытие, Valgrind, REPL,
+процедурные макросы, build-скрипты.
+
+## 4. Релизы
+
+- Версии `0.x.y`, changelog в `CHANGELOG.md`, артефакт — `build/distributions/rattle-*.zip`.
+- Каналы: GitHub Releases репозитория плагина и JetBrains Marketplace (нужны токен `PUBLISH_TOKEN`,
+  имя вендора и лицензия — см. открытые вопросы).
+
+## 5. Открытые вопросы к владельцу
+
+1. Marketplace: токен публикации, имя вендора, лицензия плагина.
+2. Есть ли Linux-машина с собранным `rattle` — для проверки этапа M4 на настоящем выводе компилятора.
