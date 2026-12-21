@@ -5,8 +5,9 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 
-class AnttTokenType(debugName: String) : IElementType(debugName, AnttLanguage) {
-    override fun toString(): String = "Antt:" + super.toString()
+/** A token's kind. [spelling] is the text of a reserved word or a delimiter, and a name for any other kind. */
+class AnttTokenType(val spelling: String) : IElementType(spelling, AnttLanguage) {
+    override fun toString(): String = "Antt:$spelling"
 }
 
 /** The tokens of AnTT. `antt/tools/words/words.json` lists the reserved words, as AnTT's own lexer has them. */
@@ -99,18 +100,18 @@ object AnttTokens {
     const val DELIMITERS = "\"(),.;@{}«»⦃⦄"
 
     @JvmField
-    val KEYWORDS: Map<String, IElementType> = listOf(
+    val KEYWORDS: Map<String, IElementType> = listOf<AnttTokenType>(
         DATA, RECORD, WHERE, MODULE, MUTUAL, DERIVING, USE, MOD, PUB, PACKAGE, UNFOLDABLE, ABBREV, AXIOM, UNFOLD,
         OPEN, UNFOLDING, RULESET, LET, IN, DO, ELIM, AS, INFIX, INFIXL, INFIXR, TYPE, COE, FCOE, TCOE, HCOM, COM,
         LAMBDA,
-    ).associateBy { it.debugName }
+    ).associateBy { it.spelling }
 
     @JvmField
-    val SORTS: Map<String, IElementType> = listOf(INTERVAL, COFIBRATION).associateBy { it.debugName }
+    val SORTS: Map<String, IElementType> = listOf<AnttTokenType>(INTERVAL, COFIBRATION).associateBy { it.spelling }
 
     @JvmField
     val SIGNS: Map<String, IElementType> =
-        listOf(ARROW, TIMES, COLON, EQ, MAPS_TO, BAR, LBRACK, RBRACK, UNDERSCORE).associateBy { it.debugName }
+        listOf<AnttTokenType>(ARROW, TIMES, COLON, EQ, MAPS_TO, BAR, LBRACK, RBRACK, UNDERSCORE).associateBy { it.spelling }
 
     /** The words that may stand in front of a declaration, in their order. */
     @JvmField

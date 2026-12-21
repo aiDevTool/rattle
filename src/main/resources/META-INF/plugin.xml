@@ -1,22 +1,31 @@
-<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
     <id>ai.dev.tools.rattle.rattle</id>
-
-    <!-- Public plugin name should be written in Title Case.
-     Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
     <name>Rattle</name>
+    <vendor url="https://github.com/yadidish/rattle">yadidish</vendor>
 
-    <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
-
-    <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
-         Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Example of a plugin that is ready to work in a distributed environment.<br>
-        <em>Plugin is supposed to be installed into both frontend and backend IDE,
-        the set of features to be available is determined by their registration in either backend or frontend-specific XML descriptor files</em>
+        <p>Support for <a href="https://github.com/anthropics/rattle">Rattle</a>, a Rust-like language whose
+        programs are verified down to their executable's bytes, and for AnTT, the proof assistant in which
+        Rattle's contracts, specifications and proofs are written.</p>
+        <p>This plugin is unofficial: it is not made or endorsed by the authors of Rattle.</p>
+        <ul>
+            <li>Rattle (<code>.rt</code>): a full parser after the compiler's own grammar, syntax and semantic
+                highlighting, contract clauses (<code>requires</code>, <code>ensures</code>, <code>ghost</code>
+                and the rest) with their text colored as AnTT, structure view, folding, breadcrumbs,
+                commenting, brace matching</li>
+            <li>AnTT (<code>.antt</code>): syntax highlighting, commenting, brace matching</li>
+        </ul>
     ]]></description>
+
+    <change-notes><![CDATA[
+        <h3>0.1.0</h3>
+        <ul>
+            <li>Rattle: lexer and parser after the grammar in the compiler's <code>syntax</code> crate</li>
+            <li>Rattle: syntax highlighting, semantic highlighting, color settings</li>
+            <li>Rattle: structure view, folding, breadcrumbs, commenting, brace matching</li>
+            <li>AnTT: syntax highlighting, color settings, commenting, brace matching</li>
+        </ul>
+    ]]></change-notes>
 
     <content>
         <module name="rattle.shared" loading="required"/>

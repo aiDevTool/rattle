@@ -5,8 +5,9 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 
-class RtTokenType(debugName: String) : IElementType(debugName, RattleLanguage) {
-    override fun toString(): String = "Rt:" + super.toString()
+/** A token's kind. [spelling] is the text of a keyword or of punctuation, and a name for any other kind. */
+class RtTokenType(val spelling: String) : IElementType(spelling, RattleLanguage) {
+    override fun toString(): String = "Rt:$spelling"
 }
 
 /**
@@ -172,11 +173,11 @@ object RtTokens {
 
     /** The spelling of each keyword. The reserved words are in [RESERVED_WORDS]. */
     @JvmField
-    val KEYWORDS: Map<String, IElementType> = listOf(
+    val KEYWORDS: Map<String, IElementType> = listOf<RtTokenType>(
         UNDERSCORE, SELF_TYPE, AS, ASYNC, AWAIT, BREAK, CONST, CONTINUE, CRATE, DO, DYN, ELSE, ENSURES, ENUM,
         EXTERN, FALSE, FINAL, FN, FOR, GHOST, IF, IMPL, IN, LET, LOOP, MATCH, MOD, MOVE, MUT, PUB, REF, REQUIRES,
         RETURN, SELF_VALUE, STATIC, STRUCT, SUPER, TRAIT, TRUE, TYPE, UNSAFE, USE, WHERE, WHILE,
-    ).associateBy { it.debugName }
+    ).associateBy { it.spelling }
 
     @JvmField
     val RESERVED_WORDS: Set<String> = setOf(
@@ -187,7 +188,7 @@ object RtTokens {
     /** The words that start a clause only where one may stand. */
     @JvmField
     val CLAUSE_WORDS: Map<String, IElementType> =
-        listOf(ALWAYS, CANCELED, PANICS_ONLY_IF, SPEC, TOTAL_IF).associateBy { it.debugName }
+        listOf<RtTokenType>(ALWAYS, CANCELED, PANICS_ONLY_IF, SPEC, TOTAL_IF).associateBy { it.spelling }
 
     /** Keywords that may not be written as a raw name, such as `r#crate`. */
     @JvmField
@@ -202,12 +203,12 @@ object RtTokens {
      * [SHL], [SHR], [SHL_EQ], [SHR_EQ], [GE] and [AND_AND].
      */
     @JvmField
-    val PUNCTUATION: List<Pair<String, IElementType>> = listOf(
+    val PUNCTUATION: List<Pair<String, IElementType>> = listOf<RtTokenType>(
         DOT_DOT_EQ, LE, EQ_EQ, NE, OR_OR, COLON_COLON, ARROW, FAT_ARROW,
         DOT_DOT, PLUS_EQ, MINUS_EQ, STAR_EQ, SLASH_EQ, PERCENT_EQ, AND_EQ, OR_EQ, CARET_EQ, PLUS, MINUS, STAR,
         SLASH, PERCENT, AND, OR, CARET, LT, GT, EQ, BANG, LPAREN, RPAREN, LBRACKET, RBRACKET, LBRACE, RBRACE,
         COMMA, COLON, SEMICOLON, DOT, QUESTION, POUND, AT, DOLLAR,
-    ).map { it.debugName to it }
+    ).map { it.spelling to it }
 
     @JvmField val WHITE_SPACE: IElementType = TokenType.WHITE_SPACE
     @JvmField val BAD_CHARACTER: IElementType = TokenType.BAD_CHARACTER

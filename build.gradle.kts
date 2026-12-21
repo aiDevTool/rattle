@@ -26,6 +26,7 @@ dependencies {
         pluginModule(implementation(project(":backend")))
 
         testFramework(TestFrameworkType.Platform)
+        pluginVerifier()
     }
 
     testImplementation(libs.junit)
@@ -43,4 +44,21 @@ tasks.test {
 intellijPlatform {
     splitMode = true
     pluginInstallationTarget = SplitModeAware.PluginInstallationTarget.BOTH
+
+    pluginConfiguration {
+        version = project.version.toString()
+        ideaVersion {
+            sinceBuild = "262"
+            untilBuild = provider { null }
+        }
+    }
+
+    pluginVerification {
+        ides {
+            current()
+            // Other IDEs on this machine, as in `-Prattle.verify.ides=/Applications/RustRover.app`.
+            providers.gradleProperty("rattle.verify.ides").orNull
+                ?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.forEach { local(it) }
+        }
+    }
 }
