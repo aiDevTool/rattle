@@ -1,0 +1,31 @@
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_at };
+
+#[total]
+pub fn at(&self, index: usize) -> &T
+    requires { index < length self.now }
+    ensures hit { specs.IsAt self.now index result.now }
+{
+    unsafe { &*self.buffer.as_ptr().add(index) }
+}
+
+fn clauses<T: Drop>(x: &mut T, pin y: u8) -> u8
+    where T: Clone,
+    requires* { specs.bytes_at place size }
+    requires io { io.old ≡ [] }
+    ghost limit: { ℕ }
+    total_if { forever ≡ false }
+    panics_only_if { n ≡ 0 }
+    canceled { n.new ≡ n.old }
+    always io { specs.Own (λ calls. length calls ≤ 1) io.log }
+    spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
+    for "x86_64-linux" { ⊤ }
+{
+    prove! { left + right < 256 };
+    let next = |n: u8| -> u8
+        requires { n < 9 }
+        ensures { result ≡ n + 1 }
+    { n + 1 };
+    next(y)
+}

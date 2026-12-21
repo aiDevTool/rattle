@@ -1,2 +1,13 @@
 <idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Rattle" language="Rattle" extensions="rt" fieldName="INSTANCE"
+                  implementationClass="ai.dev.tools.rattle.lang.RattleFileType"/>
+        <fileType name="AnTT" language="AnTT" extensions="antt" fieldName="INSTANCE"
+                  implementationClass="ai.dev.tools.rattle.lang.AnttFileType"/>
+
+        <lang.parserDefinition language="Rattle"
+                               implementationClass="ai.dev.tools.rattle.parser.RattleParserDefinition"/>
+        <lang.parserDefinition language="AnTT"
+                               implementationClass="ai.dev.tools.rattle.antt.parser.AnttParserDefinition"/>
+    </extensions>
 </idea-plugin>

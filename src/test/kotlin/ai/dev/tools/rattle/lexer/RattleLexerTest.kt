@@ -28,18 +28,12 @@ class RattleLexerTest {
 
     @Test
     fun `the longest punctuation wins`() = check(
-        "<<= >>= ..= << >> <= >= == != && || :: -> => .. += & | ^ ! ? # @ $",
+        "..= <= == != || :: -> => .. += & | ^ ! ? # @ $",
         """
-        <<= '<<='
-        >>= '>>='
         ..= '..='
-        << '<<'
-        >> '>>'
         <= '<='
-        >= '>='
         == '=='
         != '!='
-        && '&&'
         || '||'
         :: '::'
         -> '->'
@@ -54,6 +48,26 @@ class RattleLexerTest {
         # '#'
         @ '@'
         $ '$'
+        """,
+    )
+
+    @Test
+    fun `the parser joins what may end a list of generic arguments`() = check(
+        "<<= >>= << >> >= &&",
+        """
+        < '<'
+        <= '<='
+        > '>'
+        > '>'
+        = '='
+        < '<'
+        < '<'
+        > '>'
+        > '>'
+        > '>'
+        = '='
+        & '&'
+        & '&'
         """,
     )
 
@@ -90,11 +104,16 @@ class RattleLexerTest {
 
     @Test
     fun `a tuple's field is a number after a dot`() = check(
-        "t.0.1",
+        "t.0.1 0..1.5",
         """
         IDENTIFIER 't'
         . '.'
-        FLOAT_LITERAL '0.1'
+        INTEGER_LITERAL '0'
+        . '.'
+        INTEGER_LITERAL '1'
+        INTEGER_LITERAL '0'
+        .. '..'
+        FLOAT_LITERAL '1.5'
         """,
     )
 

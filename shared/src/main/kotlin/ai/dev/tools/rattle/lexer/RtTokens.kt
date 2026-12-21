@@ -176,10 +176,17 @@ object RtTokens {
     @JvmField
     val NEVER_RAW: Set<String> = setOf("_", "crate", "Self", "self", "super", "ensures", "ghost", "requires")
 
-    /** The longest come first, and the first that fits is taken. */
+    /**
+     * The longest come first, and the first that fits is taken.
+     *
+     * The grammar reads one byte of `>>`, `>=`, `<<` and `&&` where a list of generic arguments ends or
+     * starts, and where a reference's type or pattern nests. A parser here can't split a token, so the lexer
+     * gives those as single characters, and the parser joins them where an operator may stand: see
+     * [SHL], [SHR], [SHL_EQ], [SHR_EQ], [GE] and [AND_AND].
+     */
     @JvmField
     val PUNCTUATION: List<Pair<String, IElementType>> = listOf(
-        SHL_EQ, SHR_EQ, DOT_DOT_EQ, SHL, SHR, LE, GE, EQ_EQ, NE, AND_AND, OR_OR, COLON_COLON, ARROW, FAT_ARROW,
+        DOT_DOT_EQ, LE, EQ_EQ, NE, OR_OR, COLON_COLON, ARROW, FAT_ARROW,
         DOT_DOT, PLUS_EQ, MINUS_EQ, STAR_EQ, SLASH_EQ, PERCENT_EQ, AND_EQ, OR_EQ, CARET_EQ, PLUS, MINUS, STAR,
         SLASH, PERCENT, AND, OR, CARET, LT, GT, EQ, BANG, LPAREN, RPAREN, LBRACKET, RBRACKET, LBRACE, RBRACE,
         COMMA, COLON, SEMICOLON, DOT, QUESTION, POUND, AT, DOLLAR,

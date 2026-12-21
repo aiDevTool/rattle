@@ -1,0 +1,27 @@
+fn main() {
+    let (a, mut b): (u8, Vec<Vec<u8>>) = (1, Vec::<Vec<u8>>::new());
+    let Point { x, y: ref z, .. } = point else { return; };
+    let n = a as u32 + 2 * b.len() as u32 >> 3 >= 4 && !flag || x == y;
+    x <<= 2; y >>= 1; z = w = 3;
+    let r = 0..=10; let s = ..; let t = a..;
+    if let Some(v) = map.get(&key) && v > 0 { v } else if cond { 1 } else { 2 };
+    match shape {
+        Shape::Dot | Shape::Circle(_) => 0,
+        Shape::Rect { w, h } if w > h => { 1 }
+        0..=9 | -1 => 2,
+        ref mut other @ (A | B) => unreachable!(),
+        [first, .., last] => 3,
+        &(a, b) => 4,
+        _ => {}
+    }
+    'outer: for &x in readings { while x < 3 { continue 'outer; } loop { break 'outer 5; } }
+    let s = Stack { slots: slot::empty_array(), len: 0, ..Default::default() };
+    let c = move |x: &T, y| x.cmp(y)?;
+    let d = async move { fut.await };
+    let e = [0u8; 16]; let f = [1, 2, 3]; let g = (); let h = (1,);
+    self.slots[self.len].take().0.1;
+    <T as Trait>::CONST; &raw const x; &pin mut y; &&mut z; -*p;
+    do { work() } finally { cleanup() }
+    unsafe { *ptr = 1 }.then();
+    return;
+}

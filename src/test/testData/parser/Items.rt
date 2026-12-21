@@ -1,0 +1,62 @@
+use std::marker::Model;
+use crate::{a, b::{self, c as d}, e::*};
+pub(crate) use ::core::mem as _;
+extern crate alloc as al;
+
+#[derive(Drop)]
+pub struct Even {
+    n: u8,
+    pub(in crate::x) pin fut: F,
+    ghost even: { n % 2 ≡ 0 },
+}
+
+struct Pair<T, const N: usize = 4>(pub T, [u8; N]) where T: Copy;
+struct Unit;
+
+enum Shape<'a> {
+    Dot,
+    Circle(f64),
+    Rect { w: f64, h: f64 },
+    Tagged = 3,
+}
+
+pub trait Score: Drop + 'static {
+    ghost value: { Self → ℕ };
+    type Item<'a>: Iterator where Self: 'a;
+    const LIMIT: usize;
+    fn score(&self) -> u8
+        ensures { result ≡ value self.now };
+    final fn twice(&pin mut self) {}
+}
+
+impl Model for Even {
+    ghost Value = { ℕ };
+    ghost Even = { λ n. n };
+}
+
+unsafe impl<T: ?Sized + for<'a> Fn(&'a u8)> Send for Wrapper<T> as BySend where T: Send {}
+impl !Sync for Raw {}
+impl<T> Stack<T> {}
+
+type Alias<T> = Result<T, Error>;
+const LIMIT: usize = 1 << 4;
+static mut COUNT: AtomicUsize = AtomicUsize::new(0);
+mod inner;
+pub mod outer { fn f() {} }
+
+extern "C" { fn puts(text: *const u8) -> i32; }
+unsafe extern "C" fn callback(x: i32) {}
+const unsafe fn raw() {}
+async fn wait() {}
+asm fn add(a: u64, b: u64) -> u64 { }
+safe fn checked();
+
+macro_rules! counters {
+    ($($name:ident: $integer:ty;)*) => {$(
+        pub fn $name(count: $integer) -> $integer
+            requires { count < $limit }
+        { count + 1 }
+    )*};
+}
+counters! { next_small: u8; }
+thread_local!(static X: u8 = 0);

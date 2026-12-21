@@ -184,7 +184,7 @@ class RattleLexer : LexerBase() {
         private const val AFTER_GHOST = 32
 
         private fun endsASignature(type: IElementType): Boolean = when (type) {
-            RtTokens.RPAREN, RtTokens.RBRACKET, RtTokens.GT, RtTokens.SHR, RtTokens.IDENTIFIER, RtTokens.BANG,
+            RtTokens.RPAREN, RtTokens.RBRACKET, RtTokens.GT, RtTokens.IDENTIFIER, RtTokens.BANG,
             RtTokens.UNDERSCORE, RtTokens.SELF_TYPE, RtTokens.LIFETIME, RtTokens.COMMA, RtTokens.OR,
             RtTokens.OR_OR, RtTokens.ASYNC, RtTokens.MOVE, RtTokens.INTEGER_LITERAL,
             -> true
@@ -368,6 +368,10 @@ object RattleTokenizer {
 
     /** A number's digits, fraction and exponent, and then the rest of its last word. */
     private fun number(text: CharSequence, start: Int, end: Int): Pair<IElementType, Int> {
+        // The field of a tuple, as in `pair.0.1`, is one word. After a range's `..` a number is whole.
+        if (start >= 1 && text[start - 1] == '.' && !(start >= 2 && text[start - 2] == '.')) {
+            return RtTokens.INTEGER_LITERAL to wordEnd(text, start, end)
+        }
         val whole = decimalEnd(text, start, end)
         val afterWhole = at(text, whole, end)
         val hasFraction = afterWhole == '.' && isDigit(at(text, whole + 1, end))
