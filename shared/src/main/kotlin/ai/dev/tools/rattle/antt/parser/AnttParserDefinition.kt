@@ -21,7 +21,7 @@ import com.intellij.psi.tree.TokenSet
 class AnttParser : PsiParser {
     override fun parse(root: IElementType, builder: PsiBuilder): ASTNode {
         val file = builder.mark()
-        while (!builder.eof()) builder.advanceLexer()
+        AnttParsing(builder).file()
         file.done(root)
         return builder.treeBuilt
     }

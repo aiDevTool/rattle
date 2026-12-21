@@ -10,7 +10,7 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 
 | | Rattle (`.rt`) | AnTT (`.antt`) |
 |---|---|---|
-| Parser | Full, after the compiler's own grammar | Tokens only, so far |
+| Parser | Full, after the compiler's own grammar | Declarations, layout and brackets |
 | Highlighting | Syntax and semantic; a clause's text is colored as AnTT | Syntax |
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching | Commenting, brace matching |
 
@@ -53,3 +53,7 @@ The lexers and the parser follow the compiler's `syntax` crate, and the tests ho
 | `src/test/` | All tests |
 | `docs/` | The plan |
 | `reference/` | Not in git: Rattle's repository, the Rust plugin and other plugins to learn from |
+
+## License
+
+[Apache License 2.0](LICENSE).
