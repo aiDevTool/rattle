@@ -1,0 +1,29 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Rattle" language="Rattle" extensions="rt" fieldName="INSTANCE"
+                  implementationClass="ai.dev.tools.rattle.lang.RattleFileType"/>
+        <fileType name="AnTT" language="AnTT" extensions="antt" fieldName="INSTANCE"
+                  implementationClass="ai.dev.tools.rattle.lang.AnttFileType"/>
+
+        <lang.parserDefinition language="Rattle"
+                               implementationClass="ai.dev.tools.rattle.parser.RattleParserDefinition"/>
+        <lang.parserDefinition language="AnTT"
+                               implementationClass="ai.dev.tools.rattle.antt.parser.AnttParserDefinition"/>
+
+        <lang.syntaxHighlighterFactory language="Rattle"
+                                       implementationClass="ai.dev.tools.rattle.highlight.RattleSyntaxHighlighterFactory"/>
+        <lang.syntaxHighlighterFactory language="AnTT"
+                                       implementationClass="ai.dev.tools.rattle.antt.highlight.AnttSyntaxHighlighterFactory"/>
+        <colorSettingsPage implementation="ai.dev.tools.rattle.highlight.RattleColorSettingsPage"/>
+        <colorSettingsPage implementation="ai.dev.tools.rattle.highlight.AnttColorSettingsPage"/>
+
+        <langCodeStyleSettingsProvider implementation="ai.dev.tools.rattle.editor.RattleLanguageCodeStyleSettingsProvider"/>
+        <langCodeStyleSettingsProvider implementation="ai.dev.tools.rattle.editor.AnttLanguageCodeStyleSettingsProvider"/>
+        <lang.commenter language="Rattle" implementationClass="ai.dev.tools.rattle.editor.RattleCommenter"/>
+        <lang.commenter language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttCommenter"/>
+        <lang.braceMatcher language="Rattle" implementationClass="ai.dev.tools.rattle.editor.RattleBraceMatcher"/>
+        <lang.braceMatcher language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttBraceMatcher"/>
+        <lang.quoteHandler language="Rattle" implementationClass="ai.dev.tools.rattle.editor.RattleQuoteHandler"/>
+        <lang.quoteHandler language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttQuoteHandler"/>
+    </extensions>
+</idea-plugin>

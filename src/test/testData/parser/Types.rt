@@ -1,0 +1,15 @@
+fn types(
+    a: &'a mut [u8],
+    b: *const dyn Trait + Send,
+    c: fn(u8, x: u16) -> !,
+    d: impl Fn(&str) -> Box<dyn Iterator<Item = u8> + '_>,
+    e: for<'a> unsafe extern "C" fn(&'a u8),
+    f: (u8, (), (u16,)),
+    g: [T; { N + 1 }],
+    h: <T as Iterator>::Item,
+    i: &pin const Fut,
+    j: Simd<f32, 8>,
+    k: Option<Vec<Vec<u8>>>,
+    l: impl Trait<Assoc: Bound, Other<'a> = u8> + use<'a, T>,
+    m: _,
+) {}

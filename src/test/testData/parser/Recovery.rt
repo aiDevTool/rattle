@@ -1,0 +1,9 @@
+fn broken( {
+    let x = ;
+    foo(1, , 2);
+    value.
+}
+
+struct S { a: , b }
+
+fn after() -> u8 { 1 }

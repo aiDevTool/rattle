@@ -1,0 +1,64 @@
+import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.aware.SplitModeAware
+
+plugins {
+    application
+    id("org.jetbrains.intellij.platform")
+    id("org.jetbrains.kotlin.jvm")
+    id("rpc") apply false
+    id("org.jetbrains.kotlin.plugin.serialization") apply false
+}
+
+subprojects {
+    apply(plugin = "org.jetbrains.intellij.platform.module")
+    apply(plugin = "rpc")
+    apply(plugin = "org.jetbrains.kotlin.jvm")
+    apply(plugin = "org.jetbrains.kotlin.plugin.serialization")
+}
+
+// Read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html
+dependencies {
+    intellijPlatform {
+        intellijIdea("2026.2.5.1")
+
+        pluginModule(implementation(project(":shared")))
+        pluginModule(implementation(project(":frontend")))
+        pluginModule(implementation(project(":backend")))
+
+        testFramework(TestFrameworkType.Platform)
+        pluginVerifier()
+    }
+
+    testImplementation(libs.junit)
+    testImplementation(libs.opentest4j)
+}
+
+tasks.test {
+    // The corpus tests read every Rattle and AnTT file of a checkout of https://github.com/anthropics/rattle.
+    val corpus = providers.gradleProperty("rattle.corpus")
+        .orElse(layout.projectDirectory.dir("reference/rattle-lang").asFile.absolutePath)
+    systemProperty("rattle.corpus", corpus.get())
+    maxHeapSize = "2g"
+}
+
+intellijPlatform {
+    splitMode = true
+    pluginInstallationTarget = SplitModeAware.PluginInstallationTarget.BOTH
+
+    pluginConfiguration {
+        version = project.version.toString()
+        ideaVersion {
+            sinceBuild = "262"
+            untilBuild = provider { null }
+        }
+    }
+
+    pluginVerification {
+        ides {
+            current()
+            // Other IDEs on this machine, as in `-Prattle.verify.ides=/Applications/RustRover.app`.
+            providers.gradleProperty("rattle.verify.ides").orNull
+                ?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.forEach { local(it) }
+        }
+    }
+}

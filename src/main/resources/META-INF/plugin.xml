@@ -1,0 +1,40 @@
+<idea-plugin>
+    <id>ai.dev.tools.rattle.rattle</id>
+    <name>Rattle</name>
+    <vendor url="https://github.com/aiDevTool" email="ai.dev.tool@gmail.com">Code</vendor>
+
+    <description><![CDATA[
+        <p>Support for <a href="https://github.com/anthropics/rattle">Rattle</a>, a Rust-like language whose
+        programs are verified down to their executable's bytes, and for AnTT, the proof assistant in which
+        Rattle's contracts, specifications and proofs are written.</p>
+        <p>This plugin is unofficial: it is not made or endorsed by the authors of Rattle.</p>
+        <ul>
+            <li>Rattle (<code>.rt</code>): a full parser after the compiler's own grammar, syntax and semantic
+                highlighting, contract clauses (<code>requires</code>, <code>ensures</code>, <code>ghost</code>
+                and the rest) with their text colored as AnTT, structure view, folding, breadcrumbs,
+                commenting, brace matching</li>
+            <li>AnTT (<code>.antt</code>): a parser for declarations and layout, syntax highlighting, commenting,
+                brace matching</li>
+        </ul>
+    ]]></description>
+
+    <change-notes><![CDATA[
+        <h3>0.1.1</h3>
+        <ul>
+            <li>AnTT: a parser for declarations, the blocks of the offside rule and brackets</li>
+        </ul>
+        <h3>0.1.0</h3>
+        <ul>
+            <li>Rattle: lexer and parser after the grammar in the compiler's <code>syntax</code> crate</li>
+            <li>Rattle: syntax highlighting, semantic highlighting, color settings</li>
+            <li>Rattle: structure view, folding, breadcrumbs, commenting, brace matching</li>
+            <li>AnTT: syntax highlighting, color settings, commenting, brace matching</li>
+        </ul>
+    ]]></change-notes>
+
+    <content>
+        <module name="rattle.shared" loading="required"/>
+        <module name="rattle.frontend"/>
+        <module name="rattle.backend"/>
+    </content>
+</idea-plugin>

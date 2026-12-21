@@ -1,0 +1,37 @@
+-- The definitions that contracts use.
+from RattleGenerated.Prelude use ThisTarget
+from Prim.Native.Nat {𝓁} use ℕ, ◌+◌,
+    limit as bound
+use Rattle.a.crate.needs as needs
+pub mod Lemmas
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+infixl 6 ◌+◌
+data Shape : Type 0 where
+  dot : Shape
+  circle square : ℕ → Shape
+
+record Point {ℓ} (A : Type ℓ) : Type ℓ where
+  x y : A
+
+abbrev pub larger : ℕ → ℕ → ℕ
+larger x y = cond (ltb x y) y x
+
+pub max {𝓁} : needs.max-needs {𝓁}
+unfolding larger
+max = record { returns = λ known. elim known.if-x-y.branch
+  [ inl way ↦ grind_qf
+  | inr way ↦ {! ? !} ] }
+
+mutual
+  depth_e : {n : ℕ} → Even n → ℕ
+  depth_e ezero = zero
+  depth_o : {n : ℕ} → Odd n → ℕ
+  depth_o (osuc e) = suc (depth_e e)
+
+vlast {A} (x ∷ xs) = go x xs  where
+  go : {k : ℕ} → A → Vec A k → A
+  go x [] = x
+
+pub ruleset default_tactic = (auto, append-nil)
+instance pub showℕ : Show ℕ

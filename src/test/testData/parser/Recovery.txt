@@ -1,0 +1,76 @@
+Rattle File
+  FUNCTION
+    PsiElement(Rt:fn)('fn')
+    PsiElement(Rt:IDENTIFIER)('broken')
+    VALUE_PARAMETER_LIST
+      PsiElement(Rt:()('(')
+      PsiErrorElement:Expected ')'
+        <empty list>
+    BLOCK
+      PsiElement(Rt:{)('{')
+      LET_STMT
+        PsiElement(Rt:let)('let')
+        BINDING_PAT
+          PsiElement(Rt:IDENTIFIER)('x')
+        PsiElement(Rt:=)('=')
+        PsiErrorElement:Expected an expression
+          <empty list>
+        PsiElement(Rt:;)(';')
+      EXPR_STMT
+        CALL_EXPR
+          PATH_EXPR
+            PATH
+              PsiElement(Rt:IDENTIFIER)('foo')
+          VALUE_ARGUMENT_LIST
+            PsiElement(Rt:()('(')
+            LITERAL_EXPR
+              PsiElement(Rt:INTEGER_LITERAL)('1')
+            PsiElement(Rt:,)(',')
+            PsiErrorElement:Expected an expression
+              PsiElement(Rt:,)(',')
+            LITERAL_EXPR
+              PsiElement(Rt:INTEGER_LITERAL)('2')
+            PsiElement(Rt:))(')')
+        PsiElement(Rt:;)(';')
+      EXPR_STMT
+        FIELD_EXPR
+          PATH_EXPR
+            PATH
+              PsiElement(Rt:IDENTIFIER)('value')
+          PsiElement(Rt:.)('.')
+          PsiErrorElement:Expected a field or a method
+            <empty list>
+      PsiElement(Rt:})('}')
+  STRUCT_ITEM
+    PsiElement(Rt:struct)('struct')
+    PsiElement(Rt:IDENTIFIER)('S')
+    NAMED_FIELDS
+      PsiElement(Rt:{)('{')
+      NAMED_FIELD
+        PsiElement(Rt:IDENTIFIER)('a')
+        PsiElement(Rt::)(':')
+        PsiErrorElement:Expected a type
+          <empty list>
+      PsiElement(Rt:,)(',')
+      NAMED_FIELD
+        PsiElement(Rt:IDENTIFIER)('b')
+        PsiErrorElement:Expected ':'
+          <empty list>
+      PsiElement(Rt:})('}')
+  FUNCTION
+    PsiElement(Rt:fn)('fn')
+    PsiElement(Rt:IDENTIFIER)('after')
+    VALUE_PARAMETER_LIST
+      PsiElement(Rt:()('(')
+      PsiElement(Rt:))(')')
+    RET_TYPE
+      PsiElement(Rt:->)('->')
+      PATH_TYPE
+        PATH
+          PsiElement(Rt:IDENTIFIER)('u8')
+    BLOCK
+      PsiElement(Rt:{)('{')
+      EXPR_STMT
+        LITERAL_EXPR
+          PsiElement(Rt:INTEGER_LITERAL)('1')
+      PsiElement(Rt:})('}')

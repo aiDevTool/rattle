@@ -1,0 +1,19 @@
+-- The definitions that the contracts of `spikes` use.
+from <m>Prim</m>.<m>Native</m>.<m>Nat</m> use ℕ, ◌+◌
+from <m>native</m>.<m>Bool</m> use ltb
+from <m>std</m>.<m>Bool</m> use cond
+
+{- How many of a list's numbers are above a limit. -}
+abbrev pub <d>above</d> : <t>ℕ</t> → <t>List</t> <t>ℕ</t> → <t>ℕ</t>
+above _ [] = 0
+above limit (x <o>∷</o> rest) = cond (ltb limit x) 1 0 <o>+</o> above limit rest
+
+data <d>Shape</d> : Type 0 where
+  dot : <t>Shape</t>
+  circle : <t>ℕ</t> → <t>Shape</t>
+
+pub <d>max</d> {𝓁} : needs.<f>max-needs</f> {𝓁}
+max = record { returns = λ <b>known</b>. elim known.<f>if-x-y</f>.<f>branch</f> [ inl way ↦ grind_qf | inr way ↦ ? ] }
+
+<d>message</d> : <t>Text</t>
+message = "done" -- b'a', 0x1f, {! goal !}, 𝕀
