@@ -25,5 +25,16 @@
         <lang.braceMatcher language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttBraceMatcher"/>
         <lang.quoteHandler language="Rattle" implementationClass="ai.dev.tools.rattle.editor.RattleQuoteHandler"/>
         <lang.quoteHandler language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttQuoteHandler"/>
+
+        <fileBasedIndex implementation="ai.dev.tools.rattle.index.RtNamesIndex"/>
+        <fileBasedIndex implementation="ai.dev.tools.rattle.index.RtCratesIndex"/>
+        <lang.findUsagesProvider language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.resolve.RattleFindUsagesProvider"/>
+        <targetElementEvaluator language="Rattle"
+                                implementationClass="ai.dev.tools.rattle.resolve.RattleTargetElementEvaluator"/>
+        <referencesSearch implementation="ai.dev.tools.rattle.resolve.RattleSelfReferencesSearch"/>
+        <lang.namesValidator language="Rattle" implementationClass="ai.dev.tools.rattle.resolve.RattleNamesValidator"/>
+        <lang.refactoringSupport language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.resolve.RattleRefactoringSupportProvider"/>
     </extensions>
 </idea-plugin>

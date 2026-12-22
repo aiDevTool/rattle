@@ -12,6 +12,7 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 |---|---|---|
 | Parser | Full, after the compiler's own grammar | Declarations, layout and brackets |
 | Highlighting | Syntax and semantic; a clause's text is colored as AnTT | Syntax |
+| Navigation | Go to Declaration, Find Usages and Rename: variables, items, fields, methods, macros, modules, across files and crates | |
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching | Commenting, brace matching |
 
 [`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: navigation, completion, refactorings, formatting,
@@ -41,13 +42,16 @@ The lexers and the parser follow the compiler's `syntax` crate, and the tests ho
   `-Prattle.corpus=PATH` says, and pass with a note if there is none.
 - **AnTT's lexer** is checked against the samples of AnTT's own (`src/test/resources/antt/words.json`).
 - **Parser tests** compare the trees of `src/test/testData/parser/*.rt` with the `.txt` files beside them.
+- **Resolve tests** mark a name and the declaration that it has to lead to (`⟦name⟧` and `⟪name⟫`), in one
+  file or several, and check Find Usages and Rename the same way. One of them resolves a program against
+  Rattle's own `core` and `std` from the checkout.
 - **Editor tests** run in a headless IDE: highlighting, structure view, folding, comments, braces.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| `shared/` | The languages: lexers, parsers, the tree, syntax highlighting, basic editing |
+| `shared/` | The languages: lexers, parsers, the tree, name resolution, indexes, syntax highlighting, basic editing |
 | `backend/` | What needs the tree: structure view, folding, the annotator |
 | `frontend/` | User interface only |
 | `src/test/` | All tests |

@@ -339,7 +339,10 @@ private fun RtParsing.binder() {
     val start = mark()
     advance()
     advance()
-    while (eat(RtTokens.LIFETIME)) {
+    while (at(RtTokens.LIFETIME)) {
+        val lifetime = mark()
+        advance()
+        lifetime.done(RtElementTypes.LIFETIME_PARAMETER)
         if (!eat(RtTokens.COMMA)) break
     }
     expect(RtTokens.GT)

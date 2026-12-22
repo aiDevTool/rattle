@@ -337,7 +337,7 @@ private fun RtParsing.pathExpression(structs: Boolean): PsiBuilder.Marker {
     path(inType = false)
     when {
         eat(RtTokens.BANG) -> {
-            if (!tokenTree()) error("Expected the macro's arguments")
+            if (!macroArguments()) error("Expected the macro's arguments")
             start.done(RtElementTypes.MACRO_EXPR)
         }
         structs && at(RtTokens.LBRACE) -> {
@@ -347,6 +347,32 @@ private fun RtParsing.pathExpression(structs: Boolean): PsiBuilder.Marker {
         else -> start.done(RtElementTypes.PATH_EXPR)
     }
     return start
+}
+
+/**
+ * A macro's arguments. Most are expressions between commas, as in `assert!(a < b, "no")` and `vec![0; n]`,
+ * and are read as such, so that the names in them are found. Any others are a tree of tokens.
+ */
+private fun RtParsing.macroArguments(): Boolean {
+    val closer = when (b.tokenType) {
+        RtTokens.LPAREN -> RtTokens.RPAREN
+        RtTokens.LBRACKET -> RtTokens.RBRACKET
+        else -> return tokenTree()
+    }
+    val attempt = mark()
+    val errorsBefore = errors
+    advance()
+    while (!at(closer) && !eof()) {
+        if (!expression()) break
+        if (!eat(RtTokens.COMMA) && !eat(RtTokens.SEMICOLON)) break
+    }
+    if (errors == errorsBefore && eat(closer)) {
+        attempt.done(RtElementTypes.MACRO_ARGUMENTS)
+        return true
+    }
+    attempt.rollbackTo()
+    forgetErrorsAfter(errorsBefore)
+    return tokenTree()
 }
 
 private fun RtParsing.structLiteralBody() {

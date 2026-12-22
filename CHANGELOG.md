@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Rattle: names resolve. Go to Declaration, Find Usages, Highlight Usages and Rename work for variables,
+  parameters, labels, lifetimes, generic parameters, items, variants, fields, methods, macros, modules and
+  imports, in one file and across the files and crates of a project.
+- Rattle: a crate is found by its `BUILD.bazel`, a `mod name;` by its file, and the names of `core`'s and
+  `std`'s preludes with no import.
+- Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
+  names in them are found and renamed.
+
 ## [0.1.1] - 2026-12-21
 
 ### Added

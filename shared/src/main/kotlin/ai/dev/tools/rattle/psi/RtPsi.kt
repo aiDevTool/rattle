@@ -1,12 +1,15 @@
 package ai.dev.tools.rattle.psi
 
 import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.resolve.RtBindings
 import com.intellij.icons.AllIcons
 import com.intellij.lang.ASTNode
 import com.intellij.navigation.ItemPresentation
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNameIdentifierOwner
+import com.intellij.psi.search.LocalSearchScope
+import com.intellij.psi.search.SearchScope
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
 import javax.swing.Icon
@@ -42,11 +45,21 @@ abstract class RtNamedElementImpl(node: ASTNode) : RtElement(node), RtNamedEleme
 
     override fun setName(name: String): PsiElement {
         val old = nameIdentifier ?: return this
-        old.replace(RtPsiFactory.createIdentifier(project, name))
+        old.replace(createNameToken(name))
         return this
     }
 
+    protected open fun createNameToken(name: String): PsiElement = RtPsiFactory.createIdentifier(project, name)
+
     override fun getTextOffset(): Int = nameIdentifier?.textOffset ?: super.getTextOffset()
+
+    /** A variable, a label or a generic parameter is used only inside the item that holds it. */
+    override fun getUseScope(): SearchScope {
+        val isLocal = this is RtBindingPat || this is RtLabelDecl || this is RtLifetimeParameter || this is RtTypeParameter ||
+            this is RtConstParameter || this is RtLevelParameter
+        if (!isLocal) return super.getUseScope()
+        return LocalSearchScope(PsiTreeUtil.getParentOfType(this, RtItem::class.java) ?: containingFile)
+    }
 
     override val icon: Icon? get() = null
 
@@ -85,6 +98,9 @@ class RtMeta(node: ASTNode) : RtElement(node) {
 }
 
 class RtPath(node: ASTNode) : RtElement(node) {
+    /** The `<T as Trait>` that a qualified path starts with. */
+    val typeQualifier: PsiElement? get() = node.findChildByType(RtElementTypes.TYPE_QUALIFIER)?.psi
+
     /** The path before the last `::`. */
     val qualifier: RtPath? get() = PsiTreeUtil.getChildOfType(this, RtPath::class.java)
 
@@ -111,6 +127,14 @@ class RtFunction(node: ASTNode) : RtNamedElementImpl(node), RtItem {
     val parameterList: PsiElement? get() = node.findChildByType(RtElementTypes.VALUE_PARAMETER_LIST)?.psi
 
     val selfParameter: PsiElement? get() = parameterList?.node?.findChildByType(RtElementTypes.SELF_PARAMETER)?.psi
+
+    val valueParameters: List<RtValueParameter>
+        get() = parameterList?.let { PsiTreeUtil.getChildrenOfTypeAsList(it, RtValueParameter::class.java) }.orEmpty()
+
+    val typeParameterList: PsiElement? get() = node.findChildByType(RtElementTypes.TYPE_PARAMETER_LIST)?.psi
+
+    /** The trait or the impl that it is a member of. */
+    val owner: PsiElement? get() = (parent as? RtMembers)?.parent?.takeIf { it is RtTraitItem || it is RtImplItem }
 
     val isMethod: Boolean get() = selfParameter != null
 
@@ -162,6 +186,9 @@ class RtStructItem(node: ASTNode) : RtNamedElementImpl(node), RtItem {
         get() = node.findChildByType(RtElementTypes.NAMED_FIELDS)?.psi
             ?.let { PsiTreeUtil.getChildrenOfTypeAsList(it, RtNamedElement::class.java) }.orEmpty()
 
+    /** Whether its name is also a value: `struct Unit;` and `struct Pair(u8, u8);`. */
+    val isUnitOrTuple: Boolean get() = node.findChildByType(RtElementTypes.NAMED_FIELDS) == null
+
     override val icon: Icon get() = AllIcons.Nodes.Class
 }
 
@@ -177,6 +204,12 @@ class RtEnumItem(node: ASTNode) : RtNamedElementImpl(node), RtItem {
 
 class RtEnumVariant(node: ASTNode) : RtNamedElementImpl(node) {
     override val kind: String get() = "variant"
+
+    val enum: RtEnumItem? get() = parent?.parent as? RtEnumItem
+
+    val namedFields: List<RtNamedElement>
+        get() = node.findChildByType(RtElementTypes.NAMED_FIELDS)?.psi
+            ?.let { PsiTreeUtil.getChildrenOfTypeAsList(it, RtNamedElement::class.java) }.orEmpty()
 
     override val icon: Icon get() = AllIcons.Nodes.Field
 }
@@ -194,6 +227,8 @@ class RtImplItem(node: ASTNode) : RtElement(node), RtItem {
 
     /** The type that the impl is for. */
     val selfType: PsiElement? get() = node.getChildren(RtElementTypes.TYPES).firstOrNull()?.psi
+
+    val traitPath: RtPath? get() = traitRef?.let { PsiTreeUtil.getChildOfType(it, RtPath::class.java) }
 
     /** The name of a named impl, as in `impl Ord for Point as ByX`. */
     val implName: String?
@@ -220,6 +255,9 @@ class RtImplItem(node: ASTNode) : RtElement(node), RtItem {
 
 class RtTypeAlias(node: ASTNode) : RtNamedElementImpl(node), RtItem {
     override val kind: String get() = "type alias"
+
+    /** The type that it names. A trait's associated type has none. */
+    val typeElement: PsiElement? get() = node.getChildren(RtElementTypes.TYPES).firstOrNull()?.psi
 
     override val icon: Icon get() = AllIcons.Nodes.Type
 }
@@ -268,10 +306,103 @@ class RtMacroCall(node: ASTNode) : RtElement(node), RtItem {
     val macroName: String? get() = path?.referenceName
 }
 
-class RtUseItem(node: ASTNode) : RtElement(node), RtItem
+class RtUseItem(node: ASTNode) : RtElement(node), RtItem {
+    val useTree: RtUseTree? get() = PsiTreeUtil.getChildOfType(this, RtUseTree::class.java)
+}
+
+/**
+ * A part of an import. `use a::{b, c as d};` is the tree `a`, which holds a group of the trees `b` and `c`.
+ */
+class RtUseTree(node: ASTNode) : RtElement(node) {
+    /** Its name, which may be `self`, `super` or `crate`. A `*` and a group have none. */
+    val nameElement: PsiElement? get() = node.findChildByType(NAMES)?.psi
+
+    val referenceName: String? get() = nameElement?.text?.removePrefix("r#")
+
+    val isGlob: Boolean get() = node.findChildByType(RtTokens.STAR) != null
+
+    val group: PsiElement? get() = node.findChildByType(RtElementTypes.USE_GROUP)?.psi
+
+    /** The tree that follows its `::`. */
+    val child: RtUseTree? get() = PsiTreeUtil.getChildOfType(this, RtUseTree::class.java)
+
+    /** The trees of its group. */
+    val groupTrees: List<RtUseTree>
+        get() = group?.let { PsiTreeUtil.getChildrenOfTypeAsList(it, RtUseTree::class.java) }.orEmpty()
+
+    /** The tree whose name comes before this one's `::`. */
+    val qualifier: RtUseTree?
+        get() {
+            var tree = parent
+            while (tree != null) {
+                if (tree is RtUseTree) return if (tree.nameElement != null) tree else tree.qualifier
+                if (tree !is RtElement || tree.node.elementType !== RtElementTypes.USE_GROUP) return null
+                tree = tree.parent
+            }
+            return null
+        }
+
+    /** Whether the path starts with `::` here. */
+    val isAbsolute: Boolean
+        get() = nameElement == null && group == null && !isGlob && node.firstChildNode?.elementType === RtTokens.COLON_COLON
+
+    val alias: RtAlias? get() = PsiTreeUtil.getChildOfType(this, RtAlias::class.java)
+
+    /** Whether it ends a path, and so brings a name into the module. */
+    val isLeaf: Boolean get() = nameElement != null && node.findChildByType(RtTokens.COLON_COLON) == null
+
+    /** The name that it brings: the alias, or the last name, or for `self` the name before it. */
+    val importedName: String?
+        get() {
+            if (!isLeaf) return null
+            val alias = alias
+            if (alias != null) return alias.name
+            if (nameElement?.node?.elementType === RtTokens.SELF_VALUE) return qualifier?.referenceName
+            return referenceName
+        }
+
+    /** The trees that end its paths, and its `*`s. */
+    val leaves: List<RtUseTree>
+        get() {
+            val found = ArrayList<RtUseTree>()
+            fun walk(tree: RtUseTree) {
+                if (tree.isGlob || tree.isLeaf) found += tree
+                tree.child?.let(::walk)
+                tree.groupTrees.forEach(::walk)
+            }
+            walk(this)
+            return found
+        }
+
+    companion object {
+        private val NAMES =
+            TokenSet.create(RtTokens.IDENTIFIER, RtTokens.SELF_VALUE, RtTokens.SELF_TYPE, RtTokens.CRATE, RtTokens.SUPER)
+    }
+}
+
+/** The `as name` of an import or of an `extern crate`. */
+class RtAlias(node: ASTNode) : RtNamedElementImpl(node) {
+    override val kind: String get() = "alias"
+}
 
 class RtExternCrate(node: ASTNode) : RtNamedElementImpl(node), RtItem {
     override val kind: String get() = "crate"
+
+    val alias: RtAlias? get() = PsiTreeUtil.getChildOfType(this, RtAlias::class.java)
+}
+
+class RtValueParameter(node: ASTNode) : RtElement(node) {
+    val pattern: PsiElement? get() = node.getChildren(RtElementTypes.PATTERNS).firstOrNull()?.psi
+
+    val typeElement: PsiElement? get() = node.getChildren(RtElementTypes.TYPES).firstOrNull()?.psi
+}
+
+class RtSelfParameter(node: ASTNode) : RtElement(node) {
+    val isReference: Boolean get() = node.findChildByType(RtTokens.AND) != null
+
+    val isMutable: Boolean get() = node.findChildByType(RtTokens.MUT) != null
+
+    val typeElement: PsiElement? get() = node.getChildren(RtElementTypes.TYPES).firstOrNull()?.psi
 }
 
 class RtExternBlock(node: ASTNode) : RtElement(node), RtItem {
@@ -328,6 +459,10 @@ class RtGhostField(node: ASTNode) : RtNamedElementImpl(node) {
 
 class RtTypeParameter(node: ASTNode) : RtNamedElementImpl(node) {
     override val kind: String get() = "type parameter"
+
+    val bounds: PsiElement? get() = node.findChildByType(RtElementTypes.BOUNDS)?.psi
+
+    override val icon: Icon get() = AllIcons.Nodes.Type
 }
 
 class RtConstParameter(node: ASTNode) : RtNamedElementImpl(node) {
@@ -344,6 +479,8 @@ class RtLifetimeParameter(node: ASTNode) : RtNamedElementImpl(node) {
     override fun getNameIdentifier(): PsiElement? = node.findChildByType(RtTokens.LIFETIME)?.psi
 
     override fun getName(): String? = nameIdentifier?.text
+
+    override fun createNameToken(name: String): PsiElement = RtPsiFactory.createLifetime(project, name)
 }
 
 /** A label before a loop or a block: `'outer:`. */
@@ -353,13 +490,44 @@ class RtLabelDecl(node: ASTNode) : RtNamedElementImpl(node) {
     override fun getNameIdentifier(): PsiElement? = node.findChildByType(RtTokens.LIFETIME)?.psi
 
     override fun getName(): String? = nameIdentifier?.text
+
+    override fun createNameToken(name: String): PsiElement = RtPsiFactory.createLifetime(project, name)
 }
 
 /** A pattern that binds a variable: `x`, `mut x`, `ref x`, `x @ ..`. */
 class RtBindingPat(node: ASTNode) : RtNamedElementImpl(node) {
-    override val kind: String get() = "variable"
+    override val kind: String
+        get() = when (parent?.node?.elementType) {
+            RtElementTypes.VALUE_PARAMETER -> "parameter"
+            else -> "variable"
+        }
 
     val isMutable: Boolean get() = node.findChildByType(RtTokens.MUT) != null
+
+    /** Whether it is all of a field's pattern, as `x` is in `Point { x, .. }`: the field and the variable are one word. */
+    val isFieldShorthand: Boolean
+        get() = parent?.node?.let { it.elementType === RtElementTypes.FIELD_PAT && it.findChildByType(RtTokens.COLON) == null } == true
+
+    /**
+     * A lone name in a pattern is a variable, unless a constant, a variant or a struct with no fields has that
+     * name. Then the pattern is that value, as `None` is, and what it names is here.
+     */
+    val constants: List<PsiElement> get() = RtBindings.constants(this)
+
+    /** Whether it declares a variable. */
+    val isDeclaration: Boolean get() = constants.isEmpty()
+
+    override fun setName(name: String): PsiElement {
+        if (isFieldShorthand) {
+            // `Point { x }` becomes `Point { x: name }`, since the field keeps its name.
+            val field = nameIdentifier?.text ?: return this
+            val prefix = text.substring(0, nameIdentifier!!.startOffsetInParent)
+            val spelled = RtPsiFactory.spell(name)
+            val pattern = RtPsiFactory.createFieldPattern(project, "$field: $prefix$spelled")
+            return parent.replace(pattern)
+        }
+        return super.setName(name)
+    }
 
     override val icon: Icon get() = AllIcons.Nodes.Variable
 }
@@ -384,7 +552,7 @@ class RtAnttBlock(node: ASTNode) : RtElement(node) {
     val code: PsiElement? get() = node.findChildByType(RtTokens.ANTT_CODE)?.psi
 }
 
-class RtBlock(node: ASTNode) : RtElement(node)
+class RtBlock(node: ASTNode) : RtElement(node), RtItemsOwner
 
 class RtMembers(node: ASTNode) : RtElement(node), RtItemsOwner
 
@@ -405,6 +573,10 @@ object RtPsiElements {
         RtElementTypes.MACRO_RULES -> RtMacroRules(node)
         RtElementTypes.MACRO_CALL -> RtMacroCall(node)
         RtElementTypes.USE_ITEM -> RtUseItem(node)
+        RtElementTypes.USE_TREE -> RtUseTree(node)
+        RtElementTypes.ALIAS -> RtAlias(node)
+        RtElementTypes.VALUE_PARAMETER -> RtValueParameter(node)
+        RtElementTypes.SELF_PARAMETER -> RtSelfParameter(node)
         RtElementTypes.EXTERN_CRATE -> RtExternCrate(node)
         RtElementTypes.EXTERN_BLOCK -> RtExternBlock(node)
         RtElementTypes.GHOST_USE -> RtGhostUse(node)

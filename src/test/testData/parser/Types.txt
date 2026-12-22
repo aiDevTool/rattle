@@ -119,7 +119,8 @@ Rattle File
           FOR_LIFETIMES
             PsiElement(Rt:for)('for')
             PsiElement(Rt:<)('<')
-            PsiElement(Rt:LIFETIME)(''a')
+            LIFETIME_PARAMETER
+              PsiElement(Rt:LIFETIME)(''a')
             PsiElement(Rt:>)('>')
           PsiElement(Rt:unsafe)('unsafe')
           EXTERN_ABI
