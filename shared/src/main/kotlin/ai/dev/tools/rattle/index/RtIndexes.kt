@@ -1,6 +1,7 @@
 package ai.dev.tools.rattle.index
 
 import ai.dev.tools.rattle.lang.RattleFileType
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import ai.dev.tools.rattle.project.RtBuildFile
 import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtEnumItem
@@ -42,8 +43,9 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
     override fun getIndexer(): DataIndexer<String, Void, FileContent> = DataIndexer { content ->
         val keys = HashMap<String, Void?>()
         val file = content.psiFile as? RtFile
-        if (file != null) {
-            PsiTreeUtil.processElements(file) { element ->
+        // What the file's own macros write counts as declared in it.
+        for (part in listOfNotNull(file) + file?.let { RtMacroExpansions.localFiles(it) }.orEmpty()) {
+            PsiTreeUtil.processElements(part) { element ->
                 when (element) {
                     is RtImplItem -> {
                         RtImpls.selfTypeName(element)?.let { keys[IMPL + it] = null }
@@ -71,7 +73,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
 
     override fun getKeyDescriptor(): KeyDescriptor<String> = EnumeratorStringDescriptor.INSTANCE
 
-    override fun getVersion(): Int = 3
+    override fun getVersion(): Int = 4
 
     override fun getInputFilter(): FileBasedIndex.InputFilter = DefaultFileTypeSpecificInputFilter(RattleFileType)
 

@@ -142,7 +142,7 @@ class RtTypingCorpusTest : BasePlatformTestCase() {
     private companion object {
         /** The least shares, in percent, of the library's variables, method calls and fields that have to be typed. */
         const val VARIABLES = 93
-        const val CALLS = 86
+        const val CALLS = 93
         const val FIELDS = 97
     }
 }

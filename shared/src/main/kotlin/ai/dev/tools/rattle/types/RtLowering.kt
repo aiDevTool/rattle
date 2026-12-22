@@ -1,6 +1,7 @@
 package ai.dev.tools.rattle.types
 
 import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import ai.dev.tools.rattle.psi.RtConstParameter
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtEnumItem
@@ -57,6 +58,7 @@ object RtLowering {
             RtElementTypes.POINTER_TYPE -> RtTy.Pointer(lower(firstType(type), context), node.findChildByType(RtTokens.MUT) != null)
             RtElementTypes.TUPLE_TYPE -> RtTy.Tuple(types(type).map { lower(it, context) })
             RtElementTypes.PAREN_TYPE -> lower(firstType(type), context)
+            RtElementTypes.MACRO_TYPE -> lower(RtMacroExpansions.of(type)?.type, context)
             RtElementTypes.ARRAY_TYPE ->
                 RtTy.Array(lower(firstType(type), context), node.getChildren(RtElementTypes.EXPRESSIONS).firstOrNull()?.text)
             RtElementTypes.SLICE_TYPE -> RtTy.Slice(lower(firstType(type), context))

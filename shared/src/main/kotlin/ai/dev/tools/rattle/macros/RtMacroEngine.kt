@@ -1,0 +1,626 @@
+package ai.dev.tools.rattle.macros
+
+import ai.dev.tools.rattle.lexer.RattleLexer
+import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.parser.RattleParserDefinition
+import ai.dev.tools.rattle.parser.RtParsing
+import ai.dev.tools.rattle.parser.alternative
+import ai.dev.tools.rattle.parser.expression
+import ai.dev.tools.rattle.parser.path
+import ai.dev.tools.rattle.parser.pattern
+import ai.dev.tools.rattle.parser.type
+import com.intellij.lang.PsiBuilderFactory
+import com.intellij.psi.tree.IElementType
+import java.util.IdentityHashMap
+
+/** A token, or all from a bracket to the one that closes it. */
+sealed class RtTokenTree
+
+/**
+ * A token. [gap] says what was before it: nothing, a space or a line break. [origin] is where it is in the
+ * text of the call, and -1 for a token of the macro's own rules.
+ */
+class RtToken(val type: IElementType, val text: String, val gap: Int, val origin: Int) : RtTokenTree() {
+    override fun toString(): String = text
+}
+
+class RtTokenGroup(val open: RtToken, val children: List<RtTokenTree>, val close: RtToken) : RtTokenTree() {
+    override fun toString(): String = open.text + children.joinToString(" ") + close.text
+}
+
+object RtMacroTokens {
+    const val NO_GAP = 0
+    const val SPACE = 1
+    const val LINE = 2
+
+    private val CLOSERS = mapOf("(" to ")", "[" to "]", "{" to "}")
+
+    /** The trees of a text, or null if its brackets don't pair. Comments are left out. */
+    fun read(text: CharSequence, base: Int = -1): List<RtTokenTree>? {
+        val lexer = RattleLexer()
+        lexer.start(text, 0, text.length, 0)
+        val stack = ArrayList<Pair<RtToken?, ArrayList<RtTokenTree>>>()
+        stack += null to ArrayList()
+        var gap = NO_GAP
+        while (true) {
+            val type = lexer.tokenType ?: break
+            val start = lexer.tokenStart
+            val spelling = text.subSequence(start, lexer.tokenEnd).toString()
+            lexer.advance()
+            if (type === RtTokens.WHITE_SPACE || RtTokens.COMMENTS.contains(type)) {
+                gap = maxOf(gap, if (spelling.contains('\n')) LINE else SPACE)
+                continue
+            }
+            val token = RtToken(type, spelling, gap, if (base < 0) -1 else base + start)
+            gap = NO_GAP
+            when (spelling) {
+                "(", "[", "{" -> stack += token to ArrayList()
+                ")", "]", "}" -> {
+                    val (open, children) = stack.removeAt(stack.size - 1)
+                    if (open == null || CLOSERS[open.text] != spelling) return null
+                    stack.last().second += RtTokenGroup(open, children, token)
+                }
+                else -> stack.last().second += token
+            }
+        }
+        return if (stack.size == 1) stack[0].second else null
+    }
+
+    fun flatten(trees: List<RtTokenTree>, into: MutableList<RtToken> = ArrayList()): MutableList<RtToken> {
+        for (tree in trees) {
+            when (tree) {
+                is RtToken -> into += tree
+                is RtTokenGroup -> {
+                    into += tree.open
+                    flatten(tree.children, into)
+                    into += tree.close
+                }
+            }
+        }
+        return into
+    }
+
+    private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_'
+
+    /** The text of the tokens, spaced as they were written. [starts] gets where each token begins. */
+    fun render(tokens: List<RtToken>, starts: IntArray? = null): String {
+        val text = StringBuilder()
+        for ((index, token) in tokens.withIndex()) {
+            if (index > 0) {
+                when {
+                    token.gap == LINE -> text.append('\n')
+                    token.gap == SPACE -> text.append(' ')
+                    // Two tokens that would read as one are kept apart.
+                    text.isNotEmpty() && token.text.isNotEmpty() && mayJoin(tokens[index - 1], token) -> text.append(' ')
+                }
+            }
+            starts?.set(index, text.length)
+            text.append(token.text)
+        }
+        return text.toString()
+    }
+
+    private fun mayJoin(first: RtToken, second: RtToken): Boolean {
+        val before = first.text[first.text.length - 1]
+        val after = second.text[0]
+        if ((isWordChar(before) || before == '\'') && (isWordChar(after) || after == '"' || after == '\'' || after == '#')) return true
+        if (isWordChar(before) || isWordChar(after) || before in "()[]{},;\"'" || after in "()[]{},;\"'") return false
+        // Two signs that were written side by side stay so. Others might read as one sign.
+        if (first.origin < 0 && second.origin < 0) return false
+        return first.origin < 0 || first.origin + first.text.length != second.origin
+    }
+}
+
+/** A part of what a rule asks of a call. */
+private sealed class Pattern
+
+private class PToken(val token: RtToken) : Pattern()
+
+private class PGroup(val open: String, val children: List<Pattern>) : Pattern()
+
+private class PVariable(val name: String, val fragment: String) : Pattern()
+
+private class PRepeat(val children: List<Pattern>, val separator: RtToken?, val operator: Char) : Pattern() {
+    val names: List<String> = namesOf(children)
+
+    companion object {
+        fun namesOf(patterns: List<Pattern>): List<String> = patterns.flatMap {
+            when (it) {
+                is PVariable -> listOf(it.name)
+                is PRepeat -> it.names
+                is PGroup -> namesOf(it.children)
+                is PToken -> emptyList()
+            }
+        }
+    }
+}
+
+/** A part of what a rule writes. */
+private sealed class Output
+
+private class OToken(val token: RtToken) : Output()
+
+private class OGroup(val open: RtToken, val children: List<Output>, val close: RtToken) : Output()
+
+private class OVariable(val name: String, val dollar: RtToken) : Output()
+
+private class OCrate(val dollar: RtToken) : Output()
+
+private class ORepeat(val children: List<Output>, val separator: RtToken?, val dollar: RtToken) : Output() {
+    val names: Set<String> = namesOf(children)
+
+    companion object {
+        fun namesOf(outputs: List<Output>): Set<String> = outputs.flatMapTo(LinkedHashSet()) {
+            when (it) {
+                is OVariable -> listOf(it.name)
+                is ORepeat -> it.names
+                is OGroup -> namesOf(it.children)
+                is OToken -> ANTT_VARIABLE.findAll(it.token.text).map { found -> found.groupValues[1] }.toList()
+                    .takeIf { _ -> it.token.type === RtTokens.ANTT_CODE }.orEmpty()
+                is OCrate -> emptyList()
+            }
+        }
+
+        val ANTT_VARIABLE = Regex("""\$([\p{L}_][\p{L}\p{N}_]*)""")
+    }
+}
+
+/** What a variable matched: some trees, or for one inside a `$( .. )*`, what it matched each time. */
+private sealed class Binding
+
+private class Bound(val fragment: String, val trees: List<RtTokenTree>) : Binding()
+
+private class Repeated(val items: MutableList<Binding> = ArrayList()) : Binding()
+
+class RtMacroFailure(message: String) : Exception(message)
+
+/** The rules of a `macro_rules!`. */
+class RtMacroDefinition private constructor(private val rules: List<Rule>) {
+    private class Rule(val matcher: List<Pattern>, val body: List<Output>)
+
+    val isEmpty: Boolean get() = rules.isEmpty()
+
+    /**
+     * What a call with these [arguments], which are the trees inside its brackets, turns into. `$crate` is
+     * written as [crate]. It is null if no rule fits.
+     */
+    fun expand(arguments: List<RtTokenTree>, crate: String = "crate"): List<RtToken>? {
+        for (rule in rules) {
+            val matcher = Matcher()
+            val matched = try {
+                matcher.sequence(rule.matcher, 0, arguments, 0) { it == arguments.size }
+            } catch (e: RtMacroFailure) {
+                false
+            }
+            if (!matched) continue
+            val bindings = HashMap<String, Binding>()
+            matcher.build(bindings)
+            val out = ArrayList<RtToken>()
+            return try {
+                Transcriber(crate, out).write(rule.body, bindings)
+                out
+            } catch (e: RtMacroFailure) {
+                null
+            }
+        }
+        return null
+    }
+
+    companion object {
+        /** Reads the rules from a macro's text, from `macro_rules!` to its last bracket. */
+        fun parse(text: CharSequence): RtMacroDefinition? {
+            val trees = RtMacroTokens.read(text) ?: return null
+            // Attributes may come first, and they have brackets too.
+            val word = trees.indexOfFirst { it is RtToken && it.text == "macro_rules" }
+            val body = trees.drop(word + 1).firstOrNull { it is RtTokenGroup } as? RtTokenGroup ?: return null
+            val rules = ArrayList<Rule>()
+            var index = 0
+            val parts = body.children
+            while (index < parts.size) {
+                var matcher = parts[index]
+                // `derive() (..) => {..}` is a rule for a derive, which no call runs.
+                val isDerive = matcher is RtToken && matcher.text == "derive" && index + 2 < parts.size
+                if (isDerive) {
+                    index += 2
+                    matcher = parts[index]
+                }
+                val arrow = parts.getOrNull(index + 1)
+                val written = parts.getOrNull(index + 2)
+                if (matcher !is RtTokenGroup || arrow !is RtToken || arrow.text != "=>" || written !is RtTokenGroup) return null
+                if (!isDerive) rules += Rule(patterns(matcher.children), outputs(written.children))
+                index += 3
+                if ((parts.getOrNull(index) as? RtToken)?.text == ";") index++
+            }
+            return RtMacroDefinition(rules)
+        }
+
+        private fun isWord(tree: RtTokenTree?): Boolean =
+            tree is RtToken && tree.text.isNotEmpty() && (tree.text[0].isLetter() || tree.text[0] == '_')
+
+        private fun isDollar(tree: RtTokenTree?): Boolean = tree is RtToken && tree.type === RtTokens.DOLLAR
+
+        /** The separator and the operator after a `$( .. )`, and how many tokens they take. */
+        private fun repetitionEnd(trees: List<RtTokenTree>, index: Int): Triple<RtToken?, Char, Int>? {
+            val first = trees.getOrNull(index) as? RtToken ?: return null
+            if (first.text == "*" || first.text == "+" || first.text == "?") return Triple(null, first.text[0], 1)
+            val second = trees.getOrNull(index + 1) as? RtToken ?: return null
+            if (second.text == "*" || second.text == "+") return Triple(first, second.text[0], 2)
+            return null
+        }
+
+        private fun patterns(trees: List<RtTokenTree>): List<Pattern> {
+            val found = ArrayList<Pattern>()
+            var index = 0
+            while (index < trees.size) {
+                val tree = trees[index]
+                val next = trees.getOrNull(index + 1)
+                if (isDollar(tree) && next is RtTokenGroup && next.open.text == "(") {
+                    val end = repetitionEnd(trees, index + 2)
+                    if (end != null) {
+                        found += PRepeat(patterns(next.children), end.first, end.second)
+                        index += 2 + end.third
+                        continue
+                    }
+                }
+                val colon = trees.getOrNull(index + 2)
+                val fragment = trees.getOrNull(index + 3)
+                if (isDollar(tree) && isWord(next) && colon is RtToken && colon.text == ":" && isWord(fragment)) {
+                    found += PVariable((next as RtToken).text, (fragment as RtToken).text)
+                    index += 4
+                    continue
+                }
+                found += when (tree) {
+                    is RtToken -> PToken(tree)
+                    is RtTokenGroup -> PGroup(tree.open.text, patterns(tree.children))
+                }
+                index++
+            }
+            return found
+        }
+
+        private fun outputs(trees: List<RtTokenTree>): List<Output> {
+            val found = ArrayList<Output>()
+            var index = 0
+            while (index < trees.size) {
+                val tree = trees[index]
+                val next = trees.getOrNull(index + 1)
+                if (isDollar(tree) && next is RtTokenGroup && next.open.text == "(") {
+                    val end = repetitionEnd(trees, index + 2)
+                    if (end != null) {
+                        found += ORepeat(outputs(next.children), end.first, tree as RtToken)
+                        index += 2 + end.third
+                        continue
+                    }
+                }
+                if (isDollar(tree) && isWord(next) && (next as RtToken).gap == RtMacroTokens.NO_GAP) {
+                    found += if (next.text == "crate") OCrate(tree as RtToken) else OVariable(next.text, tree as RtToken)
+                    index += 2
+                    continue
+                }
+                found += when (tree) {
+                    is RtToken -> OToken(tree)
+                    is RtTokenGroup -> OGroup(tree.open, outputs(tree.children), tree.close)
+                }
+                index++
+            }
+            return found
+        }
+    }
+
+    // Matching
+
+    private class Bind(val name: String, val fragment: String, val trees: List<RtTokenTree>)
+
+    private class Enter(val repeat: PRepeat)
+
+    private object Iterate
+
+    private object Leave
+
+    /**
+     * Tries a rule against a call. It takes each `$( .. )*` as often as it can, and comes back to take it
+     * less often when the rest then doesn't fit.
+     */
+    private class Matcher {
+        private val events = ArrayList<Any>()
+        private var fuel = 200_000
+        private val ends = IdentityHashMap<List<RtTokenTree>, HashMap<Pair<Int, String>, Int>>()
+
+        private fun spend() {
+            if (--fuel < 0) throw RtMacroFailure("The macro takes too long to match")
+        }
+
+        private fun cut(size: Int) {
+            while (events.size > size) events.removeAt(events.size - 1)
+        }
+
+        fun sequence(patterns: List<Pattern>, at: Int, input: List<RtTokenTree>, position: Int, then: (Int) -> Boolean): Boolean {
+            spend()
+            if (at == patterns.size) return then(position)
+            val tree = input.getOrNull(position)
+            when (val pattern = patterns[at]) {
+                is PToken -> {
+                    if (tree !is RtToken || tree.text != pattern.token.text) return false
+                    return sequence(patterns, at + 1, input, position + 1, then)
+                }
+                is PGroup -> {
+                    if (tree !is RtTokenGroup || tree.open.text != pattern.open) return false
+                    val inside = tree.children
+                    return sequence(pattern.children, 0, inside, 0) { end ->
+                        end == inside.size && sequence(patterns, at + 1, input, position + 1, then)
+                    }
+                }
+                is PVariable -> {
+                    val length = length(pattern.fragment, input, position) ?: return false
+                    val before = events.size
+                    events += Bind(pattern.name, pattern.fragment, input.subList(position, position + length))
+                    if (sequence(patterns, at + 1, input, position + length, then)) return true
+                    cut(before)
+                    return false
+                }
+                is PRepeat -> {
+                    val before = events.size
+                    events += Enter(pattern)
+                    if (repeat(pattern, input, position, 0) { end -> sequence(patterns, at + 1, input, end, then) }) return true
+                    cut(before)
+                    return false
+                }
+            }
+        }
+
+        private fun repeat(pattern: PRepeat, input: List<RtTokenTree>, position: Int, count: Int, then: (Int) -> Boolean): Boolean {
+            spend()
+            val before = events.size
+            if (pattern.operator != '?' || count == 0) {
+                var start = position
+                var mayGoOn = true
+                if (count > 0 && pattern.separator != null) {
+                    val separator = input.getOrNull(position)
+                    if (separator is RtToken && separator.text == pattern.separator.text) start++ else mayGoOn = false
+                }
+                if (mayGoOn) {
+                    events += Iterate
+                    val matched = sequence(pattern.children, 0, input, start) { end ->
+                        // A turn that takes nothing would never end.
+                        end > position && repeat(pattern, input, end, count + 1, then)
+                    }
+                    if (matched) return true
+                    cut(before)
+                }
+            }
+            if (pattern.operator == '+' && count == 0) return false
+            events += Leave
+            if (then(position)) return true
+            cut(before)
+            return false
+        }
+
+        private var read = 0
+
+        fun build(frame: MutableMap<String, Binding>) {
+            while (read < events.size) {
+                when (val event = events[read]) {
+                    is Bind -> {
+                        frame[event.name] = Bound(event.fragment, event.trees)
+                        read++
+                    }
+                    is Enter -> {
+                        read++
+                        val lists = event.repeat.names.associateWith { Repeated() }
+                        frame.putAll(lists)
+                        while (events.getOrNull(read) === Iterate) {
+                            read++
+                            val turn = HashMap<String, Binding>()
+                            build(turn)
+                            for ((name, list) in lists) turn[name]?.let { list.items += it }
+                        }
+                        if (events.getOrNull(read) === Leave) read++
+                    }
+                    else -> return
+                }
+            }
+        }
+
+        /** How many trees from [position] on the fragment takes, or null if none starts there. */
+        private fun length(fragment: String, input: List<RtTokenTree>, position: Int): Int? {
+            val known = ends.getOrPut(input) { HashMap() }
+            val key = position to fragment
+            known[key]?.let { return if (it < 0) null else it }
+            val found = measure(fragment, input, position)
+            known[key] = found ?: -1
+            return found
+        }
+
+        private fun measure(fragment: String, input: List<RtTokenTree>, position: Int): Int? {
+            val first = input.getOrNull(position)
+            val token = first as? RtToken
+            when (fragment) {
+                "vis" -> {
+                    if (token?.text != "pub") return 0
+                    val scope = input.getOrNull(position + 1)
+                    return if (scope is RtTokenGroup && scope.open.text == "(") 2 else 1
+                }
+            }
+            if (first == null) return null
+            return when (fragment) {
+                "tt" -> 1
+                "ident" -> if (isWord(first) && token!!.text != "_" && !RtTokens.LITERALS.contains(token.type) || token?.type === RtTokens.TRUE || token?.type === RtTokens.FALSE) 1 else null
+                "lifetime" -> if (token?.type === RtTokens.LIFETIME) 1 else null
+                "literal" -> {
+                    val signed = token?.text == "-"
+                    val value = (if (signed) input.getOrNull(position + 1) else first) as? RtToken
+                    if (value != null && RtTokens.LITERALS.contains(value.type)) (if (signed) 2 else 1) else null
+                }
+                "block" -> if (first is RtTokenGroup && first.open.text == "{") 1 else null
+                "meta" -> meta(input, position)
+                "expr" -> if (token?.type === RtTokens.LET) null else parsed(input, position) { expression() }
+                "ty" -> parsed(input, position) { type(report = false) }
+                "pat" -> parsed(input, position) { pattern(report = false) }
+                "pat_param" -> parsed(input, position) { alternative() }
+                "path" -> if (token != null && (isWord(token) || token.text == "::")) parsed(input, position) { path(inType = true); true } else null
+                "item" -> parsed(input, position, whole = true) { item() }
+                "stmt" -> statement(input, position)
+                else -> null
+            }
+        }
+
+        private fun meta(input: List<RtTokenTree>, position: Int): Int? {
+            var end = position
+            while (true) {
+                val token = input.getOrNull(end) as? RtToken ?: break
+                if (!isWord(token) && token.text != "::") break
+                end++
+            }
+            if (end == position) return null
+            val next = input.getOrNull(end)
+            if (next is RtTokenGroup) return end + 1 - position
+            if (next is RtToken && next.text == "=") {
+                val value = parsed(input, end + 1) { expression() } ?: return null
+                return end + 1 + value - position
+            }
+            return end - position
+        }
+
+        /** A statement is without its `;`. */
+        private fun statement(input: List<RtTokenTree>, position: Int): Int? {
+            val first = input[position] as? RtToken
+            if (first?.text == ";") return null
+            if (first?.type === RtTokens.LET) {
+                var end = position
+                while (end < input.size && (input[end] as? RtToken)?.text != ";") end++
+                return end - position
+            }
+            val asItem = if (first != null && RtTokens.KEYWORDS.containsValue(first.type)) parsed(input, position, whole = true) { if (atItem()) item() else false } else null
+            return asItem ?: parsed(input, position) { expression() }
+        }
+
+        private fun isSimple(tree: RtTokenTree): Boolean =
+            tree is RtToken && (tree.type === RtTokens.IDENTIFIER || RtTokens.LITERALS.contains(tree.type))
+
+        private fun endsFragment(tree: RtTokenTree?): Boolean =
+            tree == null || tree is RtToken && (tree.text == "," || tree.text == ";" || tree.text == "=>")
+
+        /** Asks the parser how far a piece of the grammar goes. */
+        private fun parsed(input: List<RtTokenTree>, position: Int, whole: Boolean = false, parse: RtParsing.() -> Boolean): Int? {
+            if (position >= input.size) return null
+            // Most arguments are a name or a number.
+            if (isSimple(input[position]) && endsFragment(input.getOrNull(position + 1))) return 1
+            // Only an item goes past a `;`.
+            var limit = if (whole) input.size else position
+            while (limit < input.size && (input[limit] as? RtToken)?.text != ";") limit++
+            if (limit < input.size && limit == position) return null
+            val tokens = ArrayList<RtToken>()
+            val firsts = IntArray(limit - position + 1)
+            for (index in position until limit) {
+                firsts[index - position] = tokens.size
+                RtMacroTokens.flatten(listOf(input[index]), tokens)
+            }
+            firsts[limit - position] = tokens.size
+            fuel -= tokens.size
+            spend()
+            val starts = IntArray(tokens.size)
+            val text = RtMacroTokens.render(tokens, starts)
+            val builder = PsiBuilderFactory.getInstance().createBuilder(DEFINITION, RattleLexer(), text)
+            val parsing = RtParsing(builder)
+            if (!parsing.parse() || parsing.errors > 0) return null
+            val reached = if (builder.eof()) text.length else builder.currentOffset
+            for (count in 1..limit - position) {
+                val next = firsts[count]
+                val start = if (next < tokens.size) starts[next] else text.length
+                if (start == reached) return count
+                if (start > reached) return null
+            }
+            return null
+        }
+
+        companion object {
+            private val DEFINITION = RattleParserDefinition()
+        }
+    }
+
+    // Writing
+
+    private class Transcriber(val crate: String, val out: MutableList<RtToken>) {
+        private fun emit(token: RtToken) {
+            if (out.size > 400_000) throw RtMacroFailure("The macro writes too much")
+            out += token
+        }
+
+        private fun spaced(token: RtToken, gap: Int): RtToken =
+            if (token.gap == gap) token else RtToken(token.type, token.text, gap, token.origin)
+
+        fun write(outputs: List<Output>, bindings: Map<String, Binding>) {
+            for (output in outputs) {
+                when (output) {
+                    is OToken -> emit(if (output.token.type === RtTokens.ANTT_CODE) inAntt(output.token, bindings) else output.token)
+                    is OGroup -> {
+                        emit(output.open)
+                        write(output.children, bindings)
+                        emit(output.close)
+                    }
+                    is OCrate -> for ((index, token) in (RtMacroTokens.read(crate) ?: emptyList()).let { RtMacroTokens.flatten(it) }.withIndex()) {
+                        emit(spaced(token, if (index == 0) output.dollar.gap else RtMacroTokens.NO_GAP))
+                    }
+                    is OVariable -> {
+                        val bound = bindings[output.name] as? Bound
+                        if (bound == null) {
+                            if (bindings[output.name] != null) throw RtMacroFailure("\$${output.name} repeats, and is written outside a repetition")
+                            // A `$name` that is no variable is written as it is.
+                            emit(output.dollar)
+                            emit(RtToken(RtTokens.IDENTIFIER, output.name, RtMacroTokens.NO_GAP, -1))
+                        } else {
+                            variable(bound, output.dollar.gap)
+                        }
+                    }
+                    is ORepeat -> {
+                        val lists = output.names.mapNotNull { name -> (bindings[name] as? Repeated)?.let { name to it } }
+                        if (lists.isEmpty()) throw RtMacroFailure("A repetition names no variable that repeats")
+                        val count = lists.minOf { it.second.items.size }
+                        for (turn in 0 until count) {
+                            if (turn > 0 && output.separator != null) emit(output.separator)
+                            val inner = HashMap(bindings)
+                            for ((name, list) in lists) inner[name] = list.items[turn]
+                            val first = out.size
+                            write(output.children, inner)
+                            // A turn starts as far from what is before it as the `$(` was, and apart from the turn before.
+                            if (first < out.size) {
+                                val leading = output.children.firstOrNull()
+                                val gap = when {
+                                    turn == 0 -> output.dollar.gap
+                                    output.separator != null -> maxOf(output.dollar.gap, RtMacroTokens.SPACE)
+                                    // Trees that are written one after another are spaced as the call spaced them.
+                                    leading is OVariable && out[first].origin >= 0 ->
+                                        ((inner[leading.name] as? Bound)?.trees?.firstOrNull()?.let { RtMacroTokens.flatten(listOf(it)).first().gap }) ?: RtMacroTokens.NO_GAP
+                                    else -> maxOf(output.dollar.gap, RtMacroTokens.SPACE)
+                                }
+                                if (out[first].gap < gap) out[first] = spaced(out[first], gap)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /** An expression of more than one tree is kept whole by parentheses, as the compiler's unseen brackets do. */
+        private fun variable(bound: Bound, gap: Int) {
+            val tokens = RtMacroTokens.flatten(bound.trees)
+            if (tokens.isEmpty()) return
+            val wrap = bound.fragment == "expr" && bound.trees.size > 1
+            if (wrap) emit(RtToken(RtTokens.LPAREN, "(", gap, -1))
+            for ((index, token) in tokens.withIndex()) {
+                emit(if (index == 0) spaced(token, if (wrap) RtMacroTokens.NO_GAP else gap) else token)
+            }
+            if (wrap) emit(RtToken(RtTokens.RPAREN, ")", RtMacroTokens.NO_GAP, -1))
+        }
+
+        /** AnTT text is one token, so the variables in it are replaced as text. */
+        private fun inAntt(token: RtToken, bindings: Map<String, Binding>): RtToken {
+            if (!token.text.contains('$')) return token
+            val text = ORepeat.ANTT_VARIABLE.replace(token.text) { found ->
+                val bound = bindings[found.groupValues[1]] as? Bound
+                if (bound == null) found.value else RtMacroTokens.render(RtMacroTokens.flatten(bound.trees))
+            }
+            return RtToken(token.type, text, token.gap, token.origin)
+        }
+    }
+}

@@ -27,6 +27,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import com.intellij.psi.util.PsiTreeUtil
 
 /** Modules: a file, or a `mod name { .. }` in one. */
@@ -35,10 +36,12 @@ object RtModules {
     fun containing(element: PsiElement): PsiElement? {
         var parent = element.parent
         while (parent != null) {
-            if (parent is RtModItem || parent is RtFile) return parent
+            if (parent is RtModItem) return parent
+            if (parent is RtFile) return parent.expandedFrom?.let(::containing) ?: parent
             parent = parent.parent
         }
-        return element.containingFile as? RtFile
+        val file = element.containingFile as? RtFile
+        return file?.expandedFrom?.let(::containing) ?: file
     }
 
     /** The module that `super` names in [module]. */
@@ -153,19 +156,19 @@ object RtContainers {
                 RtModules.items(container)?.let { RtModuleScope.all(it, context) }.orEmpty()
             is RtEnumItem -> group(container.variants + if (associated) RtImpls.allAssociated(container, context) else emptyList())
             is RtStructItem -> if (associated) group(RtImpls.allAssociated(container, context)) else emptyMap()
-            is RtTraitItem -> if (associated) group(container.members?.items.orEmpty()) else emptyMap()
+            is RtTraitItem -> if (associated) group(container.members?.allItems.orEmpty()) else emptyMap()
             is RtTypeAlias -> context.guarded(container, emptyMap()) {
                 RtTypes.declaration(container.typeElement, context)?.let { allMembers(it, context, associated) }.orEmpty()
             }
             is RtTypeParameter ->
-                if (associated) group(RtTypes.bounds(container, context).flatMap { it.members?.items.orEmpty() }) else emptyMap()
+                if (associated) group(RtTypes.bounds(container, context).flatMap { it.members?.allItems.orEmpty() }) else emptyMap()
             is RtImplItem -> if (associated) group(RtImpls.allOfImpl(container, context)) else emptyMap()
             else -> emptyMap()
         }
     }
 
     fun named(members: RtMembers?, name: String, namespaces: Set<RtNamespace>): List<PsiElement> =
-        members?.items.orEmpty().filter { it is RtNamedElement && it.name == name && RtNamespace.fits(it, namespaces) }
+        members?.allItems.orEmpty().filter { it is RtNamedElement && it.name == name && RtNamespace.fits(it, namespaces) }
 }
 
 /** What the types in the code name. */
@@ -214,9 +217,19 @@ object RtTypes {
 object RtImpls {
     /** The impls of a file by the last name of the type that each is for. */
     fun inFile(file: RtFile): Map<String, List<RtImplItem>> = CachedValuesManager.getCachedValue(file) {
-        val found = PsiTreeUtil.collectElementsOfType(file, RtImplItem::class.java)
+        val found = (PsiTreeUtil.collectElementsOfType(file, RtImplItem::class.java) + RtMacroExpansions.impls(file))
             .groupBy { selfTypeName(it).orEmpty() }
         CachedValueProvider.Result.create(found, PsiModificationTracker.MODIFICATION_COUNT)
+    }
+
+    /**
+     * The file of an element, which may be a copy that completion made or a macro's expansion, and then
+     * the file that a person wrote which it stands for.
+     */
+    fun ownFiles(element: PsiElement): List<RtFile> {
+        val file = element.containingFile as? RtFile ?: return emptyList()
+        val original = file.originalFile as? RtFile
+        return if (original == null || original === file) listOf(file) else listOf(file, original)
     }
 
     /** `Stack` for `impl<T> Stack<T>` and for `impl Drop for &mut a::Stack<u8>`. */
@@ -232,7 +245,7 @@ object RtImpls {
     fun of(declaration: RtNamedElement, context: RtResolveContext): List<RtImplItem> = context.guarded("impls" to declaration, emptyList()) {
         val name = declaration.name ?: return@guarded emptyList()
         val candidates = LinkedHashSet<RtImplItem>()
-        (declaration.containingFile as? RtFile)?.let { candidates += inFile(it)[name].orEmpty() }
+        for (file in ownFiles(declaration)) candidates += inFile(file)[name].orEmpty()
         candidates += RtCrates.implsNamed(declaration, name)
         candidates.filter { impl ->
             val manager = impl.manager
@@ -250,7 +263,7 @@ object RtImpls {
 
     fun allAssociated(declaration: RtNamedElement, context: RtResolveContext): List<PsiElement> {
         val impls = of(declaration, context)
-        return (impls.flatMap { it.members?.items.orEmpty() } + impls.flatMap { traitOf(it, context)?.members?.items.orEmpty() }).distinct()
+        return (impls.flatMap { it.members?.allItems.orEmpty() } + impls.flatMap { traitOf(it, context)?.members?.allItems.orEmpty() }).distinct()
     }
 
     fun traitOf(impl: RtImplItem, context: RtResolveContext): RtTraitItem? =
@@ -265,7 +278,7 @@ object RtImpls {
         val context = RtResolveContext()
         val manager = trait.manager
         val candidates = LinkedHashSet<RtImplItem>()
-        (trait.containingFile as? RtFile)?.let { file -> candidates += inFile(file).values.flatten() }
+        for (file in ownFiles(trait)) candidates += inFile(file).values.flatten()
         candidates += RtCrates.traitImplsNamed(trait, name)
         return candidates.filter { impl ->
             impl.traitPath?.referenceName == name && traitOf(impl, context)?.let { manager.areElementsEquivalent(it, trait) } == true
@@ -277,7 +290,7 @@ object RtImpls {
         val impl = (member.parent as? RtMembers)?.parent as? RtImplItem ?: return null
         val name = member.name ?: return null
         val trait = traitOf(impl, RtResolveContext()) ?: return null
-        return trait.members?.items.orEmpty()
+        return trait.members?.allItems.orEmpty()
             .firstOrNull { it is RtNamedElement && it.name == name && it.node.elementType === member.node.elementType } as? RtNamedElement
     }
 
@@ -286,7 +299,7 @@ object RtImpls {
         val trait = (member.parent as? RtMembers)?.parent as? RtTraitItem ?: return emptyList()
         val name = member.name ?: return emptyList()
         return ofTrait(trait).flatMap { impl ->
-            impl.members?.items.orEmpty()
+            impl.members?.allItems.orEmpty()
                 .filter { it is RtNamedElement && it.name == name && it.node.elementType === member.node.elementType }
                 .map { it as RtNamedElement }
         }
@@ -303,7 +316,7 @@ object RtImpls {
     }
 
     fun allOfImpl(impl: RtImplItem, context: RtResolveContext): List<PsiElement> {
-        val own = impl.members?.items.orEmpty() + traitOf(impl, context)?.members?.items.orEmpty()
+        val own = impl.members?.allItems.orEmpty() + traitOf(impl, context)?.members?.allItems.orEmpty()
         val declaration = RtTypes.declaration(impl.selfType, context) as? RtNamedElement
         return (own + if (declaration is RtStructItem || declaration is RtEnumItem) allAssociated(declaration, context) else emptyList()).distinct()
     }
@@ -411,9 +424,11 @@ object RtPathResolver {
     private fun macro(path: RtPath, name: String, context: RtResolveContext): List<PsiElement> {
         val near = RtLexicalScope.resolve(path, name, RtNamespace.MACROS_ONLY, context, itemsOnly = true)
         if (near.isNotEmpty()) return near
-        val file = path.containingFile
+        // In a macro's expansion, a name is looked for from where the first call is.
+        val written = RtMacroExpansions.source(path)
+        val file = written.containingFile
         val inFile = PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java).filter { it.name == name }
-        if (inFile.isNotEmpty()) return listOf(inFile.lastOrNull { it.textOffset < path.textOffset } ?: inFile.first())
+        if (inFile.isNotEmpty()) return listOf(inFile.lastOrNull { it.textOffset < written.textOffset } ?: inFile.first())
         return RtCrates.macroNamed(path, name)
     }
 }

@@ -138,6 +138,11 @@
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
         <intentionAction>
             <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.macros.ExpandMacroIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
             <className>ai.dev.tools.rattle.ide.intentions.FlipBinaryIntention</className>
             <category>Rattle</category>
         </intentionAction>
@@ -265,6 +270,12 @@
     </extensions>
 
     <actions>
+        <action id="ai.dev.tools.rattle.ShowMacroExpansion" class="ai.dev.tools.rattle.ide.macros.RattleShowMacroExpansionAction"
+                text="Show Macro Expansion"
+                description="Shows what the call of a macro_rules! macro at the caret turns into">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift M"/>
+        </action>
         <action id="ai.dev.tools.rattle.AnttInfo" class="ai.dev.tools.rattle.tools.AnttInfoAction"
                 text="Type or Goal by AnTT"
                 description="Asks antt for the type of the term at the caret or in the selection, or for the goal of the hole there">

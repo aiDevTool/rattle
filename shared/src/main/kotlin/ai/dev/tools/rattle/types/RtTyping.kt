@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.types
 
 import ai.dev.tools.rattle.index.RtNamesIndex
 import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtBlock
 import ai.dev.tools.rattle.psi.RtConstParameter
@@ -282,7 +283,7 @@ object RtTyping {
             -> RtTy.UNIT
             "line", "column" -> RtTy.Primitive("u32")
             "file", "stringify", "concat", "module_path", "include_str" -> RtTy.Ref(RtTy.STR)
-            else -> RtTy.Unknown
+            else -> RtMacroExpansions.of(expression)?.block?.let { block(it, context) } ?: RtTy.Unknown
         }
     }
 
@@ -767,7 +768,7 @@ object RtTyping {
 
     /** The bounds that a trait gives its associated type, as in `type IntoIter: Iterator<Item = Self::Item>`. */
     private fun associatedBounds(type: RtTy.Projection, context: RtResolveContext): List<RtTraitRef> {
-        val alias = type.trait?.members?.items.orEmpty().firstOrNull { it is RtTypeAlias && it.name == type.name } ?: return emptyList()
+        val alias = type.trait?.members?.allItems.orEmpty().firstOrNull { it is RtTypeAlias && it.name == type.name } ?: return emptyList()
         val self = RtSubstitution(emptyMap(), type.base)
         return RtLowering.bounds(alias.node.findChildByType(RtElementTypes.BOUNDS)?.psi, context).map { bound ->
             bound.copy(arguments = bound.arguments.map { it.substitute(self) }, bindings = bound.bindings.mapValues { it.value.substitute(self) })
@@ -785,7 +786,7 @@ object RtTyping {
         val project = place.project
         val manager = PsiManager.getInstance(project)
         val files = LinkedHashSet<RtFile>()
-        (place.containingFile as? RtFile)?.let { files += it }
+        files += RtImpls.ownFiles(place)
         RtNamesIndex.files(project, RtNamesIndex.IMPL + name).sortedBy { it.path }.mapNotNullTo(files) { manager.findFile(it) as? RtFile }
         return files.flatMap { RtImpls.inFile(it)[name].orEmpty() }
     }
@@ -802,11 +803,11 @@ object RtTyping {
             val bindings = HashMap<PsiElement, RtTy>()
             if (!RtUnifier.unify(self, type, bindings, RtLowering.generics(impl).toSet())) continue
             val substitution = RtSubstitution(bindings, type)
-            val own = impl.members?.items.orEmpty()
+            val own = impl.members?.allItems.orEmpty()
             found += Scope(own, substitution, impl, impl.traitRef == null)
             val trait = impl.traitRef?.let { RtLowering.traitRef(it, context) } ?: continue
             val names = own.mapNotNull { (it as? RtNamedElement)?.name }.toSet()
-            val inherited = trait.trait.members?.items.orEmpty().filter { (it as? RtNamedElement)?.name !in names }
+            val inherited = trait.trait.members?.allItems.orEmpty().filter { (it as? RtNamedElement)?.name !in names }
             val arguments = trait.arguments.map { it.substitute(substitution) }
             found += Scope(inherited, RtSubstitution(RtLowering.generics(trait.trait).zip(arguments).toMap(), type), trait.trait, false)
         }
@@ -818,7 +819,7 @@ object RtTyping {
         context.guarded("trait" to reference.trait, emptyList()) {
             val substitution = RtSubstitution(RtLowering.generics(reference.trait).zip(reference.arguments).toMap(), self)
             val found = ArrayList<Scope>()
-            found += Scope(reference.trait.members?.items.orEmpty(), substitution, reference.trait, false)
+            found += Scope(reference.trait.members?.allItems.orEmpty(), substitution, reference.trait, false)
             for (above in RtLowering.supertraits(reference.trait, context)) {
                 found += ofTrait(above.copy(arguments = above.arguments.map { it.substitute(substitution) }), self, context)
             }

@@ -1,0 +1,7 @@
+macro_rules! twice {
+    ($e:expr) => { $e + $e };
+}
+
+fn f(a: u8) -> u8 {
+    <spot>twice</spot>!(a)
+}

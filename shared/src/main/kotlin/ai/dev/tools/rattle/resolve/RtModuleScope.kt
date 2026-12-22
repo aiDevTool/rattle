@@ -54,10 +54,37 @@ object RtModuleScope {
     )
 
     fun declared(owner: RtItemsOwner): Declared = CachedValuesManager.getCachedValue(owner) {
-        CachedValueProvider.Result.create(compute(owner), PsiModificationTracker.MODIFICATION_COUNT)
+        CachedValueProvider.Result.create(compute(owner, owner.allItems), PsiModificationTracker.MODIFICATION_COUNT)
     }
 
-    private fun compute(owner: RtItemsOwner): Declared {
+    /**
+     * What the owner's own text declares, without what its macros write. A macro's name is looked for here:
+     * to know what the macros write, their names have to be known first.
+     */
+    private fun written(owner: RtItemsOwner): Declared = CachedValuesManager.getCachedValue(owner) {
+        CachedValueProvider.Result.create(compute(owner, owner.items), PsiModificationTracker.MODIFICATION_COUNT)
+    }
+
+    private val namingMacro = ThreadLocal<Int>()
+
+    /**
+     * Runs [body] with only what the code's own text declares. The path of a macro's call is resolved so, since
+     * what the macros write can't be known before their names are.
+     */
+    fun <T> beforeExpansion(body: () -> T): T {
+        val depth = namingMacro.get() ?: 0
+        namingMacro.set(depth + 1)
+        try {
+            return body()
+        } finally {
+            namingMacro.set(depth)
+        }
+    }
+
+    private fun view(owner: RtItemsOwner, namespaces: Set<RtNamespace>?): Declared =
+        if (namespaces === RtNamespace.MACROS_ONLY || (namingMacro.get() ?: 0) > 0) written(owner) else declared(owner)
+
+    private fun compute(owner: RtItemsOwner, items: List<RtItem>): Declared {
         val names = LinkedHashMap<String, MutableList<PsiElement>>()
         val globs = ArrayList<RtUseTree>()
         fun add(item: RtItem) {
@@ -70,7 +97,7 @@ object RtModuleScope {
                         if (name != "_") names.getOrPut(name) { ArrayList() } += leaf
                     }
                 }
-                is RtExternBlock -> item.members?.items?.forEach(::add)
+                is RtExternBlock -> item.members?.allItems?.forEach(::add)
                 is RtExternCrate -> {
                     val name = item.alias?.name ?: item.name ?: return
                     names.getOrPut(name) { ArrayList() } += item
@@ -79,13 +106,13 @@ object RtModuleScope {
                 is RtNamedElement -> item.name?.let { names.getOrPut(it) { ArrayList() } += item }
             }
         }
-        owner.items.forEach(::add)
+        items.forEach(::add)
         return Declared(names, globs)
     }
 
     /** What [name] means among the owner's items. An import gives what it names, and not itself. */
     fun lookup(owner: RtItemsOwner, name: String, namespaces: Set<RtNamespace>, context: RtResolveContext): List<PsiElement> {
-        val declared = declared(owner)
+        val declared = view(owner, namespaces)
         val found = LinkedHashSet<PsiElement>()
         for (element in declared.names[name].orEmpty()) {
             if (element is RtUseTree) {
@@ -107,7 +134,7 @@ object RtModuleScope {
 
     /** Every name of the owner's items with what it means, for a list of what can be written. */
     fun all(owner: RtItemsOwner, context: RtResolveContext): Map<String, List<PsiElement>> {
-        val declared = declared(owner)
+        val declared = view(owner, null)
         val found = LinkedHashMap<String, MutableList<PsiElement>>()
         for ((name, elements) in declared.names) {
             for (element in elements) {

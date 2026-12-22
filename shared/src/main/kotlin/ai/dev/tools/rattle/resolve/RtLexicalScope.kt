@@ -15,6 +15,8 @@ import ai.dev.tools.rattle.psi.RtModItem
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.psi.RtTraitItem
 import ai.dev.tools.rattle.psi.RtValueParameter
+import ai.dev.tools.rattle.macros.RtExpansionKind
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -41,8 +43,15 @@ object RtLexicalScope {
         var labelsHidden = itemsOnly
         while (scope != null && scope !is PsiDirectory) {
             if (scope is RtFile) {
-                visitor.items(scope)
-                return
+                // What a macro wrote sees what its call sees. Its items are among those of what holds the call.
+                val call = scope.expandedFrom
+                if (call == null) {
+                    visitor.items(scope)
+                    return
+                }
+                previous = call
+                scope = call.parent
+                continue
             }
             val type = scope.node?.elementType
             when {
@@ -113,7 +122,7 @@ object RtLexicalScope {
                     if (visitor.declarations(PsiTreeUtil.getChildrenOfTypeAsList(generics, RtNamedElement::class.java))) return
                 }
             }
-            if (scope is RtItem) {
+            if (scope is RtItem && !isWrapper(scope)) {
                 // An item sees no variable of the code around it, and only a member sees the generic parameters
                 // of what holds it.
                 localsHidden = true
@@ -124,6 +133,12 @@ object RtLexicalScope {
             previous = scope
             scope = scope.parent
         }
+    }
+
+    /** The function or the alias that the text of an expression's or a type's expansion is put in. */
+    private fun isWrapper(item: PsiElement): Boolean {
+        val file = item.parent as? RtFile ?: return false
+        return file.expandedFrom != null && file.getUserData(RtMacroExpansions.KIND) != RtExpansionKind.ITEMS
     }
 
     private val LABELED = setOf(

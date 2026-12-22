@@ -38,6 +38,9 @@ interface RtItem : PsiElement {
 /** What holds items: a file, or the braces of a module, a trait or an impl. */
 interface RtItemsOwner : PsiElement {
     val items: List<RtItem> get() = PsiTreeUtil.getChildrenOfTypeAsList(this, RtItem::class.java)
+
+    /** The items, with what each call of a macro writes in place of the call. */
+    val allItems: List<RtItem> get() = ai.dev.tools.rattle.macros.RtMacroExpansions.items(this)
 }
 
 abstract class RtNamedElementImpl(node: ASTNode) : RtElement(node), RtNamedElement {
