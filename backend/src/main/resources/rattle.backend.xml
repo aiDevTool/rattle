@@ -52,5 +52,7 @@
         <completion.contributor language="Rattle" order="first"
                                 implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
         <typedHandler implementation="ai.dev.tools.rattle.ide.antt.AnttSymbolTypedHandler"/>
+        <lang.formatter language="Rattle"
+                        implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>
 </idea-plugin>

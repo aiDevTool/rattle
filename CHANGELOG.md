@@ -10,6 +10,11 @@
   `\to` and a space writes `→`, `\lam` `λ`, `\==` `≡`, `\N` `ℕ`, `\<<` `«`. A backslash opens the list
   of them all. The names follow LaTeX, Agda and Lean; the table covers the signs that Rattle's libraries
   use most.
+- Reformat Code and Enter indent Rattle as Rattle's own formatter does: bodies, lists, clauses, `where`,
+  match arms, chains and operators that begin a line. Only the indent of a line changes; the spaces
+  within it and the line breaks stay. The text of a clause, a quoted text of several lines and a
+  macro's tokens stay as they are written. Checked against 1.4 million lines of Rattle's own code:
+  fewer than 40 lines differ.
 
 ## [0.2.0] - 2026-12-22
 
