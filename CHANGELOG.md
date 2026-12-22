@@ -18,6 +18,16 @@
 - Enter in AnTT puts the caret where the line above asks: four columns further after `=`, `:`, `↦` and
   `use`, two after `where`, `do`, an open bracket, a binder's dot and a `let`'s `=`; under the first line
   of a header that took several lines.
+- Move Statement Up and Down moves a whole member of a list in Rattle: a statement, an item with its doc
+  comment, a match arm, a field, a variant, an argument on its own line, a clause of a function. It stops
+  at the list's ends, keeps a body's value the last, and gives the list's last member its comma.
+- Join Lines in Rattle joins a link of a chain to what it follows and a bracket to what it holds, takes
+  away the comma that ended a list's last line, and makes one doc comment line of two.
+- Extend Selection in Rattle stops at what a pair of brackets holds, at a text without its quotes, at a
+  member's whole lines, at all the lines of a comment, and in a clause's text at what the brackets around
+  the caret hold.
+- Surround With in Rattle: statements go into `if`, `while`, `loop`, `unsafe` or a block, and an
+  expression into brackets, `!( )`, `Some( )`, `Ok( )` or `Err( )`.
 
 ## [0.2.0] - 2026-12-22
 

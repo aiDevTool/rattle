@@ -53,6 +53,13 @@
                                 implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
         <typedHandler implementation="ai.dev.tools.rattle.ide.antt.AnttSymbolTypedHandler"/>
         <lineIndentProvider implementation="ai.dev.tools.rattle.ide.antt.AnttLineIndentProvider"/>
+        <statementUpDownMover implementation="ai.dev.tools.rattle.ide.editing.RattleStatementMover"/>
+        <joinLinesHandler implementation="ai.dev.tools.rattle.ide.editing.RattleJoinLinesHandler"/>
+        <extendWordSelectionHandler implementation="ai.dev.tools.rattle.ide.editing.RattleSelectionHandler"/>
+        <lang.surroundDescriptor language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.ide.editing.RattleExpressionSurroundDescriptor"/>
+        <lang.surroundDescriptor language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.ide.editing.RattleStatementsSurroundDescriptor"/>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>
