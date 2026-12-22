@@ -64,7 +64,13 @@ class RattleTypeHintsProvider : InlayHintsProvider {
             if (holder.node.elementType !== RtElementTypes.LET_STMT) return false
             val value = firstExpression(holder) ?: return true
             return when (value.node.elementType) {
-                RtElementTypes.LITERAL_EXPR, RtElementTypes.STRUCT_LITERAL, RtElementTypes.CAST_EXPR, RtElementTypes.LAMBDA_EXPR -> true
+                // A number with no suffix doesn't say its type: `1` may be any integer. One with a suffix, a text and the like do.
+                RtElementTypes.LITERAL_EXPR -> {
+                    val token = value.node.firstChildNode
+                    val isNumber = token?.elementType === RtTokens.INTEGER_LITERAL || token?.elementType === RtTokens.FLOAT_LITERAL
+                    !isNumber || (RtTy.INTEGERS + RtTy.FLOATS).any { token!!.text.endsWith(it) }
+                }
+                RtElementTypes.STRUCT_LITERAL, RtElementTypes.CAST_EXPR, RtElementTypes.LAMBDA_EXPR -> true
                 RtElementTypes.CALL_EXPR -> {
                     // `Stack::new()` and `Point(1, 2)` name their type.
                     val path = firstExpression(value)?.let { PsiTreeUtil.getChildOfType(it, RtPath::class.java) } ?: return false

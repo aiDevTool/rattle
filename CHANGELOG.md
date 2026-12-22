@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- A number with no suffix has the type that the code around it asks for, as the compiler gives it: a
+  written type, the parameter it is given for, a field, what the function returns, the other side of an
+  operator, an index, the length of an array. A variable that holds such a number has the type that its
+  first use asks for, and shows it as a hint: `let mut i/*: usize*/ = 0; while i < n { .. }`. Where
+  nothing in sight decides, it stays `{integer}` and gets no hint.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

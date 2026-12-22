@@ -30,6 +30,21 @@ class RattleInlayHintsTest : DeclarativeInlayHintsProviderTestCase() {
         """,
     )
 
+    fun `test a number with no suffix, by what its variable is used for`() = types(
+        """
+        fn take(a: u8) {}
+        fn f(n: usize) -> u16 {
+            let mut i/*<# : usize #>*/ = 0;
+            while i < n { i += 1; }
+            let small/*<# : u8 #>*/ = 1;
+            take(small);
+            let open = 2;
+            let back/*<# : u16 #>*/ = 3;
+            back
+        }
+        """,
+    )
+
     fun `test no hint where the type is written or plain`() = types(
         """
         struct Point { x: u8 }

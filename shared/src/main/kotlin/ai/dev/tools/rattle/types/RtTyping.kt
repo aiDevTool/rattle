@@ -31,6 +31,7 @@ import ai.dev.tools.rattle.resolve.RtNamespace
 import ai.dev.tools.rattle.resolve.RtPathResolver
 import ai.dev.tools.rattle.resolve.RtResolveContext
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
@@ -90,7 +91,7 @@ object RtTyping {
         val node = expression.node
         return when (node.elementType) {
             RtElementTypes.PAREN_EXPR -> typeOf(firstExpression(expression), context)
-            RtElementTypes.LITERAL_EXPR -> literal(expression)
+            RtElementTypes.LITERAL_EXPR -> settled(literal(expression), expression, context)
             RtElementTypes.UNIT_EXPR, RtElementTypes.PROVE_EXPR, RtElementTypes.WHILE_EXPR, RtElementTypes.FOR_EXPR -> RtTy.UNIT
             RtElementTypes.TUPLE_EXPR -> RtTy.Tuple(expressions(expression).map { typeOf(it, context) })
             RtElementTypes.ARRAY_EXPR -> {
@@ -168,6 +169,178 @@ object RtTyping {
     }
 
     private val TRIED = setOf("Option", "Result")
+
+    // What the code around an expression asks of it
+
+    private fun isOpen(type: RtTy): Boolean = type === RtTy.Integer || type === RtTy.Float
+
+    /** Whether a number with no suffix can be of the type: a whole number of an integer type, one with a point of a float. */
+    private fun fits(open: RtTy, wanted: RtTy?): Boolean =
+        wanted is RtTy.Primitive && wanted.name in (if (open === RtTy.Integer) RtTy.INTEGERS else RtTy.FLOATS)
+
+    /**
+     * A number with no suffix has the type that is expected where it stands, if that is a type of its kind
+     * (`compiler/typeck/src/checker/literals.rt`). Where nothing is expected it stays open.
+     */
+    private fun settled(open: RtTy, expression: PsiElement, context: RtResolveContext): RtTy {
+        if (!isOpen(open)) return open
+        val wanted = expectedOf(expression, context)
+        return if (fits(open, wanted)) wanted!! else open
+    }
+
+    private val SHIFTS = setOf(RtTokens.SHL, RtTokens.SHR, RtTokens.SHL_EQ, RtTokens.SHR_EQ)
+
+    private val LOOPS = setOf(RtElementTypes.WHILE_EXPR, RtElementTypes.FOR_EXPR, RtElementTypes.LOOP_EXPR)
+
+    /**
+     * The type that the code around an expression asks of it, where the code says so outright: a written
+     * type, a parameter, a field, what the function returns, the other side of an operator. There is no
+     * solver here, so what only later code decides is not known.
+     */
+    fun expectedOf(expression: PsiElement, context: RtResolveContext = RtResolveContext()): RtTy? {
+        val parent = expression.parent ?: return null
+        val type = parent.node.elementType
+        return when {
+            type === RtElementTypes.PAREN_EXPR -> expectedOf(parent, context)
+            // An `else` has what its `if` has.
+            type === RtElementTypes.ELSE_BRANCH -> parent.parent?.let { expectedOf(it, context) }
+            // The length of `[T; 4]`.
+            type === RtElementTypes.ARRAY_TYPE -> RtTy.Primitive("usize")
+            type === RtElementTypes.UNARY_EXPR ->
+                if (operator(parent) === RtTokens.MINUS || operator(parent) === RtTokens.BANG) expectedOf(parent, context) else null
+            type === RtElementTypes.LET_STMT || type === RtElementTypes.LET_EXPR || parent is RtConstant || parent is RtStaticItem ->
+                firstType(parent)?.takeIf { firstExpression(parent) === expression }?.let { RtLowering.lower(it, context) }
+            type === RtElementTypes.VALUE_ARGUMENT_LIST -> parameterFor(parent, expression, context)
+            type === RtElementTypes.STRUCT_LITERAL_FIELD -> {
+                val field = parent.references.firstNotNullOfOrNull { it.resolve() as? RtNamedField }
+                field?.typeElement?.let { RtLowering.lower(it, context) }?.takeIf { it !is RtTy.Param }
+            }
+            type === RtElementTypes.RETURN_EXPR -> returned(parent, context)
+            type === RtElementTypes.EXPR_STMT -> {
+                val block = parent.parent as? RtBlock ?: return null
+                val isValue = parent.node.findChildByType(RtTokens.SEMICOLON) == null && block.children.lastOrNull { it.node.elementType in STATEMENTS } === parent
+                if (isValue) expectedOfBlock(block, context) else null
+            }
+            type === RtElementTypes.MATCH_ARM -> {
+                // The value of an arm, and not its guard.
+                val match = parent.parent?.parent?.takeIf { it.node.elementType === RtElementTypes.MATCH_EXPR } ?: return null
+                if (expressions(parent).lastOrNull() === expression) expectedOf(match, context) else null
+            }
+            type === RtElementTypes.BINARY_EXPR -> {
+                val sign = operator(parent)
+                val sides = expressions(parent)
+                val isLeft = sides.firstOrNull() === expression
+                val other = (if (isLeft) sides.getOrNull(1) else sides.firstOrNull()) ?: return null
+                when {
+                    sign === RtTokens.AND_AND || sign === RtTokens.OR_OR -> null
+                    sign in SHIFTS -> if (isLeft && sign !in ASSIGNMENTS) expectedOf(parent, context) else null
+                    sign in ASSIGNMENTS -> if (isLeft) null else typeOf(other, context).let { if (it is RtTy.Ref) it.inner else it }
+                    else -> {
+                        val beside = typeOf(other, context).let { if (it is RtTy.Ref) it.inner else it }
+                        if (beside is RtTy.Primitive && beside.isNumber) beside else if (sign in COMPARISONS) null else expectedOf(parent, context)
+                    }
+                }
+            }
+            type === RtElementTypes.RANGE_EXPR -> {
+                val other = expressions(parent).firstOrNull { it !== expression } ?: return null
+                typeOf(other, context).takeIf { it is RtTy.Primitive && it.isNumber }
+            }
+            type === RtElementTypes.ARRAY_EXPR -> {
+                val parts = expressions(parent)
+                // The count of `[value; count]` is a `usize`.
+                if (parent.node.findChildByType(RtTokens.SEMICOLON) != null && parts.getOrNull(1) === expression) return RtTy.Primitive("usize")
+                (expectedOf(parent, context) as? RtTy.Array)?.element
+                    ?: parts.firstOrNull { it !== expression && it.node.elementType !== RtElementTypes.LITERAL_EXPR }?.let { typeOf(it, context) }
+            }
+            type === RtElementTypes.TUPLE_EXPR -> (expectedOf(parent, context) as? RtTy.Tuple)?.elements?.getOrNull(expressions(parent).indexOf(expression))
+            type === RtElementTypes.INDEX_EXPR -> {
+                val sides = expressions(parent)
+                if (sides.firstOrNull() === expression) return null
+                var base = typeOf(sides.firstOrNull(), context)
+                while (base is RtTy.Ref) base = base.inner
+                if (base is RtTy.Array || base is RtTy.Slice || (base is RtTy.Adt && base.item.name == "Vec")) RtTy.Primitive("usize") else null
+            }
+            else -> null
+        }
+    }
+
+    /** What the function that a `return` leaves gives. A closure's is not written. */
+    private fun returned(place: PsiElement, context: RtResolveContext): RtTy? {
+        var holder: PsiElement? = place.parent
+        while (holder != null && holder !is RtFunction) {
+            if (holder.node.elementType === RtElementTypes.LAMBDA_EXPR) return null
+            holder = holder.parent
+        }
+        val function = holder as? RtFunction ?: return null
+        val written = function.returnType?.let(::firstType) ?: return RtTy.UNIT
+        return RtLowering.lower(written, context)
+    }
+
+    /** What is asked of a block's value: the function's result for its body, and else what is asked of the expression that the block is of. */
+    private fun expectedOfBlock(block: RtBlock, context: RtResolveContext): RtTy? {
+        var holder: PsiElement = block.parent ?: return null
+        if (holder is RtFunction) return returned(block, context)
+        // An `else` and the like stand between a block and its expression.
+        while (holder.node.elementType !in RtElementTypes.EXPRESSIONS) holder = holder.parent?.takeIf { it !is RtBlock && it !is PsiFile } ?: return null
+        val type = holder.node.elementType
+        if (type in LOOPS || type === RtElementTypes.LAMBDA_EXPR) return null
+        return expectedOf(holder, context)
+    }
+
+    /** The type of the parameter that an argument is given for, where the call's own arguments don't decide it. */
+    private fun parameterFor(list: PsiElement, argument: PsiElement, context: RtResolveContext): RtTy? {
+        val call = list.parent ?: return null
+        var index = expressions(list).indexOf(argument)
+        val function: RtFunction
+        val substitution: RtSubstitution
+        when (call.node.elementType) {
+            RtElementTypes.METHOD_CALL_EXPR -> {
+                val member = methodOf(call, context).firstOrNull() ?: return null
+                function = member.element as? RtFunction ?: return null
+                substitution = member.substitution
+            }
+            RtElementTypes.CALL_EXPR -> {
+                val callee = firstExpression(call)?.takeIf { it.node.elementType === RtElementTypes.PATH_EXPR } ?: return null
+                val path = PsiTreeUtil.getChildOfType(callee, RtPath::class.java) ?: return null
+                when (val target = RtPathResolver.resolve(path, context).firstOrNull()) {
+                    is RtFunction -> {
+                        function = target
+                        substitution = ownerSubstitution(function, path, context)
+                        // `Type::method(value, ..)` gives `self` first.
+                        if (function.isMethod) index--
+                    }
+                    is RtStructItem, is RtEnumVariant -> {
+                        val field = tupleFields(target)?.getOrNull(index) ?: return null
+                        return RtLowering.lower(field, context).takeIf { it is RtTy.Primitive }
+                    }
+                    else -> return null
+                }
+            }
+            else -> return null
+        }
+        val parameter = function.valueParameters.getOrNull(index) ?: return null
+        val bindable = (RtLowering.generics(function) + RtLowering.generics(function.owner)).toSet<PsiElement>()
+        return when (val written = RtLowering.lower(parameter.typeElement, context)) {
+            is RtTy.Param -> substitution.types[written.parameter] ?: if (written.parameter in bindable) null else written
+            is RtTy.SelfOf -> substitution.self
+            else -> written
+        }
+    }
+
+    /** A variable that holds a number with no suffix has the type that the first of its uses asks for. */
+    private fun settledByUses(binding: RtBindingPat, open: RtTy, context: RtResolveContext): RtTy {
+        if (!isOpen(open)) return open
+        val name = binding.name ?: return open
+        val scope = PsiTreeUtil.getParentOfType(binding, RtFunction::class.java)?.block ?: return open
+        for (path in PsiTreeUtil.findChildrenOfType(scope, RtPath::class.java)) {
+            if (path.referenceName != name || path.qualifier != null) continue
+            val use = path.parent?.takeIf { it.node.elementType === RtElementTypes.PATH_EXPR } ?: continue
+            if (path.reference?.resolve() !== binding) continue
+            val wanted = expectedOf(use, context)
+            if (fits(open, wanted)) return wanted!!
+        }
+        return open
+    }
 
     private fun literal(expression: PsiElement): RtTy {
         val token = expression.node.firstChildNode ?: return RtTy.Unknown
@@ -628,7 +801,7 @@ object RtTyping {
             matched.reference != BY_VALUE && matched.type.isKnown -> RtTy.Ref(matched.type, matched.reference == MUTABLE)
             else -> matched.type
         }
-        normalize(type, binding, context)
+        settledByUses(binding, normalize(type, binding, context), context)
     }
 
     /** Where [pattern] is among the patterns of [parent], and how many there are and where a `..` is. */
