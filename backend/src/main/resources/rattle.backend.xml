@@ -124,6 +124,9 @@
         <localInspection language="Rattle" shortName="RattleNaming" displayName="Name not in its usual shape" groupName="Rattle"
                          enabledByDefault="true" level="WEAK WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleNamingInspection"/>
+        <localInspection language="Rattle" shortName="RattleForbiddenCharacter" displayName="Forbidden character" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection"/>
         <localInspection language="Rattle" shortName="RattleArgumentCount" displayName="Wrong number of arguments" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleArgumentCountInspection"/>

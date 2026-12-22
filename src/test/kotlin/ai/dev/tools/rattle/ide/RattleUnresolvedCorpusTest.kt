@@ -74,6 +74,21 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         }
     }
 
+    /** The compiler refuses a file with a forbidden character, so the code that it accepts has none. */
+    fun `test Rattle's code has no forbidden character`() {
+        val sources = Corpus.rattleFiles
+        if (sources.isEmpty()) return println("No corpus: skipped")
+        val found = ArrayList<String>()
+        for (source in sources) {
+            val text = source.readText().replace("\r\n", "\n")
+            val at = text.indexOfFirst { ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection.isForbidden(it) }
+            if (at >= 0) found += "${Corpus.relative(source)}: U+%04X".format(text[at].code)
+        }
+        println("Forbidden characters: ${sources.size} files, ${found.size} with one: ${found.take(20)}")
+        // The compiler's own tests of this rule hold such characters on purpose.
+        assertTrue(found.toString(), found.all { "/tests/" in it || "test" in it.substringAfterLast('/') })
+    }
+
     fun `test AnTT's library has no unknown imports`() {
         val library = Corpus.root?.resolve("antt/lib")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
         val files = add(library, "lib", setOf("antt")).filterIsInstance<AnttFile>()

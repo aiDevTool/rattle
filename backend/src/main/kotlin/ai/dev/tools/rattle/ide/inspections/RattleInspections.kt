@@ -23,6 +23,9 @@ import ai.dev.tools.rattle.psi.RtPath
 import ai.dev.tools.rattle.psi.RtStaticItem
 import ai.dev.tools.rattle.psi.RtStructItem
 import com.intellij.codeInspection.LocalInspectionTool
+import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.codeInspection.InspectionManager
 import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemHighlightType
@@ -291,5 +294,69 @@ class RattleDuplicateNameInspection : LocalInspectionTool() {
 
     private companion object {
         val CONDITIONAL = setOf("cfg", "cfg_attr", "target")
+    }
+}
+
+/**
+ * A character that no file of Rattle may hold, even in a comment: a control, a line break other than the
+ * usual one, a mark that has no width or one that turns the direction of the text. Any of them could make
+ * a contract look unlike what the compiler reads. The list is that of the compiler's `Characters.antt`.
+ */
+class RattleForbiddenCharacterInspection : LocalInspectionTool() {
+    override fun checkFile(file: PsiFile, manager: InspectionManager, isOnTheFly: Boolean): Array<ProblemDescriptor>? {
+        if (file !is RtFile) return null
+        val text = file.viewProvider.contents
+        var found: ArrayList<ProblemDescriptor>? = null
+        for (index in text.indices) {
+            val c = text[index]
+            // Nearly every character is a plain one.
+            if (c.code in 0x20..0x7e || c == '\n' || !isForbidden(c)) continue
+            val list = found ?: ArrayList<ProblemDescriptor>().also { found = it }
+            val code = "U+%04X".format(c.code)
+            list += manager.createProblemDescriptor(
+                file, TextRange(index, index + 1), "The character $code (${name(c)}) may not be in a file of Rattle",
+                ProblemHighlightType.GENERIC_ERROR, isOnTheFly, RemoveCharactersFix(),
+            )
+            if (list.size >= 100) break
+        }
+        return found?.toTypedArray()
+    }
+
+    private class RemoveCharactersFix : LocalQuickFix {
+        override fun getFamilyName(): String = "Remove the forbidden characters of the file"
+
+        override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+            val file = descriptor.psiElement?.containingFile ?: return
+            val document = PsiDocumentManager.getInstance(project).getDocument(file) ?: return
+            val text = document.charsSequence
+            for (index in text.indices.reversed()) {
+                // A break of a line stays one.
+                if (!isForbidden(text[index])) continue
+                document.replaceString(index, index + 1, if (text[index] == '\u2028' || text[index] == '\u2029' || text[index] == '\u0085') "\n" else "")
+            }
+            PsiDocumentManager.getInstance(project).commitDocument(document)
+        }
+    }
+
+    companion object {
+        fun isForbidden(c: Char): Boolean = when (c.code) {
+            0x09, 0x0a -> false
+            // The editor keeps a line's end as a line feed alone, so a carriage return here is a stray one.
+            in 0x00..0x1f, 0x7f -> true
+            in 0x80..0x9f -> true
+            0x061c -> true
+            in 0x200b..0x200f -> true
+            in 0x2028..0x202e -> true
+            in 0x2066..0x2069 -> true
+            else -> false
+        }
+
+        fun name(c: Char): String = when (c.code) {
+            in 0x00..0x1f, in 0x7f..0x9f -> "a control"
+            0x200b -> "a space with no width"
+            0x200c, 0x200d -> "a joiner with no width"
+            0x2028, 0x2029 -> "a line break"
+            else -> "a mark that turns the text's direction"
+        }
     }
 }

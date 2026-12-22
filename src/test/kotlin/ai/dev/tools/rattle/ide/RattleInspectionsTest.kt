@@ -263,4 +263,28 @@ class RattleInspectionsTest : BasePlatformTestCase() {
         RattleDuplicateNameInspection(), "lib.rt",
         "fn f() {\n    let a = 1;\n    let a = 2;\n}\n",
     )
+
+    // Forbidden characters
+
+    fun `test a forbidden character is reported wherever it is`() {
+        myFixture.enableInspections(ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection())
+        val mark = "<error descr=\"The character U+202E (a mark that turns the text's direction) may not be in a file of Rattle\">\u202E</error>"
+        val space = "<error descr=\"The character U+200B (a space with no width) may not be in a file of Rattle\">\u200B</error>"
+        val control = "<error descr=\"The character U+0007 (a control) may not be in a file of Rattle\">\u0007</error>"
+        myFixture.configureByText("lib.rt", "// a note$mark\nfn f() {\n\tlet text = \"a${space}b$control\";\n}\n")
+        myFixture.checkHighlighting(true, false, true)
+    }
+
+    fun `test the forbidden characters are removed`() {
+        myFixture.enableInspections(ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection())
+        myFixture.configureByText("lib.rt", "// a note\u202E\nfn f() {\u2028    let text = \"a\u200Bb\";\n}\n")
+        myFixture.launchAction(myFixture.getAllQuickFixes().first { it.familyName == "Remove the forbidden characters of the file" })
+        myFixture.checkResult("// a note\nfn f() {\n    let text = \"ab\";\n}\n")
+    }
+
+    fun `test usual text has no forbidden character`() {
+        myFixture.enableInspections(ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection())
+        myFixture.configureByText("lib.rt", "// «data» ≡ ℕ → λ, עברית, 日本語\nfn f() {\n\tlet text = \"é\";\n}\n")
+        myFixture.checkHighlighting(true, false, true)
+    }
 }
