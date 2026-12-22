@@ -26,6 +26,25 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.3.0</h3>
+        <ul>
+            <li>Rattle: Reformat Code and Enter indent the code, with the indents of Settings | Editor |
+                Code Style | Rattle; AnTT: Enter follows the layout</li>
+            <li>AnTT's signs are typed by short names: <code>\to</code> writes <code>→</code>,
+                <code>\==</code> writes <code>≡</code>; in <code>.antt</code> files and in a clause's text</li>
+            <li>Rattle: Move Statement, Join Lines, Extend Selection, Surround With, Complete Statement;
+                brackets pair in a clause's text, <code>&lt; &gt;</code> around types, <code>///</code> goes on
+                after Enter</li>
+            <li>Live templates for Rattle and AnTT, and postfix templates for Rattle (<code>.if</code>,
+                <code>.match</code>, <code>.let</code>, <code>.some</code>, <code>.ok</code> …)</li>
+            <li>Intentions: flip, invert <code>if</code>, De Morgan, <code>if let</code> ↔ <code>match</code>,
+                remaining arms, make public, lists on one line or several, add <code>requires</code> or
+                <code>ensures</code>, name a clause, add <code>#[derive(Drop)]</code>, start a proof or the
+                invariants of a function's loops</li>
+            <li>Inspections: ASCII spellings of AnTT's signs, a clause's layout, what Rattle refuses,
+                duplicate names, modules without files, unknown imports and names of <code>specs</code>,
+                unused variables and imports, the shapes of names</li>
+        </ul>
         <h3>0.2.0</h3>
         <ul>
             <li>Rattle: names resolve across files and crates: Go to Declaration, Find Usages, Highlight

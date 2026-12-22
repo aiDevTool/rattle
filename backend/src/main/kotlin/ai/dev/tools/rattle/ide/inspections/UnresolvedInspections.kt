@@ -217,3 +217,47 @@ class RattleMissingModuleFileInspection : LocalInspectionTool() {
             com.intellij.codeInsight.intention.preview.IntentionPreviewInfo.EMPTY
     }
 }
+
+/** `mod Name` of an AnTT file with neither `Name.antt` nor `Name/Lib.antt` among the module's children. */
+class AnttMissingModuleFileInspection : LocalInspectionTool() {
+    override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
+        val file = holder.file as? AnttFile ?: return PsiElementVisitor.EMPTY_VISITOR
+        val virtual = ai.dev.tools.rattle.antt.project.AnttProjects.virtualFile(file) ?: return PsiElementVisitor.EMPTY_VISITOR
+        return object : PsiElementVisitor() {
+            override fun visitElement(element: PsiElement) {
+                if (element !is AnttNamedDecl || element.parent !is AnttFile) return
+                val type = element.node.elementType
+                if (type !== ai.dev.tools.rattle.antt.psi.AnttElementTypes.MOD_DECL && type !== ai.dev.tools.rattle.antt.psi.AnttElementTypes.MODULE_DECL) return
+                // With `where` the module is written here: a block, or the head of the file itself.
+                if (element.isNamedBlock || element.node.findChildByType(ai.dev.tools.rattle.antt.lexer.AnttTokens.WHERE) != null) return
+                val defined = element.definedName ?: return
+                val name = defined.name
+                if (name == "Lib" || name == "_" || ai.dev.tools.rattle.antt.project.AnttProjects.child(virtual, name) != null) return
+                holder.registerProblem(
+                    defined, "No file for module '$name': neither '$name.antt' nor '$name/Lib.antt'",
+                    ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, CreateAnttModuleFix(name),
+                )
+            }
+        }
+    }
+
+    private class CreateAnttModuleFix(private val name: String) : LocalQuickFix {
+        override fun getFamilyName(): String = "Create the module's file"
+
+        override fun getName(): String = "Create file '$name.antt'"
+
+        override fun generatePreview(project: Project, previewDescriptor: ProblemDescriptor): com.intellij.codeInsight.intention.preview.IntentionPreviewInfo =
+            com.intellij.codeInsight.intention.preview.IntentionPreviewInfo.EMPTY
+
+        override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+            val file = descriptor.psiElement?.containingFile?.virtualFile ?: return
+            val parent = file.parent ?: return
+            // The children of `A.antt` are in `A/`, and those of `Lib.antt` beside it.
+            val folder = if (file.name == "Lib.antt") parent else parent.findChild(file.nameWithoutExtension) ?: parent.createChildDirectory(this, file.nameWithoutExtension)
+            val created = folder.findChild("$name.antt") ?: folder.createChildData(this, "$name.antt")
+            if (!com.intellij.openapi.application.ApplicationManager.getApplication().isUnitTestMode) {
+                FileEditorManager.getInstance(project).openFile(created, true)
+            }
+        }
+    }
+}

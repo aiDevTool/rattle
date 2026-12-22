@@ -97,6 +97,9 @@
         <localInspection language="Rattle" shortName="RattleMissingModuleFile" displayName="Module without its file" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingModuleFileInspection"/>
+        <localInspection language="AnTT" shortName="AnttMissingModuleFile" displayName="Module without its file" groupName="AnTT"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection"/>
         <localInspection language="Rattle" shortName="RattleUnusedVariable" displayName="Unused variable or parameter" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedVariableInspection"/>

@@ -65,6 +65,10 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         found.take(20).forEach { println("  $it") }
         assertTrue(files.size > 100 && uses > 500)
         assertEquals(found.take(5).toString(), 0, found.size)
+        val lost = problems(ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection(), files)
+        println("AnTT modules without files in AnTT's library: ${lost.size} problems")
+        lost.take(20).forEach { println("  $it") }
+        assertEquals(lost.take(5).toString(), 0, lost.size)
     }
 
     fun `test Rattle's crates have no unknown imports and no lost modules`() {
@@ -83,6 +87,10 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         println("Unknown imports in Rattle's crates: ${files.size} files, ${unknown.size} problems")
         unknown.take(20).forEach { println("  $it") }
         assertEquals(unknown.take(5).toString(), 0, unknown.size)
+        val noFile = problems(ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection(), files.filterIsInstance<AnttFile>())
+        println("AnTT modules without files in Rattle's crates: ${noFile.size} problems")
+        noFile.take(20).forEach { println("  $it") }
+        assertEquals(noFile.take(5).toString(), 0, noFile.size)
     }
 
     private companion object {

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
 - AnTT's signs are typed by short names after a backslash, in `.antt` files and in the text of a clause:
@@ -46,7 +48,8 @@
   - a module or a name of an import that is not there: in a `use` line of AnTT, in a
     `ghost { from .. use .. };` and after `specs.` in a clause. Nothing is said of a library whose text
     the project does not have, nor of a module that passes such a library's names on;
-  - `mod name;` with neither `name.rt` nor `name/mod.rt`, with a fix that makes the file.
+  - `mod name;` with neither `name.rt` nor `name/mod.rt`, and in AnTT `mod Name` with neither
+    `Name.antt` nor `Name/Lib.antt`, each with a fix that makes the file;
   - a variable or a parameter that nothing reads (no code, macro, `{name}` in a text or clause), with a
     fix that starts its name with `_`; an import whose name the file never writes, with a fix that
     removes it. In `core`, `alloc` and `heap` they find three imports, which are unused indeed;

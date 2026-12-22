@@ -189,6 +189,55 @@ class RattleUnresolvedInspectionsTest : BasePlatformTestCase() {
         )
     }
 
+    // mod Name
+
+    private fun noAnttFile(name: String) =
+        "<error descr=\"No file for module '$name': neither '$name.antt' nor '$name/Lib.antt'\">$name</error>"
+
+    private fun checkAntt(vararg files: Pair<String, String>) {
+        myFixture.enableInspections(ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection())
+        for ((path, text) in files.dropLast(1)) myFixture.addFileToProject(path, text)
+        val file = myFixture.addFileToProject(files.last().first, files.last().second)
+        myFixture.configureFromExistingVirtualFile(file.virtualFile)
+        myFixture.checkHighlighting(true, false, false)
+    }
+
+    fun `test an AnTT module without its file`() {
+        library("shop", "shop")
+        checkAntt(
+            "shop/src/Stock.antt" to "pub count : ℕ",
+            "shop/src/Folder/Lib.antt" to "pub count : ℕ",
+            "shop/src/Lib.antt" to "pub mod Stock\nmod Folder\npub mod ${noAnttFile("Lost")}\nmod Inner where\n  pub x : ℕ\n",
+        )
+    }
+
+    fun `test an AnTT module of a file that is no root`() {
+        library("shop", "shop")
+        checkAntt(
+            "shop/src/Lib.antt" to "pub mod Stock",
+            "shop/src/Stock/Shelf.antt" to "pub count : ℕ",
+            "shop/src/Stock.antt" to "pub mod Shelf\npub mod ${noAnttFile("Lost")}\n",
+        )
+    }
+
+    fun `test the head of a proofs file is no module to find`() = checkAntt(
+        build,
+        "sift/src/lib.rt" to "",
+        "sift/proofs/Nodes.antt" to "pub x : ℕ",
+        "sift/proofs/Lib.antt" to "from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\n\npub mod Nodes\npub mod ${noAnttFile("Trees")}\n",
+    )
+
+    fun `test the fix makes the AnTT file`() {
+        library("shop", "shop")
+        myFixture.enableInspections(ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection())
+        myFixture.addFileToProject("shop/src/Lib.antt", "pub mod Stock\n")
+        val file = myFixture.addFileToProject("shop/src/Stock.antt", "pub mod She<caret>lf\n")
+        myFixture.configureFromExistingVirtualFile(file.virtualFile)
+        myFixture.launchAction(myFixture.getAllQuickFixes().single { it.text == "Create file 'Shelf.antt'" })
+        assertNotNull(myFixture.findFileInTempDir("shop/src/Stock/Shelf.antt"))
+        myFixture.checkHighlighting(true, false, false)
+    }
+
     // mod name;
 
     private fun noFile(name: String) =
