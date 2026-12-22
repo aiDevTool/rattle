@@ -33,6 +33,8 @@
   `dd`, `tg`; among statements: `ifl`, `whl`, `lel`, `fori`, `fore`, `whi`, `mat`, `pr` (`prove!`), `pl`.
   In AnTT: `imports` (the block that a file of specs or proofs starts with), `spec`, `lemma`,
   `invariants`, `given`, `measure`, `proofs`, `goal`, `cases`, `step`, `branch`.
+- Postfix templates in Rattle: `.if`, `.while`, `.match`, `.let`, `.ret` take the whole expression before
+  the dot; `.not`, `.ref`, `.refm`, `.par`, `.some`, `.ok`, `.err` take the one that is chosen.
 
 ## [0.2.0] - 2026-12-22
 
