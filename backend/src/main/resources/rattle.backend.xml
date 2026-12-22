@@ -72,6 +72,21 @@
                              implementation="ai.dev.tools.rattle.ide.templates.AnttTemplateContext"/>
         <codeInsight.template.postfixTemplateProvider language="Rattle"
                                                       implementationClass="ai.dev.tools.rattle.ide.templates.RattlePostfixTemplateProvider"/>
+        <localInspection shortName="AnttAsciiSign" displayName="ASCII spelling of a sign" groupName="AnTT"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttAsciiSignInspection"/>
+        <localInspection language="Rattle" shortName="RattleClauseLayout" displayName="Clause of several lines starts beside its brace" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleClauseLayoutInspection"/>
+        <localInspection language="Rattle" shortName="RattleMissingFeature" displayName="Not in Rattle" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingFeatureInspection"/>
+        <localInspection language="Rattle" shortName="RattleImplClause" displayName="Impl adds clauses" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleImplClauseInspection"/>
+        <localInspection language="Rattle" shortName="RattleDuplicateName" displayName="Second declaration of a name" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleDuplicateNameInspection"/>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>

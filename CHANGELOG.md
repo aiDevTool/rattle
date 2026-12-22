@@ -35,6 +35,14 @@
   `invariants`, `given`, `measure`, `proofs`, `goal`, `cases`, `step`, `branch`.
 - Postfix templates in Rattle: `.if`, `.while`, `.match`, `.let`, `.ret` take the whole expression before
   the dot; `.not`, `.ref`, `.refm`, `.par`, `.some`, `.ok`, `.err` take the one that is chosen.
+- Inspections, each checked to report nothing in Rattle's own libraries and compiler:
+  - an ASCII spelling of an AnTT sign (`->`, `<=`, `|->`, `::` …) in an AnTT file or a clause, which AnTT
+    reads as a name, with a fix that writes the sign;
+  - a clause of several lines that starts beside its `{`, with a fix that moves it below;
+  - what Rattle refuses: `static mut`, a static in an `extern` block, `asm!`, `include_bytes!`,
+    `extern "system"`, `#[link]`, `repr(packed)`, `repr(C)` or a 128-bit `repr` on an enum;
+  - a `requires` or an `ensures` on a method of a trait's impl;
+  - a second parameter, field, variant, type parameter, clause or item of one name.
 
 ## [0.2.0] - 2026-12-22
 
