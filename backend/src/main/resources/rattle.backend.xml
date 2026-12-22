@@ -97,6 +97,15 @@
         <localInspection language="Rattle" shortName="RattleMissingModuleFile" displayName="Module without its file" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingModuleFileInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnusedVariable" displayName="Unused variable or parameter" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedVariableInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnusedImport" displayName="Unused import" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedImportInspection"/>
+        <localInspection language="Rattle" shortName="RattleNaming" displayName="Name not in its usual shape" groupName="Rattle"
+                         enabledByDefault="true" level="WEAK WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleNamingInspection"/>
         <intentionAction>
             <language>Rattle</language>
             <className>ai.dev.tools.rattle.ide.intentions.FlipBinaryIntention</className>

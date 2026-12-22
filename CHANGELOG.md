@@ -47,6 +47,10 @@
     `ghost { from .. use .. };` and after `specs.` in a clause. Nothing is said of a library whose text
     the project does not have, nor of a module that passes such a library's names on;
   - `mod name;` with neither `name.rt` nor `name/mod.rt`, with a fix that makes the file.
+  - a variable or a parameter that nothing reads (no code, macro, `{name}` in a text or clause), with a
+    fix that starts its name with `_`; an import whose name the file never writes, with a fix that
+    removes it. In `core`, `alloc` and `heap` they find three imports, which are unused indeed;
+  - a name that is not in its usual shape: `CamelCase`, `snake_case` or `UPPER_CASE`.
 - Intentions in Rattle, each tried on Rattle's own library to leave text that still parses:
   - on an operator: flip `a + b` or `a < b`, and De Morgan's law for `&&` and `||`;
   - on `if`: invert it, or turn an `if let` into a `match`; on `match`: turn it into an `if let`, or add

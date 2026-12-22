@@ -39,6 +39,23 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         return found
     }
 
+    fun `test Rattle's crates have little that is unused or named oddly`() {
+        val library = Corpus.root?.resolve("rattle/library")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
+        val files = ArrayList<PsiFile>()
+        for (crate in listOf("alloc", "heap", "core")) files += add(library.resolve(crate), "library/$crate", setOf("rt"))
+        val rattle = files.filterIsInstance<RtFile>()
+        for ((tool, allowed) in listOf(
+            ai.dev.tools.rattle.ide.inspections.RattleUnusedVariableInspection() to LIMITS[0],
+            ai.dev.tools.rattle.ide.inspections.RattleUnusedImportInspection() to LIMITS[1],
+            ai.dev.tools.rattle.ide.inspections.RattleNamingInspection() to LIMITS[2],
+        )) {
+            val found = problems(tool, rattle)
+            println("${tool.javaClass.simpleName}: ${rattle.size} files, ${found.size} problems")
+            found.take(40).forEach { println("  $it") }
+            assertTrue("${tool.javaClass.simpleName}: ${found.size} > $allowed: ${found.take(5)}", found.size <= allowed)
+        }
+    }
+
     fun `test AnTT's library has no unknown imports`() {
         val library = Corpus.root?.resolve("antt/lib")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
         val files = add(library, "lib", setOf("antt")).filterIsInstance<AnttFile>()
@@ -66,5 +83,11 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         println("Unknown imports in Rattle's crates: ${files.size} files, ${unknown.size} problems")
         unknown.take(20).forEach { println("  $it") }
         assertEquals(unknown.take(5).toString(), 0, unknown.size)
+    }
+
+    private companion object {
+        /** How many reports each may make in the three crates: unused variables, unused imports, names. */
+        // The three imports are unused indeed: `LaneCount` and `Simd` in alloc's intrinsics.rt, `Slot` in vec/extending.rt.
+        val LIMITS = listOf(0, 3, 0)
     }
 }
