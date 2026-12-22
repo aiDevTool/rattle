@@ -15,6 +15,9 @@
   within it and the line breaks stay. The text of a clause, a quoted text of several lines and a
   macro's tokens stay as they are written. Checked against 1.4 million lines of Rattle's own code:
   fewer than 40 lines differ.
+- Enter in AnTT puts the caret where the line above asks: four columns further after `=`, `:`, `↦` and
+  `use`, two after `where`, `do`, an open bracket, a binder's dot and a `let`'s `=`; under the first line
+  of a header that took several lines.
 
 ## [0.2.0] - 2026-12-22
 
