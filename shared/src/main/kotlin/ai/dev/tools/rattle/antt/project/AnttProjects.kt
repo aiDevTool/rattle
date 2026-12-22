@@ -3,11 +3,14 @@ package ai.dev.tools.rattle.antt.project
 import ai.dev.tools.rattle.antt.psi.AnttFile
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.search.FilenameIndex
+import com.intellij.psi.search.GlobalSearchScope
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -79,6 +82,15 @@ object AnttProjects {
             folder = folder.parent
         }
         return null
+    }
+
+    /** The libraries of a project that are called [name], whoever mounts them. */
+    fun librariesNamed(project: Project, name: String): List<AnttLibrary> {
+        if (DumbService.isDumb(project)) return emptyList()
+        return FilenameIndex.getVirtualFilesByName(PROJECT_FILE, GlobalSearchScope.allScope(project))
+            .sortedBy { it.path }
+            .mapNotNull { it.parent?.let(::libraryIn) }
+            .filter { it.name == name }
     }
 
     /** The folder that holds the children of a module's file: `A/` for `A.antt`, and its own for `Lib.antt`. */

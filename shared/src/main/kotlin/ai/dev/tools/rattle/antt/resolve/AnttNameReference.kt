@@ -2,6 +2,8 @@ package ai.dev.tools.rattle.antt.resolve
 
 import ai.dev.tools.rattle.antt.psi.AnttDefinedName
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
+import ai.dev.tools.rattle.psi.RtNamedElement
+import ai.dev.tools.rattle.resolve.RtAnttBridge
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementResolveResult
@@ -23,8 +25,19 @@ class AnttNameReference(element: AnttNameRef) :
     override fun handleElementRename(newName: String): PsiElement {
         // A name that reaches its target by another spelling stays: an alias, or `+` for `◌+◌`.
         // A module's file is renamed with its `.antt`, which is no part of the module's name.
-        val target = resolve()
+        val target = multiResolve(false).firstOrNull()?.element
         if (target is AnttDefinedName && target.name != element.referenceName) return element
+        if (target is RtNamedElement || target == null) {
+            // `find-given` names the function `find`, and keeps what follows its name. Once the line that
+            // brings it is rewritten, the name leads nowhere until the function has its new name too.
+            val written = element.referenceName
+            val suffix = RtAnttBridge.GENERATED_SUFFIXES.firstOrNull { written.endsWith(it) }
+            if (suffix != null) {
+                (element.firstChild?.node as? LeafElement)?.replaceWithText(newName.removePrefix("r#") + suffix)
+                return element
+            }
+            if (target != null) return element
+        }
         (element.firstChild?.node as? LeafElement)?.replaceWithText(AnttNames.spell(newName.removeSuffix(".antt")))
         return element
     }

@@ -138,6 +138,24 @@ object RtCrates {
         }
     }
 
+    /** The folders of the project's crates of a name: where each has its `BUILD.bazel`. */
+    fun foldersNamed(project: Project, name: String): List<VirtualFile> =
+        RtCratesIndex.files(project, name).mapNotNull { it.parent }.distinct().sortedBy { it.path }
+
+    /** The folder of the crate that a file belongs to: the nearest one above it with a `BUILD.bazel`. */
+    fun crateFolder(file: VirtualFile): VirtualFile? {
+        var folder = if (file.isDirectory) file else file.parent
+        while (folder != null) {
+            if (RtBuildFile.FILE_NAMES.any { folder!!.findChild(it) != null }) return folder
+            folder = folder.parent
+        }
+        return rootFile(file)?.let(::crateDirectory)
+    }
+
+    /** The root file of the crate in a folder. */
+    fun rootIn(project: Project, folder: VirtualFile): RtFile? =
+        psi(project, (folder.findChild("src") ?: folder).let { src -> ROOT_NAMES.firstNotNullOfOrNull { src.findChild(it) } })
+
     /** The labels of the crates that the crate of [root] depends on. */
     private fun dependencies(project: Project, root: VirtualFile): List<RtBuildFile.Label> {
         val directory = crateDirectory(root) ?: return emptyList()

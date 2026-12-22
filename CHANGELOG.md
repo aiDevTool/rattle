@@ -29,6 +29,11 @@
   `let`, a pattern). An operator is found by its words: `a + b` for `◌+◌`.
 - AnTT: Find Usages and Rename, with `«»` around a reserved word, and Go to Declaration from a `mod` line
   to its file.
+- Rattle and AnTT meet. In a clause `specs.x` leads into the crate's `specs/Lib.antt`, `types.X` to
+  the crate's type, variant or constant, and a name that a `ghost { from .. use .. };` item brings to its
+  declaration; the names on the `ghost` line lead there too. In a crate's AnTT `Rattle.c.specs` and
+  `Rattle.c.crate.proofs` are the crate's folders, and `f-given` and `f-needs` lead to the function `f`.
+  Find Usages and Rename go across both: renaming a spec rewrites the clauses.
 - Renaming a module renames its file, and the reverse: `mod x;` with `x.rt` or the folder of `x/mod.rt`,
   and `mod B` with `B.antt` or the folder of `B/Lib.antt`.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the

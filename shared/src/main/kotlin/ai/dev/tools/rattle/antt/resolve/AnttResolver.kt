@@ -11,6 +11,8 @@ import ai.dev.tools.rattle.antt.psi.AnttModulePath
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.antt.psi.AnttNamedDecl
 import ai.dev.tools.rattle.antt.psi.AnttUseDecl
+import ai.dev.tools.rattle.psi.RtFile
+import ai.dev.tools.rattle.resolve.RtAnttBridge
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 
@@ -79,6 +81,8 @@ object AnttResolver {
     /** The name `name` of a module, or the member of a type. */
     fun members(target: PsiElement, name: String, context: AnttResolveContext): List<PsiElement> = when (target) {
         is AnttFile -> lookup(target, name, context).ifEmpty { listOfNotNull(childFile(target, name)) }
+        // `Rattle.c.crate.given` and `.needs` are written by the build from the crate's functions.
+        is RtFile -> RtAnttBridge.generated(target, name)
         is AnttDefinedName -> {
             val decl = target.parent as? AnttNamedDecl
             val block = decl?.block
@@ -158,16 +162,36 @@ object AnttResolver {
 
     /** The library that a path begins at: how many names lead to it, and its root module. */
     private fun library(place: PsiElement, names: List<String>): Pair<Int, PsiElement?> {
-        val virtual = AnttProjects.virtualFile(place) ?: return 0 to null
-        val library = AnttProjects.libraryOf(virtual) ?: return 0 to null
         val project = place.project
-        val mount = library.mounts.keys.filter { it.size <= names.size && names.subList(0, it.size) == it }.maxByOrNull { it.size }
-        if (mount != null) {
-            val mounted: AnttLibrary? = library.mounted(mount)
-            AnttProjects.psi(project, mounted?.root)?.let { return mount.size to it }
+        val library = AnttProjects.virtualFile(place)?.let(AnttProjects::libraryOf)
+        if (library != null) {
+            val mount = library.mounts.keys.filter { it.size <= names.size && names.subList(0, it.size) == it }.maxByOrNull { it.size }
+            if (mount != null) {
+                val mounted: AnttLibrary? = library.mounted(mount)
+                AnttProjects.psi(project, mounted?.root)?.let { return mount.size to it }
+            }
+            if (names[0] == library.name) return 1 to AnttProjects.psi(project, library.root)
         }
-        if (names[0] == library.name) return 1 to AnttProjects.psi(project, library.root)
+        // A crate's `specs` and `proofs` have no project file of their own: the build writes it. So the
+        // crates are found by their names, and for a file of theirs or a clause a library is found by its
+        // own. A file of a library names only what its project file mounts.
+        RtAnttBridge.crateModule(project, names)?.let { return it }
+        if (library != null) return 0 to null
+        AnttProjects.librariesNamed(project, names[0]).firstNotNullOfOrNull { AnttProjects.psi(project, it.root) }?.let { return 1 to it }
         return 0 to null
+    }
+
+    /** What each name of a path means that begins at a library, for a place with no AnTT scope: a clause of a Rattle file. */
+    fun pathOf(place: PsiElement, names: List<String>, context: AnttResolveContext): List<List<PsiElement>> {
+        if (names.isEmpty()) return emptyList()
+        val found = ArrayList<List<PsiElement>>()
+        val (length, root) = library(place, names)
+        if (root != null) repeat(length) { found += listOf(root) } else found += emptyList<PsiElement>()
+        while (found.size < names.size) {
+            val name = names[found.size]
+            found += found.last().flatMap { members(it, name, context) }.distinct()
+        }
+        return found
     }
 
     // Lists of `from .. use`
