@@ -1,0 +1,3 @@
+fn count(words: &[String]) -> <spot>HashMap</spot><String, u32> {
+    todo!()
+}

@@ -222,6 +222,21 @@
             <category>Rattle</category>
             <skipBeforeAfter>true</skipBeforeAfter>
         </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.SpecifyTypeIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.RemoveTypeIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.ImportIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>

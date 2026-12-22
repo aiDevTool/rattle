@@ -1,0 +1,5 @@
+<spot>use std::collections::HashMap;</spot>
+
+fn count(words: &[String]) -> HashMap<String, u32> {
+    todo!()
+}

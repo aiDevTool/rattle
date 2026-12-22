@@ -1,0 +1,4 @@
+fn area(shape: &Shape) -> u32 {
+    let <spot>side</spot> = shape.side();
+    side * side
+}
