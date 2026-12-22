@@ -191,6 +191,9 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
                 matcher.sequence(rule.matcher, 0, arguments, 0) { it == arguments.size }
             } catch (e: RtMacroFailure) {
                 false
+            } catch (e: StackOverflowError) {
+                // A rule that takes its input a token at a time goes as deep as the input is long.
+                false
             }
             if (!matched) continue
             val bindings = HashMap<String, Binding>()
@@ -200,6 +203,8 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
                 Transcriber(crate, out).write(rule.body, bindings)
                 out
             } catch (e: RtMacroFailure) {
+                null
+            } catch (e: StackOverflowError) {
                 null
             }
         }

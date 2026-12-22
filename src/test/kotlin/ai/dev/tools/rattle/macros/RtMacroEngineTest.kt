@@ -107,6 +107,12 @@ class RtMacroEngineTest : BasePlatformTestCase() {
         check("ArcInner<T> value", "(\$t:ty, \$f:ident) => { \$t \$f };", "ArcInner<T>, value")
     }
 
+    fun `test a long input a token at a time`() {
+        val rules = "() => { 0 }; (\$head:tt \$(\$rest:tt)*) => { 1 + m!(\$(\$rest)*) };"
+        val expanded = expand(rules, (1..3000).joinToString(" ") { "x" })
+        assertTrue(expanded == null || expanded.startsWith("1 + m!(x x"))
+    }
+
     fun `test rules that don't parse`() {
         assertNotNull(RtMacroDefinition.parse("#[macro_export]\nmacro_rules! m { () => { 1 }; }")!!.expand(emptyList()))
         assertNull(RtMacroDefinition.parse("macro_rules! m { () => }"))

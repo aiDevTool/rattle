@@ -44,7 +44,15 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
         val keys = HashMap<String, Void?>()
         val file = content.psiFile as? RtFile
         // What the file's own macros write counts as declared in it.
-        for (part in listOfNotNull(file) + file?.let { RtMacroExpansions.localFiles(it) }.orEmpty()) {
+        val written = try {
+            file?.let { RtMacroExpansions.localFiles(it) }.orEmpty()
+        } catch (e: com.intellij.openapi.progress.ProcessCanceledException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // A macro that can't be run must not keep its file out of the index.
+            emptyList()
+        }
+        for (part in listOfNotNull(file) + written) {
             PsiTreeUtil.processElements(part) { element ->
                 when (element) {
                     is RtImplItem -> {
