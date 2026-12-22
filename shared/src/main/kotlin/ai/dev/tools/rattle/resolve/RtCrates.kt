@@ -91,11 +91,13 @@ object RtCrates {
     /** The module whose `mod name;` line is this file: what `super` means at the file's top. */
     fun parentModule(file: RtFile): PsiElement? = CachedValuesManager.getCachedValue(file) {
         CachedValueProvider.Result.create(
-            findParentModule(file), PsiModificationTracker.MODIFICATION_COUNT, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
+            declarationOf(file)?.let { RtModules.containing(it) }, PsiModificationTracker.MODIFICATION_COUNT,
+            VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
         )
     }
 
-    private fun findParentModule(file: RtFile): PsiElement? {
+    /** The `mod name;` line that makes a file a module. */
+    fun declarationOf(file: RtFile): RtModDecl? {
         val virtual = virtualFile(file) ?: return null
         val root = rootFile(virtual) ?: return null
         if (root == virtual) return null
@@ -112,9 +114,7 @@ object RtCrates {
                 if (candidate == virtual) continue
                 val psi = psi(file.project, candidate) ?: continue
                 for (declaration in PsiTreeUtil.collectElementsOfType(psi, RtModDecl::class.java)) {
-                    if (declaration.name == name && fileOf(declaration)?.let(::virtualFile) == virtual) {
-                        return RtModules.containing(declaration)
-                    }
+                    if (declaration.name == name && fileOf(declaration)?.let(::virtualFile) == virtual) return declaration
                 }
             }
             if (directory == rootDirectory) break

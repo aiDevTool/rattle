@@ -36,5 +36,12 @@
         <lang.namesValidator language="Rattle" implementationClass="ai.dev.tools.rattle.resolve.RattleNamesValidator"/>
         <lang.refactoringSupport language="Rattle"
                                  implementationClass="ai.dev.tools.rattle.resolve.RattleRefactoringSupportProvider"/>
+
+        <lang.findUsagesProvider language="AnTT"
+                                 implementationClass="ai.dev.tools.rattle.antt.resolve.AnttFindUsagesProvider"/>
+        <referencesSearch implementation="ai.dev.tools.rattle.antt.resolve.AnttReferencesSearch"/>
+        <lang.namesValidator language="AnTT" implementationClass="ai.dev.tools.rattle.antt.resolve.AnttNamesValidator"/>
+        <lang.refactoringSupport language="AnTT"
+                                 implementationClass="ai.dev.tools.rattle.antt.resolve.AnttRefactoringSupportProvider"/>
     </extensions>
 </idea-plugin>

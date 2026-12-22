@@ -12,7 +12,8 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 |---|---|---|
 | Parser | Full, after the compiler's own grammar | Declarations, layout and brackets |
 | Highlighting | Syntax and semantic; a clause's text is colored as AnTT | Syntax |
-| Navigation | Go to Declaration, Find Usages and Rename: variables, items, fields, methods, macros, modules, across files and crates | |
+| Navigation | Go to Declaration, Find Usages and Rename: variables, items, fields, methods, macros, modules, across files and crates, and the names in a clause; Go to Class and Symbol; Go to Implementation and Super with gutter arrows; Go to Type Declaration | Go to Declaration, Find Usages and Rename: definitions, constructors, modules by `antt-project.json`, `use` lines, variables |
+| Code insight | Completion, Quick Documentation with contracts, Parameter Info | |
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching | Commenting, brace matching |
 
 [`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: navigation, completion, refactorings, formatting,

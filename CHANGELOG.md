@@ -22,6 +22,15 @@
   its `#[total]`-like attributes promise.
 - Rattle: Parameter Info in the calls of functions, methods, tuple structs and tuple variants, and
   Go to Type Declaration from a variable, a parameter, a field, a constant or a function.
+- AnTT: names resolve. A module's path leads to its file by `antt-project.json` (the library's name,
+  `src`, mounts, also at a path with dots), `mod` lines and `Lib.antt`; a `from .. use` line leads to the
+  declaration, through `as`, through what a module passes on and through a glob; a name of a term leads to
+  its declaration, its `where` block, its named block, or the binder of its variable (`λ`, a telescope,
+  `let`, a pattern). An operator is found by its words: `a + b` for `◌+◌`.
+- AnTT: Find Usages and Rename, with `«»` around a reserved word, and Go to Declaration from a `mod` line
+  to its file.
+- Renaming a module renames its file, and the reverse: `mod x;` with `x.rt` or the folder of `x/mod.rt`,
+  and `mod B` with `B.antt` or the folder of `B/Lib.antt`.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
   names in them are found and renamed.
 

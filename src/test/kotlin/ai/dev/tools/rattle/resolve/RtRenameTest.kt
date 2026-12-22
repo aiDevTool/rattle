@@ -448,4 +448,59 @@ class RtRenameTest : BasePlatformTestCase() {
             assertTrue(name, validator.isKeyword(name, project) || !validator.isIdentifier(name, project))
         }
     }
+
+    /** A file's text as the editor has it, saved or not. */
+    private fun text(path: String): String =
+        com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().getDocument(myFixture.findFileInTempDir(path))!!.text
+
+    fun `test a module's line renames its file`() {
+        myFixture.addFileToProject("src/shapes.rt", "pub struct Circle;")
+        myFixture.addFileToProject("src/other.rt", "use crate::shapes::Circle;")
+        val root = myFixture.addFileToProject("src/lib.rt", "mod sha<caret>pes;\nmod other;\nfn f(c: shapes::Circle) {}")
+        myFixture.configureFromExistingVirtualFile(root.virtualFile)
+        myFixture.renameElementAtCaret("figures")
+        myFixture.checkResult("mod figures;\nmod other;\nfn f(c: figures::Circle) {}")
+        assertNull(myFixture.tempDirFixture.getFile("src/shapes.rt"))
+        assertEquals("pub struct Circle;", text("src/figures.rt"))
+        assertEquals("use crate::figures::Circle;", text("src/other.rt"))
+    }
+
+    fun `test a module's line renames its folder`() {
+        myFixture.addFileToProject("src/shapes/mod.rt", "pub mod round;")
+        myFixture.addFileToProject("src/shapes/round.rt", "pub struct Circle;")
+        val root = myFixture.addFileToProject("src/lib.rt", "mod sha<caret>pes;\nfn f(c: shapes::round::Circle) {}")
+        myFixture.configureFromExistingVirtualFile(root.virtualFile)
+        myFixture.renameElementAtCaret("figures")
+        myFixture.checkResult("mod figures;\nfn f(c: figures::round::Circle) {}")
+        assertNull(myFixture.tempDirFixture.getFile("src/shapes/mod.rt"))
+        assertEquals("pub mod round;", text("src/figures/mod.rt"))
+        assertEquals("pub struct Circle;", text("src/figures/round.rt"))
+    }
+
+    fun `test a module's file renames its line`() {
+        val shapes = myFixture.addFileToProject("src/shapes.rt", "pub struct Circle;")
+        myFixture.addFileToProject("src/other.rt", "use crate::shapes::Circle;")
+        myFixture.addFileToProject("src/lib.rt", "mod shapes;\nmod other;\nfn f(c: shapes::Circle) {}")
+        myFixture.renameElement(shapes, "figures.rt")
+        assertEquals("mod figures;\nmod other;\nfn f(c: figures::Circle) {}", text("src/lib.rt"))
+        assertEquals("use crate::figures::Circle;", text("src/other.rt"))
+    }
+
+    fun `test a module with a path keeps its file`() {
+        myFixture.addFileToProject("src/impl/shapes_v2.rt", "pub struct Circle;")
+        val root = myFixture.addFileToProject("src/lib.rt", "#[path = \"impl/shapes_v2.rt\"]\nmod sha<caret>pes;\nfn f(c: shapes::Circle) {}")
+        myFixture.configureFromExistingVirtualFile(root.virtualFile)
+        myFixture.renameElementAtCaret("figures")
+        myFixture.checkResult("#[path = \"impl/shapes_v2.rt\"]\nmod figures;\nfn f(c: figures::Circle) {}")
+        assertNotNull(myFixture.tempDirFixture.getFile("src/impl/shapes_v2.rt"))
+    }
+
+    fun `test an inline module renames no file`() {
+        myFixture.addFileToProject("src/shapes.rt", "pub struct Square;")
+        val root = myFixture.addFileToProject("src/lib.rt", "mod sha<caret>pes { pub struct Circle; }\nfn f(c: shapes::Circle) {}")
+        myFixture.configureFromExistingVirtualFile(root.virtualFile)
+        myFixture.renameElementAtCaret("figures")
+        myFixture.checkResult("mod figures { pub struct Circle; }\nfn f(c: figures::Circle) {}")
+        assertNotNull(myFixture.tempDirFixture.getFile("src/shapes.rt"))
+    }
 }

@@ -28,5 +28,9 @@
         <codeInsight.parameterInfo language="Rattle"
                                    implementationClass="ai.dev.tools.rattle.ide.hints.RattleParameterInfoHandler"/>
         <typeDeclarationProvider implementation="ai.dev.tools.rattle.ide.navigation.RattleTypeDeclarationProvider"/>
+        <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleRenameProcessor"/>
+        <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleFileRenameProcessor"
+                                   order="first"/>
+        <gotoDeclarationHandler implementation="ai.dev.tools.rattle.ide.navigation.AnttModuleLineGotoHandler"/>
     </extensions>
 </idea-plugin>

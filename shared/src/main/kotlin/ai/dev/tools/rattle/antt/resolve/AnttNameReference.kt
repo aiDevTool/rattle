@@ -1,0 +1,44 @@
+package ai.dev.tools.rattle.antt.resolve
+
+import ai.dev.tools.rattle.antt.psi.AnttDefinedName
+import ai.dev.tools.rattle.antt.psi.AnttNameRef
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiElementResolveResult
+import com.intellij.psi.PsiPolyVariantReferenceBase
+import com.intellij.psi.ResolveResult
+import com.intellij.psi.impl.source.resolve.ResolveCache
+import com.intellij.psi.impl.source.tree.LeafElement
+
+/** The reference of a name in an AnTT file to what it means: a declaration, a module's file, or the binder of a variable. */
+class AnttNameReference(element: AnttNameRef) :
+    PsiPolyVariantReferenceBase<AnttNameRef>(element, TextRange(0, element.textLength), true) {
+
+    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> =
+        ResolveCache.getInstance(element.project).resolveWithCaching(this, RESOLVER, false, incompleteCode)
+
+    /** A variable's binder refers to nothing but itself, which is no usage of it. */
+    val isBinder: Boolean get() = multiResolve(false).singleOrNull()?.element === element
+
+    override fun handleElementRename(newName: String): PsiElement {
+        // A name that reaches its target by another spelling stays: an alias, or `+` for `◌+◌`.
+        // A module's file is renamed with its `.antt`, which is no part of the module's name.
+        val target = resolve()
+        if (target is AnttDefinedName && target.name != element.referenceName) return element
+        (element.firstChild?.node as? LeafElement)?.replaceWithText(AnttNames.spell(newName.removeSuffix(".antt")))
+        return element
+    }
+
+    override fun getVariants(): Array<Any> = emptyArray()
+
+    override fun equals(other: Any?): Boolean = other is AnttNameReference && other.element === element
+
+    override fun hashCode(): Int = element.hashCode()
+
+    private companion object {
+        val RESOLVER = ResolveCache.PolyVariantResolver<AnttNameReference> { reference, _ ->
+            AnttResolver.resolve(reference.element, AnttResolveContext())
+                .map { PsiElementResolveResult(it) }.toTypedArray()
+        }
+    }
+}
