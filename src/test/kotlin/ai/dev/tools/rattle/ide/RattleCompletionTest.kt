@@ -330,6 +330,71 @@ class RattleCompletionTest : BasePlatformTestCase() {
         assertEquals(listOf("x", "xy"), found.sorted())
     }
 
+    fun `test members of what a generic call gives`() = has(
+        """
+        enum Option<T> { None, Some(T) }
+        impl<T> Option<T> { fn unwrap(self) -> T { loop {} } }
+        struct Point { x: u8 }
+        impl Point { fn len(&self) -> u8 { 0 } }
+        fn f(p: Option<Point>) { p.unwrap().<caret> }
+        """,
+        "x", "len",
+    )
+
+    fun `test members of a pattern's variable`() = has(
+        """
+        enum Option<T> { None, Some(T) }
+        struct Point { x: u8 }
+        fn f(p: Option<Point>) { if let Option::Some(inner) = p { inner.<caret> } }
+        """,
+        "x",
+    )
+
+    fun `test members of a closure's parameter`() = has(
+        """
+        trait FnOnce<A> { type Output; }
+        enum Option<T> { None, Some(T) }
+        impl<T> Option<T> { fn map<U, F: FnOnce(T) -> U>(self, f: F) -> Option<U> { loop {} } }
+        struct Point { x: u8 }
+        fn f(p: Option<Point>) { p.map(|inner| inner.<caret>); }
+        """,
+        "x",
+    )
+
+    fun `test a tuple's fields`() {
+        assertEquals(listOf("0", "1"), variants("fn f(p: (u8, bool)) { p.<caret> }").sorted())
+        assertEquals(listOf("0", "1"), variants("struct Pair(u8, bool);\nfn f(p: &Pair) { p.<caret> }").sorted())
+    }
+
+    fun `test members through a dereference`() = has(
+        """
+        trait Deref { type Target; fn deref(&self) -> &Self::Target; }
+        struct Inner { x: u8 }
+        impl Inner { fn size(&self) -> u8 { 1 } }
+        struct Outer;
+        impl Deref for Outer { type Target = Inner; fn deref(&self) -> &Inner { loop {} } }
+        fn f(o: Outer) { o.<caret> }
+        """,
+        "x", "size", "deref",
+    )
+
+    fun `test a member's type is the one for this value`() {
+        myFixture.configureByText(
+            "lib.rt",
+            """
+            struct Wrap<T> { value: T }
+            impl<T> Wrap<T> { fn get(&self) -> &T { &self.value } }
+            fn f(w: Wrap<u8>) { w.<caret> }
+            """.trimIndent(),
+        )
+        val shown = myFixture.completeBasic().orEmpty().associate { element ->
+            val presentation = com.intellij.codeInsight.lookup.LookupElementPresentation()
+            element.renderElement(presentation)
+            element.lookupString to presentation.typeText
+        }
+        assertEquals(mapOf("value" to "u8", "get" to "&u8"), shown)
+    }
+
     fun `test nothing after a dot of an unknown type`() {
         assertEmpty(variants("fn f() { make().<caret> }"))
     }

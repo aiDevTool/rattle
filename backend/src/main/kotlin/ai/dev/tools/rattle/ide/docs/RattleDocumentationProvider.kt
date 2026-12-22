@@ -28,6 +28,7 @@ import ai.dev.tools.rattle.psi.RtTypeAlias
 import ai.dev.tools.rattle.resolve.RtCrates
 import ai.dev.tools.rattle.resolve.RtInference
 import ai.dev.tools.rattle.resolve.RtResolveContext
+import ai.dev.tools.rattle.types.RtTyping
 import com.intellij.lang.documentation.AbstractDocumentationProvider
 import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.openapi.util.text.StringUtil
@@ -91,10 +92,7 @@ object RattleDocs {
     private fun binding(element: RtBindingPat): String {
         val holder = element.parent
         val written = holder?.node?.getChildren(RtElementTypes.TYPES)?.firstOrNull()?.text?.let(::oneLine)
-        val type = written ?: holder?.takeIf { it.node.elementType === RtElementTypes.LET_STMT }?.let {
-            val value = it.node.getChildren(RtElementTypes.EXPRESSIONS).firstOrNull()?.psi
-            (RtInference.typeOf(value, RtResolveContext()) as? RtNamedElement)?.name
-        }
+        val type = written ?: RtTyping.typeOfBinding(element).takeIf { it.isKnown }?.render()
         val word = if (element.kind == "parameter") "" else "let "
         return word + oneLine(element.text) + type?.let { ": $it" }.orEmpty()
     }

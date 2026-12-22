@@ -32,6 +32,9 @@ import ai.dev.tools.rattle.resolve.RtNamespace
 import ai.dev.tools.rattle.resolve.RtPathResolver
 import ai.dev.tools.rattle.resolve.RtResolveContext
 import ai.dev.tools.rattle.resolve.RtUseResolver
+import ai.dev.tools.rattle.types.RtLowering
+import ai.dev.tools.rattle.types.RtTy
+import ai.dev.tools.rattle.types.RtTyping
 import com.intellij.codeInsight.AutoPopupController
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
@@ -217,13 +220,21 @@ class RattleCompletionContributor : CompletionContributor() {
 
     private fun members(expression: PsiElement, collector: Collector, context: RtResolveContext) {
         val receiver = expression.node.getChildren(RtElementTypes.EXPRESSIONS).firstOrNull()?.psi ?: return
-        val type = RtInference.typeOf(receiver, context) ?: return
-        for (field in RtInference.namedFields(type, context)) {
-            if (field is RtNamedField) field.name?.let { collector.add(it, field, priority = 3.0) }
+        val type = RtTyping.typeOf(receiver, context)
+        if (!type.isKnown) return
+        for (field in RtTyping.fields(type, expression, context)) {
+            val declared = field.element
+            val builder = if (declared != null) LookupElementBuilder.createWithSmartPointer(field.name, declared) else LookupElementBuilder.create(field.name)
+            collector.element(field.name, builder.withIcon(AllIcons.Nodes.Field).withTypeText(field.type.render()), 3.0)
         }
-        for ((name, elements) in RtContainers.allMembers(type, context)) {
-            val method = elements.firstOrNull { it is RtFunction && it.isMethod } ?: continue
-            collector.add(name, method, priority = 2.0)
+        for (member in RtTyping.methods(type, null, expression, context)) {
+            val method = member.element as? RtFunction ?: continue
+            if (!method.isMethod) continue
+            val name = method.name ?: continue
+            // The result as it is for this value: `Option<u8>` and not `Option<T>`.
+            val result = RtLowering.result(method, context).substitute(member.substitution)
+            val text = RtTyping.normalize(result, expression, context).takeIf { it != RtTy.UNIT }?.render()
+            collector.element(name, lookup(name, method, call = true, result = text ?: ""), 2.0)
         }
     }
 
@@ -348,14 +359,14 @@ class RattleCompletionContributor : CompletionContributor() {
         val DERIVES = listOf("Drop", "Clone", "Copy", "Debug", "Default", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash")
 
         /** How a name is shown in the list, and what choosing it writes. */
-        fun lookup(name: String, element: PsiElement, call: Boolean): LookupElement {
+        fun lookup(name: String, element: PsiElement, call: Boolean, result: String? = null): LookupElement {
             var builder = LookupElementBuilder.createWithSmartPointer(name, element)
             if (element is RtNamedElementImpl) builder = builder.withIcon(element.icon)
             when (element) {
                 is RtFunction -> {
                     val parameters = element.parameterList?.text?.replace(SPACES, " ") ?: "()"
                     builder = builder.withTailText(parameters, true)
-                        .withTypeText(element.returnType?.text?.removePrefix("->")?.trim()?.replace(SPACES, " "))
+                        .withTypeText(result ?: element.returnType?.text?.removePrefix("->")?.trim()?.replace(SPACES, " "))
                     if (call) builder = builder.withInsertHandler(CallHandler(element.valueParameters.isNotEmpty()))
                 }
                 is RtMacroRules -> builder = builder.withPresentableText("$name!").withInsertHandler(MacroHandler)
@@ -363,7 +374,8 @@ class RattleCompletionContributor : CompletionContributor() {
                 is RtBindingPat -> {
                     val holder = element.parent
                     val written = holder?.node?.getChildren(RtElementTypes.TYPES)?.firstOrNull()?.text
-                    builder = builder.withTypeText(written?.replace(SPACES, " ")).bold()
+                    val type = written?.replace(SPACES, " ") ?: RtTyping.typeOfBinding(element).takeIf { it.isKnown }?.render()
+                    builder = builder.withTypeText(type).bold()
                 }
                 is RtConstant, is RtStaticItem ->
                     builder = builder.withTypeText(element.node.getChildren(RtElementTypes.TYPES).firstOrNull()?.text?.replace(SPACES, " "))
