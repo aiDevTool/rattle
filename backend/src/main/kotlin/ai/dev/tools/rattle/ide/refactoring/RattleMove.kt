@@ -64,7 +64,9 @@ class RattleMoveItemsHandler : MoveHandlerDelegate() {
     override fun isValidTarget(targetElement: PsiElement?, sources: Array<out PsiElement>): Boolean = targetElement is RtFile
 
     override fun tryToMove(element: PsiElement, project: Project, dataContext: DataContext?, reference: PsiReference?, editor: Editor?): Boolean {
-        val item = itemAt(element) ?: return false
+        // At a name that means an item, it is that item that F6 asks about, and not the one that the name stands in.
+        val named = reference?.resolve()?.takeIf { isMovable(it) && it !is RtImplItem } as? RtItem
+        val item = named ?: itemAt(element) ?: return false
         move(project, listOf(item), null, editor)
         return true
     }

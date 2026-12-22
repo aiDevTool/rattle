@@ -322,6 +322,23 @@ class RattleMoveTest : BasePlatformTestCase() {
         check("tools.rt", "pub(crate) fn area() -> u32 { 1 }")
     }
 
+    fun `test F6 at a name that means an item moves that item`() {
+        crate("main.rt" to "mod tools;\n\nstruct Meter;\n\nfn take(m: Meter) {}", "tools.rt" to "")
+        val source = files.getValue("main.rt")
+        myFixture.configureFromExistingVirtualFile(source.virtualFile)
+        val offset = source.text.indexOf("Meter)")
+        val name = source.findElementAt(offset)!!
+        RattleMoveItemsHandler.targetInTests = { files.getValue("tools.rt") }
+        try {
+            assertTrue(RattleMoveItemsHandler().tryToMove(name, project, null, source.findReferenceAt(offset), myFixture.editor))
+        } finally {
+            RattleMoveItemsHandler.targetInTests = null
+        }
+        PsiDocumentManager.getInstance(project).commitAllDocuments()
+        check("main.rt", "use crate::tools::Meter;\n\nmod tools;\n\nfn take(m: Meter) {}")
+        check("tools.rt", "pub(crate) struct Meter;")
+    }
+
     fun `test what can be moved`() {
         crate("main.rt" to "mod tools;\n\nuse tools::x;\n\nfn f() { fn inner() {} }\n\nimpl A { fn m() {} }\n\nstruct A;", "tools.rt" to "pub fn x() {}")
         val items = files.getValue("main.rt").items
