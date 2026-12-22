@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
 - Rattle: names resolve. Go to Declaration, Find Usages, Highlight Usages and Rename work for variables,

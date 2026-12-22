@@ -19,14 +19,13 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
-import com.intellij.psi.impl.cache.impl.id.IdIndex
-import com.intellij.psi.impl.cache.impl.id.IdIndexEntry
+import com.intellij.psi.impl.cache.CacheManager
+import com.intellij.psi.search.UsageSearchContext
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.Processor
-import com.intellij.util.indexing.FileBasedIndex
 
 /**
  * The words of an AnTT file, for the index that a search for usages starts from. A name such as `zero-add`
@@ -190,7 +189,7 @@ class AnttReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Se
                 val manager = PsiManager.getInstance(project)
                 val restricted = GlobalSearchScope.getScopeRestrictedByFileTypes(scope, AnttFileType)
                 for (word in words.distinct()) {
-                    for (virtual in FileBasedIndex.getInstance().getContainingFiles(IdIndex.NAME, IdIndexEntry(word, true), restricted)) {
+                    for (virtual in CacheManager.getInstance(project).getVirtualFilesWithWord(word, UsageSearchContext.ANY, restricted, true)) {
                         (manager.findFile(virtual) as? AnttFile)?.let(files::add)
                     }
                 }

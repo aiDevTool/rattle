@@ -13,12 +13,34 @@
                 highlighting, contract clauses (<code>requires</code>, <code>ensures</code>, <code>ghost</code>
                 and the rest) with their text colored as AnTT, structure view, folding, breadcrumbs,
                 commenting, brace matching</li>
+            <li>Rattle: Go to Declaration, Find Usages and Rename across files and crates, Go to Class and
+                Symbol, Go to Implementation and Super, completion, Quick Documentation with contracts,
+                Parameter Info, Go to Type Declaration</li>
             <li>AnTT (<code>.antt</code>): a parser for declarations and layout, syntax highlighting, commenting,
-                brace matching</li>
+                brace matching, name resolution by <code>antt-project.json</code>, Find Usages, Rename,
+                Go to Symbol, structure view, completion, Quick Documentation</li>
+            <li>Between the two: <code>specs.x</code>, <code>types.X</code> and <code>ghost</code> imports in a
+                clause lead into AnTT; the names that the build writes lead from the proofs to the functions;
+                arrows in the gutter tie a function to its proofs and a loop to its invariant</li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.2.0</h3>
+        <ul>
+            <li>Rattle: names resolve across files and crates: Go to Declaration, Find Usages, Highlight
+                Usages, Rename; Go to Class and Symbol; Go to Implementation and Super with gutter arrows</li>
+            <li>Rattle: completion (also inside a clause's text), Quick Documentation with contracts,
+                Parameter Info, Go to Type Declaration</li>
+            <li>AnTT: names resolve by <code>antt-project.json</code>, <code>mod</code> and <code>use</code>
+                lines; Find Usages, Rename, Go to Class and Symbol, structure view, completion,
+                Quick Documentation</li>
+            <li>Rattle and AnTT meet: <code>specs.x</code>, <code>types.X</code> and <code>ghost</code> imports
+                in clauses; <code>Rattle.c.specs</code>, <code>Rattle.c.crate.proofs</code> and the names that
+                the build writes (<code>f-given</code>, <code>m-impl-T-f-returns-goal</code>) in AnTT</li>
+            <li>Gutter arrows between a function and its proofs, and between a loop and its invariant</li>
+            <li>Renaming a module renames its file, and the reverse</li>
+        </ul>
         <h3>0.1.1</h3>
         <ul>
             <li>AnTT: a parser for declarations, the blocks of the offside rule and brackets</li>
