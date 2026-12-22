@@ -16,6 +16,10 @@
   rewrites the clauses too, with `«»` around a word that AnTT reserves.
 - Rattle: Go to Class and Go to Symbol; Go to Implementation and Go to Super between a trait and its
   impls, with arrows in the gutter.
+- Rattle: completion of the names in scope, of what follows a path or a dot, of a struct's fields in a
+  literal or a pattern, of imports, attributes and derives, and of the keywords and clauses that fit the place.
+- Rattle: Quick Documentation with the declaration, its module, its doc comment, its contract and what
+  its `#[total]`-like attributes promise.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
   names in them are found and renamed.
 

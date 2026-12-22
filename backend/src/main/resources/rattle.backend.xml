@@ -21,5 +21,9 @@
                                implementationClass="ai.dev.tools.rattle.ide.navigation.RattleGotoSuperHandler"/>
         <codeInsight.lineMarkerProvider language="Rattle"
                                         implementationClass="ai.dev.tools.rattle.ide.navigation.RattleLineMarkerProvider"/>
+        <completion.contributor language="Rattle"
+                                implementationClass="ai.dev.tools.rattle.ide.completion.RattleCompletionContributor"/>
+        <lang.documentationProvider language="Rattle"
+                                    implementationClass="ai.dev.tools.rattle.ide.docs.RattleDocumentationProvider"/>
     </extensions>
 </idea-plugin>
