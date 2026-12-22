@@ -196,6 +196,7 @@ object RtReferences {
                 val range = rangeOf(node.findChildByType(RtTokens.LIFETIME)?.psi) ?: return NONE
                 return arrayOf(RtLabelReference(element, range))
             }
+            RtElementTypes.ANTT_BLOCK -> return RtClauseReferences.of(element as ai.dev.tools.rattle.psi.RtAnttBlock)
             RtElementTypes.LIFETIME_PARAMETER, RtElementTypes.LABEL_DECL -> return NONE
         }
         // Anything else that holds a lifetime's token uses that lifetime.

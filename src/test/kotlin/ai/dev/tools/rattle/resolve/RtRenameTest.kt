@@ -87,6 +87,80 @@ class RtRenameTest : BasePlatformTestCase() {
         """,
     )
 
+    fun `test a parameter in clauses`() = rename(
+        """
+        fn push(items<caret>: &mut Vec<u8>, value: u8)
+            requires { length items.old < 9 }
+            ensures { items.new ≡ items.old ++ [ value ] × specs.items value }
+        { items.push(value) }
+        """,
+        "all",
+        """
+        fn push(all: &mut Vec<u8>, value: u8)
+            requires { length all.old < 9 }
+            ensures { all.new ≡ all.old ++ [ value ] × specs.items value }
+        { all.push(value) }
+        """,
+    )
+
+    fun `test a parameter to a word that AnTT reserves`() = rename(
+        """
+        fn f(bytes<caret>: u8) -> u8
+            requires { bytes < 9 }
+        { bytes }
+        """,
+        "data",
+        """
+        fn f(data: u8) -> u8
+            requires { «data» < 9 }
+        { data }
+        """,
+    )
+
+    fun `test a parameter that a clause's lambda hides`() = rename(
+        """
+        fn f(it<caret>: u8) -> u8
+            ensures { specs.all (λ it. it < 9) }
+        { it }
+        """,
+        "value",
+        """
+        fn f(value: u8) -> u8
+            ensures { specs.all (λ it. it < 9) }
+        { value }
+        """,
+    )
+
+    fun `test a ghost parameter`() = rename(
+        """
+        fn below(n: u8) -> u8
+            ghost limit<caret>: { ℕ }
+            requires { n < limit }
+            ensures { result < limit }
+        { n }
+        """,
+        "most",
+        """
+        fn below(n: u8) -> u8
+            ghost most: { ℕ }
+            requires { n < most }
+            ensures { result < most }
+        { n }
+        """,
+    )
+
+    fun `test a field in an invariant`() = rename(
+        """
+        struct Even { n<caret>: u8, ghost even: { n % 2 ≡ 0 × n < 9 } }
+        fn f(e: &Even) -> u8 { e.n }
+        """,
+        "value",
+        """
+        struct Even { value: u8, ghost even: { value % 2 ≡ 0 × value < 9 } }
+        fn f(e: &Even) -> u8 { e.value }
+        """,
+    )
+
     fun `test a function`() = rename(
         """
         fn helper<caret>() {}

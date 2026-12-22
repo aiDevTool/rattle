@@ -11,6 +11,11 @@
   imports, in one file and across the files and crates of a project.
 - Rattle: a crate is found by its `BUILD.bazel`, a `mod name;` by its file, and the names of `core`'s and
   `std`'s preludes with no import.
+- Rattle: the names of the code in a clause's AnTT text refer to it: parameters, `self`, ghost parameters,
+  the variables around a closure or a `prove!`, and a type's fields in its invariant. Renaming one of them
+  rewrites the clauses too, with `«»` around a word that AnTT reserves.
+- Rattle: Go to Class and Go to Symbol; Go to Implementation and Go to Super between a trait and its
+  impls, with arrows in the gutter.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
   names in them are found and renamed.
 

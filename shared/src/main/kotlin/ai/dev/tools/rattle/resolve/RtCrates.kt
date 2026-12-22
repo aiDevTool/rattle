@@ -220,6 +220,36 @@ object RtCrates {
             .flatMap { RtImpls.inFile(it)[name].orEmpty() }
     }
 
+    /** The impls of other files for a trait called [name]. */
+    fun traitImplsNamed(trait: RtNamedElement, name: String): List<RtImplItem> {
+        val project = trait.project
+        val own = trait.containingFile?.originalFile?.virtualFile
+        return RtNamesIndex.files(project, RtNamesIndex.TRAIT_IMPL + name)
+            .filter { it != own }
+            .sortedBy { it.path }
+            .mapNotNull { psi(project, it) }
+            .flatMap { file -> RtImpls.inFile(file).values.flatten().filter { it.traitPath?.referenceName == name } }
+    }
+
+    /** The module of an element as a path, such as `shapes::round`, which starts with its crate's name. */
+    fun modulePath(element: PsiElement): String? {
+        val file = element.containingFile?.originalFile as? RtFile ?: return null
+        val virtual = virtualFile(file) ?: return null
+        val segments = ArrayList<String>()
+        var module = if (element is RtFile) null else RtModules.containing(element)
+        while (module is RtModItem) {
+            module.name?.let { segments.add(0, it) }
+            module = RtModules.containing(module)
+        }
+        val root = rootFile(virtual)
+        if (root != null && root != virtual) {
+            val relative = VfsUtilCore.getRelativePath(virtual, root.parent)?.removeSuffix(".rt")?.removeSuffix("/mod")
+            if (relative != null) segments.addAll(0, relative.split('/'))
+        }
+        val crate = crateName(file) ?: return segments.joinToString("::").ifEmpty { null }
+        return (listOf(crate) + segments).joinToString("::")
+    }
+
     private fun macros(place: PsiElement, name: String): List<Pair<RtMacroRules, VirtualFile>> {
         val project = place.project
         return RtNamesIndex.files(project, RtNamesIndex.MACRO + name).sortedBy { it.path }.flatMap { file ->

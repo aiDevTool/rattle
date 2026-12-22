@@ -31,7 +31,7 @@ import com.intellij.util.io.KeyDescriptor
 /**
  * Which Rattle file declares what. A key is a kind and a name: `item:push` for anything called `push`,
  * `type:Stack` for a struct, an enum, a trait or an alias, `impl:Stack` for an impl of the type `Stack`,
- * and `macro:vec` for a macro.
+ * `traitimpl:Drop` for an impl of the trait `Drop`, and `macro:vec` for a macro.
  */
 class RtNamesIndex : ScalarIndexExtension<String>() {
     override fun getName(): ID<String, Void> = NAME
@@ -42,7 +42,10 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
         if (file != null) {
             PsiTreeUtil.processElements(file) { element ->
                 when (element) {
-                    is RtImplItem -> RtImpls.selfTypeName(element)?.let { keys[IMPL + it] = null }
+                    is RtImplItem -> {
+                        RtImpls.selfTypeName(element)?.let { keys[IMPL + it] = null }
+                        element.traitPath?.referenceName?.let { keys[TRAIT_IMPL + it] = null }
+                    }
                     is RtMacroRules -> element.name?.let {
                         keys[MACRO + it] = null
                         keys[ITEM + it] = null
@@ -64,7 +67,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
 
     override fun getKeyDescriptor(): KeyDescriptor<String> = EnumeratorStringDescriptor.INSTANCE
 
-    override fun getVersion(): Int = 1
+    override fun getVersion(): Int = 2
 
     override fun getInputFilter(): FileBasedIndex.InputFilter = DefaultFileTypeSpecificInputFilter(RattleFileType)
 
@@ -76,6 +79,9 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
         const val TYPE = "type:"
         const val IMPL = "impl:"
         const val MACRO = "macro:"
+
+        /** `traitimpl:Drop` for `impl Drop for Card`. */
+        const val TRAIT_IMPL = "traitimpl:"
 
         fun files(project: Project, key: String, scope: GlobalSearchScope = GlobalSearchScope.allScope(project)): Collection<VirtualFile> {
             if (DumbService.isDumb(project)) return emptyList()

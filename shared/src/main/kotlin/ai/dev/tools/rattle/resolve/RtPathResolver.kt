@@ -259,6 +259,39 @@ object RtImpls {
     private fun fromTrait(impl: RtImplItem, name: String, namespaces: Set<RtNamespace>, context: RtResolveContext): List<PsiElement> =
         RtContainers.named(traitOf(impl, context)?.members, name, namespaces)
 
+    /** The impls of a trait. */
+    fun ofTrait(trait: RtTraitItem): List<RtImplItem> {
+        val name = trait.name ?: return emptyList()
+        val context = RtResolveContext()
+        val manager = trait.manager
+        val candidates = LinkedHashSet<RtImplItem>()
+        (trait.containingFile as? RtFile)?.let { file -> candidates += inFile(file).values.flatten() }
+        candidates += RtCrates.traitImplsNamed(trait, name)
+        return candidates.filter { impl ->
+            impl.traitPath?.referenceName == name && traitOf(impl, context)?.let { manager.areElementsEquivalent(it, trait) } == true
+        }
+    }
+
+    /** The trait's member that a member of an impl stands for. */
+    fun superMember(member: RtNamedElement): RtNamedElement? {
+        val impl = (member.parent as? RtMembers)?.parent as? RtImplItem ?: return null
+        val name = member.name ?: return null
+        val trait = traitOf(impl, RtResolveContext()) ?: return null
+        return trait.members?.items.orEmpty()
+            .firstOrNull { it is RtNamedElement && it.name == name && it.node.elementType === member.node.elementType } as? RtNamedElement
+    }
+
+    /** The members of impls that stand for a member of a trait. */
+    fun implementations(member: RtNamedElement): List<RtNamedElement> {
+        val trait = (member.parent as? RtMembers)?.parent as? RtTraitItem ?: return emptyList()
+        val name = member.name ?: return emptyList()
+        return ofTrait(trait).flatMap { impl ->
+            impl.members?.items.orEmpty()
+                .filter { it is RtNamedElement && it.name == name && it.node.elementType === member.node.elementType }
+                .map { it as RtNamedElement }
+        }
+    }
+
     /** What `Self::name` means in an impl: its own item, or its trait's, or one of another impl of the type. */
     fun ofImpl(impl: RtImplItem, name: String, namespaces: Set<RtNamespace>, context: RtResolveContext): List<PsiElement> {
         val own = RtContainers.named(impl.members, name, namespaces)

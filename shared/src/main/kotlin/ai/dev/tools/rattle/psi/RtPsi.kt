@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.psi
 
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.resolve.RtBindings
+import ai.dev.tools.rattle.resolve.RtCrates
 import com.intellij.icons.AllIcons
 import com.intellij.lang.ASTNode
 import com.intellij.navigation.ItemPresentation
@@ -66,7 +67,7 @@ abstract class RtNamedElementImpl(node: ASTNode) : RtElement(node), RtNamedEleme
     override fun getPresentation(): ItemPresentation = object : ItemPresentation {
         override fun getPresentableText(): String = this@RtNamedElementImpl.presentableText
 
-        override fun getLocationString(): String? = null
+        override fun getLocationString(): String? = RtCrates.modulePath(this@RtNamedElementImpl)?.let { "(in $it)" }
 
         override fun getIcon(unused: Boolean): Icon? = this@RtNamedElementImpl.icon
     }

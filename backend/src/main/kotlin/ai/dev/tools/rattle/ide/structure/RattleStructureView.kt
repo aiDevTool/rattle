@@ -63,8 +63,11 @@ class RattleStructureElement(private val element: PsiElement) : StructureViewTre
 
     override fun canNavigateToSource(): Boolean = (element as? NavigatablePsiElement)?.canNavigateToSource() == true
 
-    override fun getPresentation(): ItemPresentation =
-        (element as? NavigatablePsiElement)?.presentation ?: PresentationData(element.text, null, null, null)
+    /** A list of symbols says where each one is. In the tree of one file that is plain, so it is left out here. */
+    override fun getPresentation(): ItemPresentation {
+        val own = (element as? NavigatablePsiElement)?.presentation ?: return PresentationData(element.text, null, null, null)
+        return PresentationData(own.presentableText, null, own.getIcon(false), null)
+    }
 
     override fun getChildren(): Array<TreeElement> = childrenOf(element).map(::RattleStructureElement).toTypedArray()
 
