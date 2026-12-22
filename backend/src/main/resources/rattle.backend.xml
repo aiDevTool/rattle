@@ -60,6 +60,16 @@
                                  implementationClass="ai.dev.tools.rattle.ide.editing.RattleExpressionSurroundDescriptor"/>
         <lang.surroundDescriptor language="Rattle"
                                  implementationClass="ai.dev.tools.rattle.ide.editing.RattleStatementsSurroundDescriptor"/>
+        <defaultLiveTemplates file="/liveTemplates/Rattle.xml"/>
+        <defaultLiveTemplates file="/liveTemplates/AnTT.xml"/>
+        <liveTemplateContext contextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleTemplateContext"/>
+        <liveTemplateContext contextId="RATTLE_ITEM" baseContextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleItemTemplateContext"/>
+        <liveTemplateContext contextId="RATTLE_STATEMENT" baseContextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleStatementTemplateContext"/>
+        <liveTemplateContext contextId="ANTT"
+                             implementation="ai.dev.tools.rattle.ide.templates.AnttTemplateContext"/>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>

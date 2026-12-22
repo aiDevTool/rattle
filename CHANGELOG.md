@@ -28,6 +28,11 @@
   the caret hold.
 - Surround With in Rattle: statements go into `if`, `while`, `loop`, `unsafe` or a block, and an
   expression into brackets, `!( )`, `Some( )`, `Ok( )` or `Err( )`.
+- Live templates. In Rattle, among items: `f`, `pf`, `tf` (a total function with `ensures`), `rf` (with
+  `requires` and `ensures`), `tfn`, `st`, `sd`, `en`, `im`, `imt`, `tr`, `gu` (`ghost { from .. use .. };`),
+  `dd`, `tg`; among statements: `ifl`, `whl`, `lel`, `fori`, `fore`, `whi`, `mat`, `pr` (`prove!`), `pl`.
+  In AnTT: `imports` (the block that a file of specs or proofs starts with), `spec`, `lemma`,
+  `invariants`, `given`, `measure`, `proofs`, `goal`, `cases`, `step`, `branch`.
 
 ## [0.2.0] - 2026-12-22
 
