@@ -570,9 +570,11 @@ class RattleIntentionsTest : BasePlatformTestCase() {
 
     fun `test each description's example is what the intention does`() {
         val folders = File("backend/src/main/resources/intentionDescriptions").listFiles { it -> it.isDirectory }!!.sortedBy { it.name }
-        assertEquals(16, folders.size)
+        assertEquals(18, folders.size)
         for (folder in folders) {
             assertTrue(folder.name, folder.resolve("description.html").readText().contains("<body>"))
+            // Those that write into another file have no example of one file.
+            if (!folder.resolve("before.rt.template").exists()) continue
             val before = folder.resolve("before.rt.template").readText()
             val after = folder.resolve("after.rt.template").readText()
             val at = before.indexOf("<spot>")

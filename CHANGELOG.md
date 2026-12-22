@@ -60,6 +60,10 @@
   - in a list of arguments, parameters, fields, names of a `use` or elements: one line each, or all on
     one line;
   - on a function: add a `requires` or an `ensures`; on a clause: give it a name.
+  - on a function: start its proof in `proofs/Lib.antt` (`pub NAME {𝓁} : needs.NAME-needs {𝓁}` with a
+    hole), or the invariants of its loops in `proofs/Invariants.antt`, with the file's head and the
+    import if they are missing.
+- A fix for a name that the crate's specs lack: it starts the definition in `specs/Lib.antt`.
 - Typing. In a clause's text a bracket gets its pair, a closing one is typed over and Backspace takes an
   empty pair, as elsewhere; so do `⦃ ⦄` in AnTT, and `{!` writes a probe `{!  !}`. In Rattle `<` after a
   type, `impl`, `::` or a function's name gets its `>`. Enter in a `///` or `//!` comment goes on with it.

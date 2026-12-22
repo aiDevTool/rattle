@@ -130,14 +130,44 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
                             if (reference.index != 1 || reference.names[0] != RtAnttBridge.SPECS) continue
                             val specs = RtAnttBridge.specs(block) ?: continue
                             if (!AnttModules.lacks(specs, reference.names[1]) || AnttModules.targets(reference).isNotEmpty()) continue
+                            // A name alone may be defined there; one before a dot is a module.
+                            val fixes = if (reference.names.size == 2) arrayOf<LocalQuickFix>(CreateSpecFix(reference.names[1])) else emptyArray()
                             holder.registerProblem(
                                 block, "No '${reference.names[1]}' in the crate's specs",
-                                ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, reference.rangeInElement,
+                                ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, reference.rangeInElement, *fixes,
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Starts a definition in the crate's `specs/Lib.antt`, with holes for its type and its body. */
+private class CreateSpecFix(private val name: String) : LocalQuickFix {
+    override fun getFamilyName(): String = "Create the definition in the crate's specs"
+
+    override fun getName(): String = "Create '$name' in specs/Lib.antt"
+
+    override fun generatePreview(project: Project, previewDescriptor: ProblemDescriptor): com.intellij.codeInsight.intention.preview.IntentionPreviewInfo =
+        com.intellij.codeInsight.intention.preview.IntentionPreviewInfo.EMPTY
+
+    override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
+        val specs = RtAnttBridge.specs(descriptor.psiElement ?: return) ?: return
+        val file = specs.virtualFile ?: return
+        val document = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance().getDocument(file) ?: return
+        val documents = com.intellij.psi.PsiDocumentManager.getInstance(project)
+        documents.doPostponedOperationsAndUnblockDocument(document)
+        val all = document.charsSequence
+        val gap = if (all.isEmpty() || all.endsWith("\n\n")) "" else if (all.endsWith("\n")) "\n" else "\n\n"
+        val written = ai.dev.tools.rattle.antt.resolve.AnttNames.spell(name)
+        val text = "abbrev pub $written : ?\n$written = ?\n"
+        val at = document.textLength + gap.length + text.indexOf('?')
+        document.insertString(document.textLength, gap + text)
+        documents.commitDocument(document)
+        if (!com.intellij.openapi.application.ApplicationManager.getApplication().isUnitTestMode) {
+            com.intellij.openapi.fileEditor.OpenFileDescriptor(project, file, at).navigate(true)
         }
     }
 }

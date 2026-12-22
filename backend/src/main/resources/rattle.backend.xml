@@ -186,6 +186,18 @@
             <className>ai.dev.tools.rattle.ide.intentions.AddDeriveDropIntention</className>
             <category>Rattle</category>
         </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.CreateProofIntention</className>
+            <category>Rattle</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.CreateInvariantsIntention</className>
+            <category>Rattle</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>
