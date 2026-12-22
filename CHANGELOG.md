@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- Inline Function (Refactor | Inline, on a function or one of its calls). At a call it replaces that call
+  with the body; at the function's name it replaces every call and removes the function. A plain argument
+  is written where its parameter was, and any other is computed once in a `let` before the body. It
+  refuses, and says why, wherever the code could come to mean something else: a contract that the callers
+  would lose, a `return` or a `?`, generic parameters, a trait's method, a call from another module, a
+  receiver that would be computed twice.
+- Spelling is checked in Rattle's comments, declared names and quoted text, and in AnTT's comments and
+  names. TODO comments of both languages are in the TODO window.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

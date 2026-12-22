@@ -1,6 +1,7 @@
 package ai.dev.tools.rattle.ide
 
 import ai.dev.tools.rattle.ide.refactoring.RattleExtractFunctionHandler
+import ai.dev.tools.rattle.ide.refactoring.RattleInlineFunctionHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleInlineVariableHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleIntroduceConstantHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleIntroduceParameterHandler
@@ -117,8 +118,18 @@ class RattleRefactoringCorpusTest : BasePlatformTestCase() {
                     RattleInlineVariableHandler().inlineElement(project, myFixture.editor, variable as PsiElement)
                 }
             }
+            val functions = PsiTreeUtil.findChildrenOfType(myFixture.file, RtFunction::class.java)
+                .filter { RattleInlineFunctionHandler().canInlineElement(it) }.map { it.textOffset }.take(12)
+            for (offset in functions) {
+                attempt("InlineFunction", "$relative:${line(offset)}", text) {
+                    val function = PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(offset), RtFunction::class.java)!!
+                    // No call is at the caret, so every call is replaced.
+                    myFixture.editor.caretModel.moveToOffset(0)
+                    RattleInlineFunctionHandler().inlineElement(project, myFixture.editor, function as PsiElement)
+                }
+            }
         }
-        val names = handlers.map { it.first } + "Inline"
+        val names = handlers.map { it.first } + "Inline" + "InlineFunction"
         println("Refactorings over ${sources.size} files in ${System.currentTimeMillis() - started} ms: " +
             names.joinToString(" ") { "$it ${applied[it] ?: 0} done/${refused[it] ?: 0} refused" })
         reasons.entries.sortedByDescending { it.value }.take(40).forEach { println("  ${it.value} × ${it.key}") }

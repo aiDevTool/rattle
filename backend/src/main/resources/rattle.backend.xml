@@ -3,6 +3,7 @@
         <module name="intellij.platform.backend"/>
         <module name="intellij.platform.kernel.backend"/>
         <module name="rattle.shared"/>
+        <module name="intellij.spellchecker"/>
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
@@ -42,7 +43,10 @@
                                               nameKey="hints.chains.name" descriptionKey="hints.chains.description"/>
         <lang.refactoringSupport language="Rattle"
                                  implementationClass="ai.dev.tools.rattle.ide.refactoring.RattleRefactoringSupportProvider"/>
+        <spellchecker.support language="Rattle" implementationClass="ai.dev.tools.rattle.ide.spelling.RattleSpellcheckingStrategy"/>
+        <spellchecker.support language="AnTT" implementationClass="ai.dev.tools.rattle.ide.spelling.AnttSpellcheckingStrategy"/>
         <inlineActionHandler implementation="ai.dev.tools.rattle.ide.refactoring.RattleInlineVariableHandler"/>
+        <inlineActionHandler implementation="ai.dev.tools.rattle.ide.refactoring.RattleInlineFunctionHandler"/>
         <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleRenameProcessor"/>
         <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleFileRenameProcessor"
                                    order="first"/>

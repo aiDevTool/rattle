@@ -73,7 +73,7 @@ class RattleInlineVariableHandler : InlineActionHandler() {
         if (!CommonRefactoringUtil.checkReadOnlyStatus(project, file)) return
         val document = PsiDocumentManager.getInstance(project).getDocument(file) ?: return
         val text = value.text
-        val edits = expressions.map { it.textRange to if (needsBrackets(value, it)) "($text)" else text }.toMutableList()
+        val edits = expressions.map { it.textRange to if (Inlining.needsBrackets(value, it)) "($text)" else text }.toMutableList()
         // The declaration goes with its line.
         val chars = document.charsSequence
         var start = let.textRange.startOffset
@@ -87,9 +87,12 @@ class RattleInlineVariableHandler : InlineActionHandler() {
             PsiDocumentManager.getInstance(project).commitDocument(document)
         }, file)
     }
+}
 
+/** How a value is written where another expression stood. */
+internal object Inlining {
     /** Whether the value has to stand in brackets where it goes, to be read as one. */
-    private fun needsBrackets(value: PsiElement, place: PsiElement): Boolean {
+    fun needsBrackets(value: PsiElement, place: PsiElement): Boolean {
         val type = value.node.elementType
         if (type in ATOMS) return false
         val parent = place.parent ?: return false
@@ -101,18 +104,16 @@ class RattleInlineVariableHandler : InlineActionHandler() {
         return true
     }
 
-    private companion object {
-        val ATOMS = setOf(
-            RtElementTypes.PATH_EXPR, RtElementTypes.CALL_EXPR, RtElementTypes.METHOD_CALL_EXPR, RtElementTypes.FIELD_EXPR,
-            RtElementTypes.INDEX_EXPR, RtElementTypes.PAREN_EXPR, RtElementTypes.LITERAL_EXPR, RtElementTypes.MACRO_EXPR,
-            RtElementTypes.TRY_EXPR, RtElementTypes.AWAIT_EXPR, RtElementTypes.TUPLE_EXPR, RtElementTypes.ARRAY_EXPR, RtElementTypes.UNIT_EXPR,
-        )
-        val HEADS = setOf(RtElementTypes.IF_EXPR, RtElementTypes.WHILE_EXPR, RtElementTypes.MATCH_EXPR, RtElementTypes.FOR_EXPR)
-        val LISTS = setOf(
-            RtElementTypes.LET_STMT, RtElementTypes.EXPR_STMT, RtElementTypes.VALUE_ARGUMENT_LIST, RtElementTypes.MACRO_ARGUMENTS,
-            RtElementTypes.PAREN_EXPR, RtElementTypes.TUPLE_EXPR, RtElementTypes.ARRAY_EXPR, RtElementTypes.RETURN_EXPR,
-            RtElementTypes.BREAK_EXPR, RtElementTypes.STRUCT_LITERAL_FIELD, RtElementTypes.MATCH_ARM, RtElementTypes.IF_EXPR,
-            RtElementTypes.WHILE_EXPR, RtElementTypes.MATCH_EXPR,
-        )
-    }
+    val ATOMS = setOf(
+        RtElementTypes.PATH_EXPR, RtElementTypes.CALL_EXPR, RtElementTypes.METHOD_CALL_EXPR, RtElementTypes.FIELD_EXPR,
+        RtElementTypes.INDEX_EXPR, RtElementTypes.PAREN_EXPR, RtElementTypes.LITERAL_EXPR, RtElementTypes.MACRO_EXPR,
+        RtElementTypes.TRY_EXPR, RtElementTypes.AWAIT_EXPR, RtElementTypes.TUPLE_EXPR, RtElementTypes.ARRAY_EXPR, RtElementTypes.UNIT_EXPR,
+    )
+    val HEADS = setOf(RtElementTypes.IF_EXPR, RtElementTypes.WHILE_EXPR, RtElementTypes.MATCH_EXPR, RtElementTypes.FOR_EXPR)
+    val LISTS = setOf(
+        RtElementTypes.LET_STMT, RtElementTypes.EXPR_STMT, RtElementTypes.VALUE_ARGUMENT_LIST, RtElementTypes.MACRO_ARGUMENTS,
+        RtElementTypes.PAREN_EXPR, RtElementTypes.TUPLE_EXPR, RtElementTypes.ARRAY_EXPR, RtElementTypes.RETURN_EXPR,
+        RtElementTypes.BREAK_EXPR, RtElementTypes.STRUCT_LITERAL_FIELD, RtElementTypes.MATCH_ARM, RtElementTypes.IF_EXPR,
+        RtElementTypes.WHILE_EXPR, RtElementTypes.MATCH_EXPR,
+    )
 }
