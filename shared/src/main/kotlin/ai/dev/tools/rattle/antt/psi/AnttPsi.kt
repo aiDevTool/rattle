@@ -48,9 +48,11 @@ class AnttDefinedName(node: ASTNode) : AnttElement(node), PsiNameIdentifierOwner
     val owner: AnttDefinedName?
         get() {
             if (parent.node.elementType !== AnttElementTypes.SIGNATURE) return null
-            val type = parent.parent?.parent ?: return null
-            val isType = type.node.elementType === AnttElementTypes.DATA_DECL || type.node.elementType === AnttElementTypes.RECORD_DECL
-            return if (isType) PsiTreeUtil.getChildOfType(type, AnttDefinedName::class.java) else null
+            // A signature at a file's top has the file above it, and a folder above that.
+            val type = parent.parent?.parent as? AnttNamedDecl ?: return null
+            val kind = type.node.elementType
+            val isType = kind === AnttElementTypes.DATA_DECL || kind === AnttElementTypes.RECORD_DECL
+            return if (isType) type.definedName else null
         }
 
     /** Whether it is the name of `mod B`, which says that the module has the child `B` in a file of its own. */

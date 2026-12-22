@@ -32,5 +32,16 @@
         <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleFileRenameProcessor"
                                    order="first"/>
         <gotoDeclarationHandler implementation="ai.dev.tools.rattle.ide.navigation.AnttModuleLineGotoHandler"/>
+
+        <gotoClassContributor implementation="ai.dev.tools.rattle.ide.antt.AnttGotoClassContributor"/>
+        <gotoSymbolContributor implementation="ai.dev.tools.rattle.ide.antt.AnttGotoSymbolContributor"/>
+        <lang.psiStructureViewFactory language="AnTT"
+                                      implementationClass="ai.dev.tools.rattle.ide.antt.AnttStructureViewFactory"/>
+        <lang.documentationProvider language="AnTT"
+                                    implementationClass="ai.dev.tools.rattle.ide.antt.AnttDocumentationProvider"/>
+        <completion.contributor language="Rattle"
+                                implementationClass="ai.dev.tools.rattle.ide.completion.RattleClauseCompletionContributor"/>
+        <completion.contributor language="AnTT"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttCompletionContributor"/>
     </extensions>
 </idea-plugin>

@@ -43,5 +43,6 @@
         <lang.namesValidator language="AnTT" implementationClass="ai.dev.tools.rattle.antt.resolve.AnttNamesValidator"/>
         <lang.refactoringSupport language="AnTT"
                                  implementationClass="ai.dev.tools.rattle.antt.resolve.AnttRefactoringSupportProvider"/>
+        <fileBasedIndex implementation="ai.dev.tools.rattle.antt.index.AnttNamesIndex"/>
     </extensions>
 </idea-plugin>

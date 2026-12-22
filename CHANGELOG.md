@@ -34,6 +34,13 @@
   declaration; the names on the `ghost` line lead there too. In a crate's AnTT `Rattle.c.specs` and
   `Rattle.c.crate.proofs` are the crate's folders, and `f-given` and `f-needs` lead to the function `f`.
   Find Usages and Rename go across both: renaming a spec rewrites the clauses.
+- AnTT: Go to Class and Go to Symbol, a structure view (types with their constructors and fields,
+  definitions with their `where` functions, named blocks), and Quick Documentation with the declaration,
+  its module, the comment above it and a type's constructors or fields.
+- AnTT: completion of the modules of a path, of the names of a `from .. use` list, of what follows the
+  dot of a module or a type, and in a term of the variables, the names in scope and the keywords.
+- Rattle: completion in a clause's AnTT text: parameters, `self`, `result`, ghost parameters, a type's
+  fields in its invariant, what follows `specs.` and `types.`, and the names that `ghost` lines bring.
 - Renaming a module renames its file, and the reverse: `mod x;` with `x.rt` or the folder of `x/mod.rt`,
   and `mod B` with `B.antt` or the folder of `B/Lib.antt`.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
