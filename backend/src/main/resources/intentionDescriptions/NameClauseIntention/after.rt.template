@@ -1,0 +1,5 @@
+pub fn half(n: u8) -> u8
+    ensures <spot>name</spot> { result ≤ n }
+{
+    n / 2
+}

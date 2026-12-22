@@ -1,0 +1,8 @@
+enum Shape { Dot, Circle(u8), Rect { w: u8, h: u8 } }
+fn f(s: Shape) -> u8 {
+    match s {
+        Shape::Dot => 0,
+<spot>        Shape::Circle(..) => todo!(),
+        Shape::Rect { .. } => todo!(),</spot>
+    }
+}

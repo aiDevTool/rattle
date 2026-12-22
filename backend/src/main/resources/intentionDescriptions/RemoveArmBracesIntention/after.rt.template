@@ -1,0 +1,6 @@
+fn f(n: u8) -> u8 {
+    match n {
+        0 <spot>=></spot> 1,
+        _ => n,
+    }
+}

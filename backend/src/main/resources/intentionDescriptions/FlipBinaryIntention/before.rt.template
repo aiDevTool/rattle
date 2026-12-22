@@ -1,0 +1,3 @@
+fn f(a: u8, b: u8) -> bool {
+    a <spot><</spot> b
+}

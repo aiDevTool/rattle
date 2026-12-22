@@ -1,0 +1,3 @@
+fn f(n: Option<u8>) -> u8 {
+    <spot>if</spot> let Some(x) = n { x } else { 0 }
+}

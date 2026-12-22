@@ -1,0 +1,3 @@
+pub fn <spot>half</spot>(n: u8) -> u8 {
+    n / 2
+}

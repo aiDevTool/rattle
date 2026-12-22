@@ -47,6 +47,15 @@
     `ghost { from .. use .. };` and after `specs.` in a clause. Nothing is said of a library whose text
     the project does not have, nor of a module that passes such a library's names on;
   - `mod name;` with neither `name.rt` nor `name/mod.rt`, with a fix that makes the file.
+- Intentions in Rattle, each tried on Rattle's own library to leave text that still parses:
+  - on an operator: flip `a + b` or `a < b`, and De Morgan's law for `&&` and `||`;
+  - on `if`: invert it, or turn an `if let` into a `match`; on `match`: turn it into an `if let`, or add
+    the arms for the variants that are left;
+  - on `=>`: add or remove the braces of an arm;
+  - on an item or a field: make it public or private; on a struct or an enum: add `#[derive(Drop)]`;
+  - in a list of arguments, parameters, fields, names of a `use` or elements: one line each, or all on
+    one line;
+  - on a function: add a `requires` or an `ensures`; on a clause: give it a name.
 
 ### Fixed
 

@@ -15,6 +15,7 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 | Navigation | Go to Declaration, Find Usages and Rename: variables, items, fields, methods, macros, modules, across files and crates, and the names in a clause; Go to Class and Symbol; Go to Implementation and Super with gutter arrows; Go to Type Declaration | Go to Declaration, Find Usages and Rename: definitions, constructors, modules by `antt-project.json`, `use` lines, variables; Go to Class and Symbol |
 | Code insight | Completion (also in a clause's text: parameters, `result`, `specs.`, `types.`), Quick Documentation with contracts, Parameter Info | Completion, Quick Documentation |
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching, indents by Reformat Code and Enter, Move Statement, Join Lines, Extend Selection, Surround With | Structure view, commenting, brace matching, Enter by layout, signs by `\name` |
+| Intentions and inspections | Flip, invert `if`, De Morgan, `if let` ↔ `match`, remaining arms, braces of an arm, `pub`, lists on one line or several, `requires`/`ensures`, a clause's name, `#[derive(Drop)]`; inspections for what Rattle refuses, duplicate names, a clause's layout, modules without files, unknown imports in `ghost` items and `specs.` | ASCII spellings of signs, unknown modules and names in `use` lines |
 
 [`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: navigation, completion, refactorings, formatting,
 inspections, and running the compiler and the proof checker.
