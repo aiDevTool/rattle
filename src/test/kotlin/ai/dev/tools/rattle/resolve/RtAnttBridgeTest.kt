@@ -266,8 +266,160 @@ class RtAnttBridgeTest : AnttResolveTestBase() {
     fun `test a generated name of no function`() = check(
         build,
         "sift/src/lib.rt" to "pub fn small(limit: u32) {}",
-        "sift/proofs/Lib.antt" to "from Rattle.sift.crate.given use ⟦large-given, ⟦small",
+        "sift/proofs/Lib.antt" to "from Rattle.sift.crate.given use ⟦large-given, ⟦given-small",
     )
+
+    // The names that the build writes
+
+    fun `test a goal of a function`() = check(
+        build,
+        "sift/src/lib.rt" to "pub fn ⟪find(x: u32) {}",
+        "sift/proofs/Lib.antt" to "from Rattle.sift.crate.needs use ⟦find-returns-clause-miss-goal",
+    )
+
+    fun `test a goal of a function in a module`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod vec { pub mod gap { pub fn ⟪drop_run() {} } }\npub fn drop_run() {}",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦vec-gap-drop_run-loop-start-preserved-goal",
+    )
+
+    fun `test a goal of a function in a module of a file`() = check(
+        build,
+        "sift/src/lib.rt" to "mod size;",
+        "sift/src/size.rt" to "pub fn ⟪bin_of(n: usize) {}",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦size-bin_of-needs",
+    )
+
+    fun `test a goal of a method`() = check(
+        build,
+        "sift/src/lib.rt" to "pub struct Vec<T>(T);\nimpl<T> Vec<T> { pub fn ⟪splice(&mut self) {} }\npub fn splice() {}",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.goals as goals\nx : goals.⟦impl-Vec-T-splice-returns-clause-cuts-goal",
+    )
+
+    fun `test a goal of a method in a module`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod boxed { pub struct Box<T, A>(T, A);\nimpl<T, A> Box<T, A> { pub fn ⟪leak(self) {} } }",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.goals as goals\nx : goals.⟦boxed-impl-Box-T-A-leak-uses",
+    )
+
+    fun `test a goal of a trait's method`() = check(
+        build,
+        "sift/src/lib.rt" to
+            "pub trait Iterator { fn nth(&mut self); }\npub struct Rows<D>(D);\npub struct Other;\n" +
+            "impl Iterator for Other { fn nth(&mut self) {} }\nimpl<D> Iterator for Rows<D> { fn ⟪nth(&mut self) {} }",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦impl-Iterator-for-Rows-D-nth-returns",
+    )
+
+    fun `test a method that the type lacks`() = check(
+        build,
+        "sift/src/lib.rt" to "pub struct Vec<T>(T);\nimpl<T> Vec<T> { pub fn splice(&mut self) {} }",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.goals as goals\nx : goals.⟦impl-Vec-T-push-returns",
+    )
+
+    fun `test a module and a function of one name`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod find { pub fn ⟪find() {} }\npub fn find() {}",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦find-find-needs",
+    )
+
+    fun `test a function beside a module of its name`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod find { pub fn other() {} }\npub fn ⟪find() {}",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦find-returns-goal",
+    )
+
+    fun `test a type of the crate's types`() = check(
+        build,
+        "sift/src/lib.rt" to "pub struct ⟪Held;\npub enum Flow { Continue, Break }",
+        "sift/specs/Lib.antt" to "from Rattle.sift.types use ⟦Held, Continue",
+    )
+
+    fun `test a variant of the crate's types`() = check(
+        build,
+        "sift/src/lib.rt" to "pub struct Held;\npub enum Flow { ⟪Continue, Break }",
+        "sift/specs/Lib.antt" to "from Rattle.sift.types use Held, ⟦Continue",
+    )
+
+    fun `test a goal that is a function's name alone`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod run { pub fn ⟪restart() {} }",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.goals as goals\nx = goals.⟦run-restart",
+    )
+
+    fun `test a method of a type that has no declaration`() = check(
+        build,
+        "sift/src/lib.rt" to "pub trait Literal { fn repeated(self); }\nimpl Literal for f32 { fn repeated(self) {} }\nimpl Literal for f64 { fn ⟪repeated(self) {} }",
+        "sift/proofs/Lib.antt" to "use Rattle.sift.crate.needs as needs\nx : needs.⟦impl-Literal-for-f64-repeated-returns-goal",
+    )
+
+    fun `test a type of a module in the crate's types`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod vec { pub mod block { pub struct ⟪Slots; } }",
+        "sift/specs/Lib.antt" to "use Rattle.sift.types as types\nx = types.⟦vec-block-Slots-head.id",
+    )
+
+    fun `test the crate's types are the crate`() = check(
+        build,
+        "sift/src/lib.rt" to "⟪pub struct Held;",
+        "sift/specs/Lib.antt" to "use Rattle.sift.⟦types as types",
+    )
+
+    fun `test a contract of the crate`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod vec { pub fn ⟪slot() {} }",
+        "sift/specs/Lib.antt" to "use Rattle.sift.contracts as public\nuse Rattle.sift.crate.contracts as private\nx = public.⟦vec-slot-contract private.⟦vec-slot-contract",
+    )
+
+    fun `test a type of a module in a clause`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod fmt { pub mod integer { pub enum ⟪Radix { Decimal } } }\npub fn f()\n    ensures { types.⟦fmt-integer-Radix ≡ 0 }\n{}",
+    )
+
+    fun `test a variant of a type of a module in a clause`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod fmt { pub mod integer { pub enum Radix { ⟪Decimal } } }\npub fn f()\n    ensures { types.fmt-integer-Radix.⟦Decimal ≡ 0 }\n{}",
+    )
+
+    fun `test types of a clause names no function`() = check(
+        build,
+        "sift/src/lib.rt" to "pub mod fmt { pub fn write() {} }\npub fn f()\n    ensures { types.⟦fmt-write ≡ 0 }\n{}",
+    )
+
+    fun `test renaming a method rewrites its goals`() {
+        myFixture.addFileToProject(build.first, build.second)
+        myFixture.addFileToProject("sift/src/lib.rt", "pub mod vec { pub struct Vec<T>(T);\nimpl<T> Vec<T> { pub fn push(&mut self) {} } }")
+        myFixture.addFileToProject(
+            "sift/proofs/Lib.antt",
+            "use Rattle.sift.crate.needs as needs\nfrom Rattle.sift.crate.goals use vec-impl-Vec-T-push-uses\n" +
+                "x : needs.vec-impl-Vec-T-push-returns-goal\nx = vec-impl-Vec-T-push-uses",
+        )
+        myFixture.configureFromExistingVirtualFile(myFixture.findFileInTempDir("sift/src/lib.rt"))
+        myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("push"))
+        myFixture.renameElementAtCaret("append")
+        assertEquals(
+            "use Rattle.sift.crate.needs as needs\nfrom Rattle.sift.crate.goals use vec-impl-Vec-T-append-uses\n" +
+                "x : needs.vec-impl-Vec-T-append-returns-goal\nx = vec-impl-Vec-T-append-uses",
+            text("sift/proofs/Lib.antt"),
+        )
+    }
+
+    fun `test renaming a type rewrites its generated names`() {
+        myFixture.addFileToProject(build.first, build.second)
+        myFixture.addFileToProject("sift/src/lib.rt", "pub mod vec { pub struct Slots; }\npub fn f()\n    ensures { types.vec-Slots-head ≡ 0 }\n{}")
+        myFixture.addFileToProject("sift/specs/Lib.antt", "use Rattle.sift.types as types\nx = types.vec-Slots-head.id")
+        myFixture.configureFromExistingVirtualFile(myFixture.findFileInTempDir("sift/src/lib.rt"))
+        myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("Slots"))
+        myFixture.renameElementAtCaret("Cells")
+        assertEquals("use Rattle.sift.types as types\nx = types.vec-Cells-head.id", text("sift/specs/Lib.antt"))
+        assertEquals("pub mod vec { pub struct Cells; }\npub fn f()\n    ensures { types.vec-Cells-head ≡ 0 }\n{}", text("sift/src/lib.rt"))
+    }
+
+    fun `test usages of a method in its goals`() {
+        myFixture.addFileToProject(build.first, build.second)
+        myFixture.addFileToProject("sift/src/lib.rt", "pub mod vec { pub struct Vec<T>(T);\nimpl<T> Vec<T> { pub fn push(&mut self) {} } }")
+        myFixture.addFileToProject("sift/proofs/Lib.antt", "use Rattle.sift.crate.needs as needs\nx : needs.vec-impl-Vec-T-push-returns-goal\ny : needs.vec-impl-Vec-T-pop-returns-goal")
+        assertEquals(listOf("sift/proofs/Lib.antt:2"), usages("sift/src/lib.rt", "push"))
+    }
 
     fun `test a library by its own name`() {
         library("antt/lib", "std")

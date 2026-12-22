@@ -45,6 +45,38 @@ class RtAnttCorpusTest : BasePlatformTestCase() {
      */
     private fun known(module: PsiElement?, name: String): Boolean = module is AnttFile && name in AnttScope.table(module).entries
 
+    /** The names that the build writes: how many of those after `needs.`, `goals.` and `types.` lead to the crate's Rattle. */
+    fun `test the generated names lead to the crate's Rattle`() {
+        if (library == null) {
+            println("no corpus")
+            return
+        }
+        val files = addCrates()
+        val all = HashMap<String, Int>()
+        val lost = HashMap<String, HashMap<String, Int>>()
+        for (file in files.filterIsInstance<AnttFile>()) {
+            for (ref in PsiTreeUtil.findChildrenOfType(file, ai.dev.tools.rattle.antt.psi.AnttNameRef::class.java)) {
+                val qualifier = ref.qualifier ?: continue
+                val module = (qualifier.reference as PsiPolyVariantReference).multiResolve(false).firstOrNull()?.element as? RtFile ?: continue
+                check(module.name == "lib.rt")
+                val kind = qualifier.referenceName
+                all.merge(kind, 1, Int::plus)
+                if ((ref.reference as PsiPolyVariantReference).multiResolve(false).isEmpty()) {
+                    lost.getOrPut(kind) { HashMap() }.merge(ref.referenceName, 1, Int::plus)
+                }
+            }
+        }
+        val total = all.values.sum()
+        val lostTotal = lost.values.sumOf { it.values.sum() }
+        println("Generated: $total names after a generated module, $lostTotal lost")
+        for ((kind, count) in all.entries.sortedByDescending { it.value }) {
+            val missing = lost[kind].orEmpty()
+            println("  $kind: $count, lost ${missing.values.sum()}: " + missing.entries.sortedByDescending { it.value }.take(12).joinToString(" ") { "${it.key}×${it.value}" })
+        }
+        assertTrue(total > 500)
+        assertTrue("lost $lostTotal of $total", lostTotal * 100 <= total)
+    }
+
     fun `test the names between a crate's Rattle and its AnTT resolve`() {
         if (library == null) {
             println("no corpus")

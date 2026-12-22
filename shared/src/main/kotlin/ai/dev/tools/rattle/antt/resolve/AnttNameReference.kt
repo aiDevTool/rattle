@@ -27,16 +27,33 @@ class AnttNameReference(element: AnttNameRef) :
         // A module's file is renamed with its `.antt`, which is no part of the module's name.
         val target = multiResolve(false).firstOrNull()?.element
         if (target is AnttDefinedName && target.name != element.referenceName) return element
-        if (target is RtNamedElement || target == null) {
-            // `find-given` names the function `find`, and keeps what follows its name. Once the line that
-            // brings it is rewritten, the name leads nowhere until the function has its new name too.
-            val written = element.referenceName
-            val suffix = RtAnttBridge.GENERATED_SUFFIXES.firstOrNull { written.endsWith(it) }
-            if (suffix != null) {
-                (element.firstChild?.node as? LeafElement)?.replaceWithText(newName.removePrefix("r#") + suffix)
+        val written = element.referenceName
+        val plain = newName.removePrefix("r#")
+        if (target is RtNamedElement) {
+            // `vec-find-given` names the function `find`, and keeps what stands around its name.
+            val parts = written.split('-').toMutableList()
+            val root = RtAnttBridge.crateRoot(target)
+            val index = root?.let { RtAnttBridge.generatedPart(it, written) }
+                ?: parts.lastIndexOf(target.name).takeIf { it >= 0 }
+                ?: return element
+            if (parts[index] != target.name) return element
+            parts[index] = plain
+            (element.firstChild?.node as? LeafElement)?.replaceWithText(parts.joinToString("-"))
+            return element
+        }
+        if (target == null && '-' in written) {
+            // Once the line that brings `find-given` is rewritten, the name leads nowhere until the function
+            // has its new name too. The line now brings the same name with one part changed.
+            val parts = written.split('-')
+            val brought = AnttScope.containers(element).flatMap { AnttScope.table(it).entries.keys }.firstOrNull { name ->
+                val others = name.split('-')
+                others.size == parts.size && others.indices.count { others[it] != parts[it] } == 1 &&
+                    others.indices.all { others[it] == parts[it] || others[it] == plain }
+            }
+            if (brought != null) {
+                (element.firstChild?.node as? LeafElement)?.replaceWithText(brought)
                 return element
             }
-            if (target != null) return element
         }
         (element.firstChild?.node as? LeafElement)?.replaceWithText(AnttNames.spell(newName.removeSuffix(".antt")))
         return element

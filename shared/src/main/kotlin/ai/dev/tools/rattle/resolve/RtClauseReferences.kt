@@ -358,6 +358,18 @@ abstract class RtAnttTextReference(block: RtAnttBlock, range: TextRange, protect
         } else if (targets.any { it is PsiFile }) {
             // `types` is the crate's root, whose name it does not spell.
             return element
+        } else {
+            // `types.vec-Slots-head` names the type `Slots`, and keeps what stands around its name.
+            val target = targets.firstOrNull { it is RtNamedElement } as? RtNamedElement
+            val old = target?.name
+            if (old != null && old != name) {
+                val parts = name.split('-').toMutableList()
+                val index = RtAnttBridge.crateRoot(element)?.let { RtAnttBridge.generatedPart(it, name) }?.takeIf { parts[it] == old }
+                    ?: parts.lastIndexOf(old).takeIf { it >= 0 }
+                    ?: return element
+                parts[index] = spelled
+                spelled = parts.joinToString("-")
+            }
         }
         val code = element.code ?: return element
         val range = rangeInElement.shiftLeft(code.startOffsetInParent)

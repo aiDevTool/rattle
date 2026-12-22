@@ -34,6 +34,11 @@
   declaration; the names on the `ghost` line lead there too. In a crate's AnTT `Rattle.c.specs` and
   `Rattle.c.crate.proofs` are the crate's folders, and `f-given` and `f-needs` lead to the function `f`.
   Find Usages and Rename go across both: renaming a spec rewrites the clauses.
+- The names that the build writes lead to the Rattle they are written from: in `Rattle.c.crate.needs`,
+  `.given`, `.goals` and `.contracts`, and in `Rattle.c.types` and `Rattle.c.contracts`, a name such as
+  `vec-editing-impl-Vec-T-resize-returns-goal` leads to the method `resize` of `Vec` in the module
+  `vec::editing`, and `types.fmt-integer-Radix-head` to the enum. Renaming the function or the type
+  rewrites its part of those names.
 - AnTT: Go to Class and Go to Symbol, a structure view (types with their constructors and fields,
   definitions with their `where` functions, named blocks), and Quick Documentation with the declaration,
   its module, the comment above it and a type's constructors or fields.
