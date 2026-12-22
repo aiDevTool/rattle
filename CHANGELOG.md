@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 
 - Inline Function (Refactor | Inline, on a function or one of its calls). At a call it replaces that call
@@ -19,8 +21,22 @@
   the methods of the impls that stand for it. `self` stays. A list that is written on lines stays on
   lines, with its comments. It refuses to take away a parameter that is still used, to reorder under a
   use of the function as a value, and a name that the function already uses.
+- Move (Refactor | Move, F6) for what a file holds at its top: functions, structs, enums, traits,
+  constants, statics and type aliases go to another file of the same crate, and a struct's or an enum's
+  impls go with it. Paths and imports that named the item name its new place; code that used its bare
+  name gets an import; what the moved code itself names is imported where it goes, and its `self::` and
+  `super::` paths are written out. An item that is still used from outside its new module becomes
+  `pub(crate)`. It refuses a move that would hide something private from code that needs it, a name
+  that means another thing in the target file, and an item that the crate's proofs name by its module.
 - Spelling is checked in Rattle's comments, declared names and quoted text, and in AnTT's comments and
   names. TODO comments of both languages are in the TODO window.
+
+### Fixed
+
+- A macro whose rules take their input a token at a time, or one that fails in some other way, no longer
+  keeps its file out of the index.
+- Refactor | Change Signature and the other refactorings that the platform asks a language's first
+  provider for are now found: the plugin had two providers for Rattle, and the wrong one came first.
 
 ## [0.6.0] - 2026-12-22
 

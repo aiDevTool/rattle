@@ -36,6 +36,18 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.7.0</h3>
+        <ul>
+            <li>Change Signature: a function's name, the order, names and types of its parameters, new and
+                removed parameters, and what it returns; every call follows, and a trait's method changes
+                together with the impls' methods for it</li>
+            <li>Move (F6): functions, structs with their impls, enums, traits, constants and type aliases go
+                to another file of the crate; paths and imports follow, and what the moved code names is
+                imported where it goes</li>
+            <li>Inline Function: the body in place of one call, or of every call with the function removed</li>
+            <li>Each of them refuses, and says why, where the code could come to mean something else</li>
+            <li>Spelling is checked in comments, names and quoted text; TODO comments are in the TODO window</li>
+        </ul>
         <h3>0.6.0</h3>
         <ul>
             <li><code>macro_rules!</code> macros are run: a call is matched against the macro's rules, and
