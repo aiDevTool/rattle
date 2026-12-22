@@ -121,6 +121,15 @@
         <localInspection language="Rattle" shortName="RattleNaming" displayName="Name not in its usual shape" groupName="Rattle"
                          enabledByDefault="true" level="WEAK WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleNamingInspection"/>
+        <localInspection language="Rattle" shortName="RattleArgumentCount" displayName="Wrong number of arguments" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleArgumentCountInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnknownField" displayName="Unknown field" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnknownFieldInspection"/>
+        <localInspection language="Rattle" shortName="RattleLinearValue" displayName="Linear value that is never used up" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
         <intentionAction>
             <language>Rattle</language>
             <className>ai.dev.tools.rattle.ide.intentions.FlipBinaryIntention</className>

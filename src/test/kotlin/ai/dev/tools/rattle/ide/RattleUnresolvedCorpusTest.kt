@@ -56,6 +56,24 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test Rattle's crates fit the inspections of types`() {
+        val library = Corpus.root?.resolve("rattle/library")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
+        val files = ArrayList<PsiFile>()
+        for (crate in listOf("alloc", "heap", "core")) files += add(library.resolve(crate), "library/$crate", setOf("rt"))
+        val rattle = files.filterIsInstance<RtFile>()
+        for (tool in listOf(
+            ai.dev.tools.rattle.ide.inspections.RattleArgumentCountInspection(),
+            ai.dev.tools.rattle.ide.inspections.RattleUnknownFieldInspection(),
+            ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection(),
+        )) {
+            val started = System.currentTimeMillis()
+            val found = problems(tool, rattle)
+            println("${tool.javaClass.simpleName}: ${rattle.size} files, ${found.size} problems in ${System.currentTimeMillis() - started} ms")
+            found.take(40).forEach { println("  $it") }
+            assertEquals("${tool.javaClass.simpleName}: ${found.take(5)}", 0, found.size)
+        }
+    }
+
     fun `test AnTT's library has no unknown imports`() {
         val library = Corpus.root?.resolve("antt/lib")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
         val files = add(library, "lib", setOf("antt")).filterIsInstance<AnttFile>()
