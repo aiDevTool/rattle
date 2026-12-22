@@ -4,6 +4,57 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- The plugin now works out the types of Rattle's expressions and variables: literals, `let`, calls with
+  their generic arguments, fields, methods of impls and traits, derived traits, closures by the bound
+  that takes them, patterns with their binding modes, operators, ranges, `?`, indexing and what a type
+  dereferences to. It is no full trait solver, so a type that only later code decides stays unknown,
+  and then nothing is said of it. On Rattle's own libraries it types 96% of the variables, and finds
+  the method of 89% of the method calls and the field of 99% of the field reads.
+- Completion after a dot lists the fields and the methods of the value's type, through what it
+  dereferences to, each with its type as the value's type arguments make it.
+- Go to Type Declaration and Quick Documentation of a variable use its type where none is written.
+- Inlay hints, each with its switch in Settings | Editor | Inlay Hints: the type of a variable that is
+  declared with none; the names of the parameters at a call's arguments, where the argument doesn't say
+  the name itself; the type after each line of a chain of calls over three lines or more.
+- Refactorings in Rattle. Each one refuses, and says why, where the code would change its meaning:
+  - Introduce Variable, with every occurrence of the expression in the block if you choose so. It
+    doesn't take an expression out of a loop's condition, a closure or a match arm without braces.
+  - Introduce Constant, with the type of the expression, above the item and its comment.
+  - Introduce Parameter: every call of the function then passes the expression.
+  - Extract Function, from an expression or from whole statements. The variables that the code reads
+    become parameters, and those that it declares for the code after it are returned. Rattle's values
+    are linear, so a variable that is still needed afterwards is lent as `&x` or `&mut x`, and one
+    that isn't is moved. In an impl the function becomes a method or `Self::name`.
+  - Inline Variable, with brackets around the value where it needs them.
+- Intentions: "Specify the type explicitly" and "Remove the explicit type" on a `let`, and "Import"
+  on a name that the file doesn't know and another module declares, by the shortest path that passes
+  the name on.
+- Inspections, each checked to report nothing in Rattle's own libraries:
+  - a call with more or fewer arguments than the function, the method, the tuple struct or the variant
+    takes;
+  - `value.name` where the value's struct or tuple has no such field;
+  - a variable of a linear type, one with no `Drop` and no `Copy`, that nothing uses up;
+  - a character that no file of Rattle may hold: a control, a mark with no width, another kind of line
+    break, a mark that turns the text's direction. The quick-fix removes them all.
+- In a crate's proofs, what is read off the records that the build hands a proof leads to the code:
+  `now.count` in an invariant is the function's variable `count` at that loop, `known.args.limit` is
+  the parameter, `it.loop-i.count` and `let now = it.loop-i in now.count` are the loop's state,
+  `now.invariant` is the invariant, and `now.self.old.received` is the field of the type. Such names
+  are completed, found by Find Usages, and renamed with the variable. Of the names after `now` in the
+  proofs of Rattle's `alloc`, 97% lead to their variable.
+- How a clause sees a value: the documentation of a variable and its entry in a clause's completion
+  show `count : ℕ` for a `u8`, `ℤ` for a signed integer, `Bool`, `List ℕ` for a `Vec<u8>` or a slice,
+  and `items.old, items.new : List ℕ` for what a `&mut` points to. After `x.` in a clause, `now`, or
+  `old` and `new`, are offered, and then the fields.
+
+### Changed
+
+- Renaming a loop's variable also renames it where an invariant reads it, as in `now.i`.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

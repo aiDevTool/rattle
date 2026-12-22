@@ -13,12 +13,13 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 | Parser | Full, after the compiler's own grammar | Declarations, layout and brackets |
 | Highlighting | Syntax and semantic; a clause's text is colored as AnTT | Syntax |
 | Navigation | Go to Declaration, Find Usages and Rename: variables, items, fields, methods, macros, modules, across files and crates, and the names in a clause; Go to Class and Symbol; Go to Implementation and Super with gutter arrows; Go to Type Declaration | Go to Declaration, Find Usages and Rename: definitions, constructors, modules by `antt-project.json`, `use` lines, variables; Go to Class and Symbol |
-| Code insight | Completion (also in a clause's text: parameters, `result`, `specs.`, `types.`), Quick Documentation with contracts, Parameter Info | Completion, Quick Documentation |
+| Code insight | Completion (after a dot by the value's type; in a clause's text: parameters as the clause sees them, `result`, `specs.`, `types.`), Quick Documentation with contracts, Parameter Info, inlay hints for types, parameter names and chains | Completion (in proofs also after `now.` and `known.`), Quick Documentation |
+| Refactorings | Rename, Introduce Variable, Constant and Parameter, Extract Function, Inline Variable | Rename |
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching, indents by Reformat Code and Enter, Move Statement, Join Lines, Extend Selection, Surround With | Structure view, commenting, brace matching, Enter by layout, signs by `\name` |
-| Intentions and inspections | Flip, invert `if`, De Morgan, `if let` ↔ `match`, remaining arms, braces of an arm, `pub`, lists on one line or several, `requires`/`ensures`, a clause's name, `#[derive(Drop)]`; inspections for what Rattle refuses, duplicate names, a clause's layout, modules without files, unknown imports in `ghost` items and `specs.` | ASCII spellings of signs, unknown modules and names in `use` lines |
+| Intentions and inspections | Flip, invert `if`, De Morgan, `if let` ↔ `match`, remaining arms, braces of an arm, `pub`, lists on one line or several, `requires`/`ensures`, a clause's name, `#[derive(Drop)]`, a variable's type, imports; inspections for what Rattle refuses, forbidden characters, duplicate names, a clause's layout, modules without files, unknown imports in `ghost` items and `specs.`, the number of a call's arguments, unknown fields, linear values that nothing uses up | ASCII spellings of signs, unknown modules and names in `use` lines |
 
-[`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: navigation, completion, refactorings, formatting,
-inspections, and running the compiler and the proof checker.
+[`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: running the compiler and the proof checker, showing
+open goals, and the refactorings that are still missing.
 
 ## Installing
 
