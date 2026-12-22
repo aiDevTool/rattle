@@ -56,6 +56,12 @@
   - in a list of arguments, parameters, fields, names of a `use` or elements: one line each, or all on
     one line;
   - on a function: add a `requires` or an `ensures`; on a clause: give it a name.
+- Typing. In a clause's text a bracket gets its pair, a closing one is typed over and Backspace takes an
+  empty pair, as elsewhere; so do `⦃ ⦄` in AnTT, and `{!` writes a probe `{!  !}`. In Rattle `<` after a
+  type, `impl`, `::` or a function's name gets its `>`. Enter in a `///` or `//!` comment goes on with it.
+- Complete Statement in Rattle closes the brackets of the line, and gives `if c`, `match x` or `fn f()`
+  its braces, a statement its `;`, and an arm or a field its `,`.
+- Settings | Editor | Code Style | Rattle, with the indents that Reformat Code and Enter follow.
 
 ### Fixed
 

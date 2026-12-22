@@ -22,6 +22,30 @@ class RattleFormatterTest : BasePlatformTestCase() {
         assertEquals(expected, formatted(expected))
     }
 
+    fun `test the indent of the code style is followed`() {
+        val settings = com.intellij.application.options.CodeStyle.getSettings(project)
+        val options = settings.getCommonSettings(ai.dev.tools.rattle.lang.RattleLanguage).indentOptions!!
+        val size = options.INDENT_SIZE
+        options.INDENT_SIZE = 2
+        try {
+            assertEquals(
+                "fn find(key: u32) -> u32\n  ensures { result ≡ key }\n{\n  if key > 0 {\n    go();\n  }\n  key\n}\n",
+                formatted("fn find(key: u32) -> u32\nensures { result ≡ key }\n{\nif key > 0 {\ngo();\n}\nkey\n}\n"),
+            )
+        } finally {
+            options.INDENT_SIZE = size
+        }
+    }
+
+    fun `test the code style has a page with the indents`() {
+        val provider = com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider.forLanguage(ai.dev.tools.rattle.lang.RattleLanguage)!!
+        assertNotNull(provider.indentOptionsEditor)
+        val settings = com.intellij.application.options.CodeStyle.getSettings(project)
+        val configurable = provider.createConfigurable(settings, settings.clone())
+        assertEquals("Rattle", configurable.displayName)
+        assertEquals(4, settings.getCommonSettings(ai.dev.tools.rattle.lang.RattleLanguage).indentOptions!!.INDENT_SIZE)
+    }
+
     fun `test a function's body`() = restores(
         """
         fn find(key: u32) -> u32 {
