@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- AnTT's signs are typed by short names after a backslash, in `.antt` files and in the text of a clause:
+  `\to` and a space writes `→`, `\lam` `λ`, `\==` `≡`, `\N` `ℕ`, `\<<` `«`. A backslash opens the list
+  of them all. The names follow LaTeX, Agda and Lean; the table covers the signs that Rattle's libraries
+  use most.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

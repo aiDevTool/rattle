@@ -47,5 +47,10 @@
                                         implementationClass="ai.dev.tools.rattle.ide.navigation.RattleProofLineMarkerProvider"/>
         <codeInsight.lineMarkerProvider language="AnTT"
                                         implementationClass="ai.dev.tools.rattle.ide.navigation.AnttProofLineMarkerProvider"/>
+        <completion.contributor language="AnTT" order="first"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
+        <completion.contributor language="Rattle" order="first"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
+        <typedHandler implementation="ai.dev.tools.rattle.ide.antt.AnttSymbolTypedHandler"/>
     </extensions>
 </idea-plugin>
