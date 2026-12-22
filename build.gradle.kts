@@ -53,6 +53,11 @@ intellijPlatform {
         }
     }
 
+    // `PUBLISH_TOKEN=.. ./gradlew publishPlugin` sends the built zip to JetBrains Marketplace.
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
+    }
+
     pluginVerification {
         ides {
             current()
