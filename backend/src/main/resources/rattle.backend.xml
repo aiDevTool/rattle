@@ -87,6 +87,12 @@
         <localInspection language="Rattle" shortName="RattleDuplicateName" displayName="Second declaration of a name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleDuplicateNameInspection"/>
+        <localInspection shortName="AnttUnresolvedImport" displayName="Unknown module or name in an import" groupName="AnTT"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttUnresolvedImportInspection"/>
+        <localInspection language="Rattle" shortName="RattleMissingModuleFile" displayName="Module without its file" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingModuleFileInspection"/>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
     </extensions>

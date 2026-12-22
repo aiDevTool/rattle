@@ -43,6 +43,17 @@
     `extern "system"`, `#[link]`, `repr(packed)`, `repr(C)` or a 128-bit `repr` on an enum;
   - a `requires` or an `ensures` on a method of a trait's impl;
   - a second parameter, field, variant, type parameter, clause or item of one name.
+  - a module or a name of an import that is not there: in a `use` line of AnTT, in a
+    `ghost { from .. use .. };` and after `specs.` in a clause. Nothing is said of a library whose text
+    the project does not have, nor of a module that passes such a library's names on;
+  - `mod name;` with neither `name.rt` nor `name/mod.rt`, with a fix that makes the file.
+
+### Fixed
+
+- Two AnTT modules that pass on all of each other's names (`pub from A use *` and `pub from B use *`) no
+  longer send the resolver in a circle when a name is in neither.
+- Of two crates with one name, `Rattle.NAME.crate.proofs` and `Rattle.NAME.specs` in a file mean the
+  crate that the file is in.
 
 ## [0.2.0] - 2026-12-22
 

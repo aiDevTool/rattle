@@ -66,9 +66,11 @@ object RtAnttBridge {
      * The module of a crate that a path's first names lead to, with how many they are: `Rattle.c.specs`,
      * `Rattle.c.crate.proofs`, and for `Rattle.c.crate.given` the crate's own root file.
      */
-    fun crateModule(project: Project, names: List<String>): Pair<Int, PsiElement>? {
+    fun crateModule(project: Project, names: List<String>, place: PsiElement? = null): Pair<Int, PsiElement>? {
         if (names.size < 3 || names[0] != ROOT) return null
-        for (folder in RtCrates.foldersNamed(project, names[1])) {
+        // Two crates may share a name, as tests do: a file means its own crate first.
+        val own = place?.let(::virtualFile)?.let(RtCrates::crateFolder)
+        for (folder in RtCrates.foldersNamed(project, names[1]).sortedBy { it != own }) {
             if (names[2] == SPECS) root(project, folder, SPECS)?.let { return 3 to it }
             if (names[2] == "crate" && names.size >= 4) {
                 if (names[3] == PROOFS) root(project, folder, PROOFS)?.let { return 4 to it }

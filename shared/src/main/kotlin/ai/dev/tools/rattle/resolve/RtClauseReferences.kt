@@ -387,7 +387,7 @@ class RtClauseNameReference(block: RtAnttBlock, range: TextRange, name: String) 
 }
 
 /** A name of `specs.a.b` or `types.A.b` in a clause. */
-class RtClauseChainReference(block: RtAnttBlock, range: TextRange, name: String, private val names: List<String>, private val index: Int) :
+class RtClauseChainReference(block: RtAnttBlock, range: TextRange, name: String, val names: List<String>, val index: Int) :
     RtAnttTextReference(block, range, name) {
     override fun resolveNow(context: RtResolveContext): List<PsiElement> = RtClauseReferences.chainTargets(element, names, index, context)
 
@@ -395,7 +395,7 @@ class RtClauseChainReference(block: RtAnttBlock, range: TextRange, name: String,
 }
 
 /** A name of the module's path in `ghost { from a.b use c };`. */
-class RtGhostPathReference(block: RtAnttBlock, range: TextRange, name: String, private val names: List<String>, private val index: Int) :
+class RtGhostPathReference(block: RtAnttBlock, range: TextRange, name: String, val names: List<String>, val index: Int) :
     RtAnttTextReference(block, range, name) {
     override fun resolveNow(context: RtResolveContext): List<PsiElement> =
         AnttResolver.pathOf(element, names, AnttResolveContext()).getOrNull(index).orEmpty()
@@ -406,8 +406,8 @@ class RtGhostItemReference(
     block: RtAnttBlock,
     range: TextRange,
     name: String,
-    private val import: RtClauseReferences.GhostImport,
-    private val index: Int,
+    val import: RtClauseReferences.GhostImport,
+    val index: Int,
 ) : RtAnttTextReference(block, range, name) {
     override fun resolveNow(context: RtResolveContext): List<PsiElement> = RtClauseReferences.ghostTargets(element, import, index)
 }

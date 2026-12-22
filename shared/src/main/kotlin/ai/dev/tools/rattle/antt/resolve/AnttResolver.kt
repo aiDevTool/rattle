@@ -61,7 +61,11 @@ object AnttResolver {
     }
 
     /** What a name in a table of a file or a block means, with what its globs bring. */
-    fun lookup(container: PsiElement, name: String, context: AnttResolveContext, skip: AnttUseDecl? = null): List<PsiElement> {
+    fun lookup(container: PsiElement, name: String, context: AnttResolveContext, skip: AnttUseDecl? = null): List<PsiElement> =
+        // Two modules may pass all of each other's names on: then a name that neither has is asked for once.
+        context.guarded(Pair(container, name), emptyList()) { lookupNow(container, name, context, skip) }
+
+    private fun lookupNow(container: PsiElement, name: String, context: AnttResolveContext, skip: AnttUseDecl?): List<PsiElement> {
         val table = AnttScope.table(container)
         val found = LinkedHashSet<PsiElement>()
         for (entry in table.entries[name].orEmpty()) {
@@ -175,7 +179,7 @@ object AnttResolver {
         // A crate's `specs` and `proofs` have no project file of their own: the build writes it. So the
         // crates are found by their names, and for a file of theirs or a clause a library is found by its
         // own. A file of a library names only what its project file mounts.
-        RtAnttBridge.crateModule(project, names)?.let { return it }
+        RtAnttBridge.crateModule(project, names, place)?.let { return it }
         if (library != null) return 0 to null
         AnttProjects.librariesNamed(project, names[0]).firstNotNullOfOrNull { AnttProjects.psi(project, it.root) }?.let { return 1 to it }
         return 0 to null

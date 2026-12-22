@@ -88,6 +88,34 @@ object RtCrates {
 
     private val PATH = Regex("""path\s*=\s*"([^"]*)"""")
 
+    /**
+     * Where the files of a module's `mod name;` lines go: a folder that exists, and the folders to pass
+     * from it, which may not exist yet.
+     */
+    fun childPlace(module: PsiElement): Pair<VirtualFile, List<String>>? = when (module) {
+        is RtFile -> virtualFile(module)?.let { file ->
+            val directory = file.parent ?: return null
+            if (file.name == "mod.rt" || rootFile(file) == file) directory to emptyList() else directory to listOf(file.nameWithoutExtension)
+        }
+        is RtModItem -> {
+            val name = module.name
+            val outer = RtModules.containing(module)?.let(::childPlace)
+            if (name == null || outer == null) null else outer.first to (outer.second + name)
+        }
+        else -> null
+    }
+
+    /** Whether `mod name;` has its file: Rattle's, or one of the Rust dialect. */
+    fun hasFile(declaration: RtModDecl): Boolean {
+        if (fileOf(declaration) != null) return true
+        val name = declaration.name ?: return true
+        if (declaration.attributes.any { it.attributeName == "path" }) return false
+        val place = RtModules.containing(declaration)?.let(::childPlace) ?: return true
+        var directory: VirtualFile = place.first
+        for (folder in place.second) directory = directory.findChild(folder) ?: return false
+        return directory.findChild("$name.rs") != null || directory.findChild(name)?.findChild("mod.rs") != null
+    }
+
     /** The module whose `mod name;` line is this file: what `super` means at the file's top. */
     fun parentModule(file: RtFile): PsiElement? = CachedValuesManager.getCachedValue(file) {
         CachedValueProvider.Result.create(
