@@ -77,6 +77,30 @@ class RtAnttCorpusTest : BasePlatformTestCase() {
         assertTrue("lost $lostTotal of $total", lostTotal * 100 <= total)
     }
 
+    /** How many functions of the crates have a definition of the proofs that answers for them, and how long it takes to find. */
+    fun `test the functions' proofs are found`() {
+        if (library == null) {
+            println("no corpus")
+            return
+        }
+        val files = addCrates()
+        val started = System.currentTimeMillis()
+        var functions = 0
+        var proved = 0
+        var proofs = 0
+        for (file in files.filterIsInstance<RtFile>()) {
+            for (function in PsiTreeUtil.findChildrenOfType(file, ai.dev.tools.rattle.psi.RtFunction::class.java)) {
+                functions++
+                val found = RtProofs.of(function)
+                if (found.isNotEmpty()) proved++
+                proofs += found.size
+                for (proof in found) assertTrue(RtProofs.functions(proof).any { it === function })
+            }
+        }
+        println("Proofs: $functions functions, $proved with proofs, $proofs proofs, ${System.currentTimeMillis() - started} ms")
+        assertTrue(proved > 50)
+    }
+
     fun `test the names between a crate's Rattle and its AnTT resolve`() {
         if (library == null) {
             println("no corpus")

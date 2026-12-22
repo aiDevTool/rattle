@@ -46,6 +46,9 @@
   dot of a module or a type, and in a term of the variables, the names in scope and the keywords.
 - Rattle: completion in a clause's AnTT text: parameters, `self`, `result`, ghost parameters, a type's
   fields in its invariant, what follows `specs.` and `types.`, and the names that `ghost` lines bring.
+- An arrow in the gutter leads from a function to the definitions of its crate's `proofs` that answer
+  for it (`find : find-given`, `find-miss : needs.find-returns-clause-miss-goal`), and from such a
+  definition back to the function.
 - Renaming a module renames its file, and the reverse: `mod x;` with `x.rt` or the folder of `x/mod.rt`,
   and `mod B` with `B.antt` or the folder of `B/Lib.antt`.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the

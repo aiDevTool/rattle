@@ -43,5 +43,9 @@
                                 implementationClass="ai.dev.tools.rattle.ide.completion.RattleClauseCompletionContributor"/>
         <completion.contributor language="AnTT"
                                 implementationClass="ai.dev.tools.rattle.ide.antt.AnttCompletionContributor"/>
+        <codeInsight.lineMarkerProvider language="Rattle"
+                                        implementationClass="ai.dev.tools.rattle.ide.navigation.RattleProofLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="AnTT"
+                                        implementationClass="ai.dev.tools.rattle.ide.navigation.AnttProofLineMarkerProvider"/>
     </extensions>
 </idea-plugin>
