@@ -27,7 +27,15 @@ class RtResolveContext {
         }
     }
 
-    fun enter(key: Any): Boolean = active.add(key)
+    /** How often a question was met inside its own answer. An answer found with no such meeting is whole. */
+    var trips = 0
+        private set
+
+    fun enter(key: Any): Boolean {
+        if (active.add(key)) return true
+        trips++
+        return false
+    }
 
     fun leave(key: Any) {
         active.remove(key)

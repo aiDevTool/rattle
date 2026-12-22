@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.index
 
 import ai.dev.tools.rattle.lang.RattleFileType
 import ai.dev.tools.rattle.project.RtBuildFile
+import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtEnumItem
 import ai.dev.tools.rattle.psi.RtEnumVariant
 import ai.dev.tools.rattle.psi.RtFile
@@ -14,6 +15,7 @@ import ai.dev.tools.rattle.psi.RtStructItem
 import ai.dev.tools.rattle.psi.RtTraitItem
 import ai.dev.tools.rattle.psi.RtTypeAlias
 import ai.dev.tools.rattle.resolve.RtImpls
+import ai.dev.tools.rattle.types.RtLang
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -31,7 +33,8 @@ import com.intellij.util.io.KeyDescriptor
 /**
  * Which Rattle file declares what. A key is a kind and a name: `item:push` for anything called `push`,
  * `type:Stack` for a struct, an enum, a trait or an alias, `impl:Stack` for an impl of the type `Stack`,
- * `traitimpl:Drop` for an impl of the trait `Drop`, and `macro:vec` for a macro.
+ * `traitimpl:Drop` for an impl of the trait `Drop`, `macro:vec` for a macro, and `lang:option` for the item that
+ * the compiler knows by that name.
  */
 class RtNamesIndex : ScalarIndexExtension<String>() {
     override fun getName(): ID<String, Void> = NAME
@@ -50,6 +53,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
                         keys[MACRO + it] = null
                         keys[ITEM + it] = null
                     }
+                    is RtAttribute -> RtLang.nameOf(element)?.let { keys[LANG + it] = null }
                     is RtNamedElement -> if (element is RtItem || element is RtEnumVariant || element is RtNamedField) {
                         element.name?.let {
                             keys[ITEM + it] = null
@@ -67,7 +71,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
 
     override fun getKeyDescriptor(): KeyDescriptor<String> = EnumeratorStringDescriptor.INSTANCE
 
-    override fun getVersion(): Int = 2
+    override fun getVersion(): Int = 3
 
     override fun getInputFilter(): FileBasedIndex.InputFilter = DefaultFileTypeSpecificInputFilter(RattleFileType)
 
@@ -79,6 +83,9 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
         const val TYPE = "type:"
         const val IMPL = "impl:"
         const val MACRO = "macro:"
+
+        /** `lang:ref_slice` for the item with `#[lang = "ref_slice"]`. */
+        const val LANG = "lang:"
 
         /** `traitimpl:Drop` for `impl Drop for Card`. */
         const val TRAIT_IMPL = "traitimpl:"
