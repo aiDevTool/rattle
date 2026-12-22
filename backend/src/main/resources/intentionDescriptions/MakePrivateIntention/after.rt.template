@@ -1,0 +1,1 @@
+fn <spot>size</spot>() -> u8 { 4 }

@@ -39,6 +39,8 @@ object RtElementTypes {
     @JvmField val MACRO_RULES = RtElementType("MACRO_RULES")
     @JvmField val MACRO_CALL = RtElementType("MACRO_CALL")
     @JvmField val TOKEN_TREE = RtElementType("TOKEN_TREE")
+    /** A macro's arguments that are expressions, as in `assert!(a < b)`. */
+    @JvmField val MACRO_ARGUMENTS = RtElementType("MACRO_ARGUMENTS")
     /** The `{ .. }` of a trait, an impl, a module or an `extern` block. */
     @JvmField val MEMBERS = RtElementType("MEMBERS")
 

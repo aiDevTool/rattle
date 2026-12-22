@@ -1,0 +1,5 @@
+<html>
+<body>
+Reports a character that no file of Rattle may hold, even in a comment or a quoted text: a control other than a tab and a line's end, a mark with no width (U+200B to U+200F), another kind of line break (U+2028, U+2029), and a mark that turns the direction of the text (U+061C, U+202A to U+202E, U+2066 to U+2069). Any of them could make a contract look unlike what the compiler reads.<br><br>The quick-fix removes every such character from the file, and puts a usual line's end where a line break was.
+</body>
+</html>

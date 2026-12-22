@@ -1,0 +1,5 @@
+pub fn half(n: u8) -> u8
+    <spot>ensures</spot> { result ≤ n }
+{
+    n / 2
+}

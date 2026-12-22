@@ -1,0 +1,6 @@
+fn f() {
+    send<spot>(
+        first,
+        second,
+    )</spot>;
+}

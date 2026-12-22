@@ -1,0 +1,421 @@
+{
+  "antt": {
+    "kernel_build": "src-30cb26e4f61e9d0610518756ac63270f8b8c56279940d90864c727467f299c4d.unidentified-28459-1797957979720573000",
+    "version": "0.0.0"
+  },
+  "caught": [],
+  "counters": {
+    "elab_micros": 910,
+    "elab_peak_bytes": 72,
+    "elab_peak_charged_bytes": 72,
+    "elab_steps": 54,
+    "generated_steps": 0,
+    "kernel_micros": 32,
+    "kernel_peak_bytes": 88,
+    "kernel_peak_charged_bytes": 88,
+    "kernel_steps": 13,
+    "metas_created": 1,
+    "metas_solved": 0
+  },
+  "declarations": [
+    {
+      "assumed": false,
+      "auxiliary": [
+        {
+          "body": "(not printed: it is what the declaration's own text elaborates to)",
+          "name": "scratch.x.@unfolding",
+          "type": "Nat",
+          "what": "the declaration's body, which it equals where it unfolds"
+        }
+      ],
+      "clauses_unconfirmed": false,
+      "counters": {
+        "elab_micros": 32,
+        "kernel_micros": 16,
+        "metas_created": 0,
+        "metas_solved": 0
+      },
+      "depends_on": [
+        "scratch.@{x}",
+        "scratch.Base.Nat",
+        "scratch.Other.one"
+      ],
+      "depends_on_holes": [],
+      "depends_on_unadmitted": [],
+      "errors": [],
+      "goals": [],
+      "kernel": {
+        "auxiliaries": [
+          {
+            "body_hash": "72c0c3396b35e1551d35a00943f20361642de4d876ea36f77ce829e07c17ba32",
+            "interface_hash": "cd61c217f1d755e9d461011e5959216dfd9ea3c59aefec494bff5679b4758235",
+            "name": "scratch.x.@unfolding"
+          }
+        ],
+        "body_hash": null,
+        "interface_hash": "764437c1332686c7983cac1598e634b60631ee9e8ff2b2f5e5f5d6e1a8a8cc80",
+        "item": "def",
+        "name": "scratch.x",
+        "sorts": []
+      },
+      "kernel_checked": true,
+      "kind": "definition",
+      "memory": {
+        "elaboration_peak_bytes": 32,
+        "elaboration_peak_charged_bytes": 32,
+        "kernel_peak_bytes": 88,
+        "kernel_peak_charged_bytes": 88
+      },
+      "name": "x",
+      "notes": [],
+      "obligations": [],
+      "reused": false,
+      "signature": "admitted",
+      "span": {
+        "bytes": [
+          84,
+          85
+        ],
+        "end": [
+          6,
+          2
+        ],
+        "file": "Lib.antt",
+        "start": [
+          6,
+          1
+        ]
+      },
+      "status": "admitted",
+      "steps": {
+        "elaboration": 13,
+        "generated": 0,
+        "kernel": 11,
+        "largest_task": {
+          "elaboration": 13,
+          "kernel": 10
+        },
+        "phases": {
+          "clauses": 0,
+          "confirmation": 0,
+          "signature": 2,
+          "terms": 2,
+          "unification": 0,
+          "zonking": 9
+        },
+        "spent": null,
+        "toil": {
+          "allowed": 1600000000,
+          "elaboration": 12,
+          "kernel": 0
+        }
+      }
+    },
+    {
+      "assumed": true,
+      "auxiliary": [],
+      "clauses_unconfirmed": true,
+      "counters": {
+        "elab_micros": 851,
+        "kernel_micros": 16,
+        "metas_created": 1,
+        "metas_solved": 0
+      },
+      "depends_on": [
+        "scratch.Base.Nat"
+      ],
+      "depends_on_holes": [],
+      "depends_on_unadmitted": [],
+      "errors": [],
+      "goals": [
+        {
+          "boundary": [],
+          "cofibration": null,
+          "computed": null,
+          "context": [],
+          "goal": {
+            "glued": "Nat"
+          },
+          "id": "y/?0",
+          "name": null,
+          "normal_note": null,
+          "probe": {
+            "error": "expected type `Nat`, but this has type `Nat → Nat` — this is a function: an argument may be missing, or parentheses around a call, as in `f (g x)`",
+            "fits": false,
+            "refusal": {
+              "actual": {
+                "glued": "Nat → Nat"
+              },
+              "expected": {
+                "glued": "Nat"
+              },
+              "kind": "TypeMismatch",
+              "span": {
+                "bytes": [
+                  121,
+                  124
+                ],
+                "end": [
+                  10,
+                  11
+                ],
+                "file": "Lib.antt",
+                "start": [
+                  10,
+                  8
+                ]
+              }
+            }
+          },
+          "span": {
+            "bytes": [
+              118,
+              127
+            ],
+            "end": [
+              10,
+              14
+            ],
+            "file": "Lib.antt",
+            "start": [
+              10,
+              5
+            ]
+          },
+          "unreachable": null
+        }
+      ],
+      "kernel": {
+        "auxiliaries": [],
+        "body_hash": null,
+        "interface_hash": "cd61c217f1d755e9d461011e5959216dfd9ea3c59aefec494bff5679b4758235",
+        "item": "def",
+        "name": "scratch.y",
+        "sorts": []
+      },
+      "kernel_checked": false,
+      "kind": "definition",
+      "memory": {
+        "elaboration_peak_bytes": 72,
+        "elaboration_peak_charged_bytes": 72,
+        "kernel_peak_bytes": 64,
+        "kernel_peak_charged_bytes": 64
+      },
+      "name": "y",
+      "notes": [],
+      "obligations": [],
+      "reused": false,
+      "signature": "admitted",
+      "span": {
+        "bytes": [
+          106,
+          107
+        ],
+        "end": [
+          9,
+          2
+        ],
+        "file": "Lib.antt",
+        "start": [
+          9,
+          1
+        ]
+      },
+      "status": "has-holes",
+      "steps": {
+        "elaboration": 31,
+        "generated": 0,
+        "kernel": 2,
+        "largest_task": {
+          "elaboration": 8,
+          "kernel": 1
+        },
+        "phases": {
+          "clauses": 0,
+          "confirmation": 0,
+          "signature": 9,
+          "terms": 20,
+          "unification": 2,
+          "zonking": 0
+        },
+        "spent": null,
+        "toil": {
+          "allowed": 1600000000,
+          "elaboration": 8,
+          "kernel": 0
+        }
+      }
+    },
+    {
+      "assumed": true,
+      "auxiliary": [],
+      "clauses_unconfirmed": false,
+      "counters": {
+        "elab_micros": 27,
+        "kernel_micros": 0,
+        "metas_created": 0,
+        "metas_solved": 0
+      },
+      "depends_on": [
+        "scratch.Base.Nat"
+      ],
+      "depends_on_holes": [],
+      "depends_on_unadmitted": [],
+      "errors": [
+        {
+          "kind": "Scope",
+          "matter": {
+            "code": "not-in-scope",
+            "what": {
+              "also": null,
+              "guess": null,
+              "name": {
+                "spelled": "missing"
+              },
+              "option_of": null,
+              "why": {
+                "form": "nothing-more-is-known"
+              }
+            }
+          },
+          "message": "`missing` is not in scope",
+          "span": {
+            "bytes": [
+              141,
+              148
+            ],
+            "end": [
+              13,
+              12
+            ],
+            "file": "Lib.antt",
+            "start": [
+              13,
+              5
+            ]
+          },
+          "summary": "`missing` is not in scope"
+        }
+      ],
+      "goals": [],
+      "kernel": {
+        "auxiliaries": [],
+        "body_hash": null,
+        "interface_hash": "cd61c217f1d755e9d461011e5959216dfd9ea3c59aefec494bff5679b4758235",
+        "item": "def",
+        "name": "scratch.z",
+        "sorts": []
+      },
+      "kernel_checked": false,
+      "kind": "definition",
+      "memory": {
+        "elaboration_peak_bytes": 32,
+        "elaboration_peak_charged_bytes": 32,
+        "kernel_peak_bytes": 0,
+        "kernel_peak_charged_bytes": 0
+      },
+      "name": "z",
+      "notes": [],
+      "obligations": [],
+      "reused": false,
+      "signature": "admitted",
+      "span": {
+        "bytes": [
+          129,
+          130
+        ],
+        "end": [
+          12,
+          2
+        ],
+        "file": "Lib.antt",
+        "start": [
+          12,
+          1
+        ]
+      },
+      "status": "rejected",
+      "steps": {
+        "elaboration": 10,
+        "generated": 0,
+        "kernel": 0,
+        "largest_task": {
+          "elaboration": 5,
+          "kernel": 0
+        },
+        "phases": {
+          "clauses": 0,
+          "confirmation": 0,
+          "signature": 5,
+          "terms": 5,
+          "unification": 0,
+          "zonking": 0
+        },
+        "spent": null,
+        "toil": {
+          "allowed": 1600000000,
+          "elaboration": 4,
+          "kernel": null
+        }
+      }
+    }
+  ],
+  "elaborated_this_run": true,
+  "file": "Lib.antt",
+  "holes": {
+    "declarations": 1,
+    "goals": 1
+  },
+  "module": "scratch",
+  "modules": [
+    {
+      "declaration_reports": [],
+      "elaborated_this_run": true,
+      "file": "/private/tmp/claude-501/s/214626602220/scratchpad/anttp2/Base.antt",
+      "holes": {
+        "declarations": 0,
+        "goals": 0
+      },
+      "kernel_checked": true,
+      "library": null,
+      "name": "scratch.Base",
+      "origin": "elaborated this run",
+      "reused_declarations": 0,
+      "stopped": null,
+      "unused_use": [],
+      "verdict": "accepted"
+    },
+    {
+      "declaration_reports": [],
+      "elaborated_this_run": true,
+      "file": "/private/tmp/claude-501/s/214626602220/scratchpad/anttp2/Other.antt",
+      "holes": {
+        "declarations": 0,
+        "goals": 0
+      },
+      "kernel_checked": true,
+      "library": null,
+      "name": "scratch.Other",
+      "origin": "elaborated this run",
+      "reused_declarations": 0,
+      "stopped": null,
+      "unused_use": [],
+      "verdict": "accepted"
+    }
+  ],
+  "origin": "elaborated this run",
+  "reused_declarations": 0,
+  "stopped": null,
+  "trust": {
+    "assumed": [
+      "scratch.y",
+      "scratch.z"
+    ],
+    "clean": false,
+    "native_extensions": [],
+    "on_trust": [],
+    "on_trust_elsewhere": 0
+  },
+  "unused_use": [],
+  "verdict": "rejected:user"
+}

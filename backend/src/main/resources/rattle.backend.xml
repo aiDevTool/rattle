@@ -3,6 +3,7 @@
         <module name="intellij.platform.backend"/>
         <module name="intellij.platform.kernel.backend"/>
         <module name="rattle.shared"/>
+        <module name="intellij.spellchecker"/>
     </dependencies>
 
     <extensions defaultExtensionNs="com.intellij">
@@ -13,5 +14,278 @@
         <breadcrumbsInfoProvider implementation="ai.dev.tools.rattle.ide.navigation.RattleBreadcrumbsProvider"/>
         <annotator language="Rattle"
                    implementationClass="ai.dev.tools.rattle.ide.annotator.RattleHighlightingAnnotator"/>
+
+        <gotoClassContributor implementation="ai.dev.tools.rattle.ide.navigation.RattleGotoClassContributor"/>
+        <gotoSymbolContributor implementation="ai.dev.tools.rattle.ide.navigation.RattleGotoSymbolContributor"/>
+        <definitionsScopedSearch implementation="ai.dev.tools.rattle.ide.navigation.RattleImplementationSearch"/>
+        <codeInsight.gotoSuper language="Rattle"
+                               implementationClass="ai.dev.tools.rattle.ide.navigation.RattleGotoSuperHandler"/>
+        <codeInsight.lineMarkerProvider language="Rattle"
+                                        implementationClass="ai.dev.tools.rattle.ide.navigation.RattleLineMarkerProvider"/>
+        <completion.contributor language="Rattle"
+                                implementationClass="ai.dev.tools.rattle.ide.completion.RattleCompletionContributor"/>
+        <lang.documentationProvider language="Rattle"
+                                    implementationClass="ai.dev.tools.rattle.ide.docs.RattleDocumentationProvider"/>
+        <codeInsight.parameterInfo language="Rattle"
+                                   implementationClass="ai.dev.tools.rattle.ide.hints.RattleParameterInfoHandler"/>
+        <typeDeclarationProvider implementation="ai.dev.tools.rattle.ide.navigation.RattleTypeDeclarationProvider"/>
+        <codeInsight.declarativeInlayProvider language="Rattle" providerId="rattle.types" group="TYPES_GROUP"
+                                              implementationClass="ai.dev.tools.rattle.ide.hints.RattleTypeHintsProvider"
+                                              isEnabledByDefault="true" bundle="messages.RattleBundle"
+                                              nameKey="hints.types.name" descriptionKey="hints.types.description"/>
+        <codeInsight.declarativeInlayProvider language="Rattle" providerId="rattle.parameters" group="PARAMETERS_GROUP"
+                                              implementationClass="ai.dev.tools.rattle.ide.hints.RattleParameterHintsProvider"
+                                              isEnabledByDefault="true" bundle="messages.RattleBundle"
+                                              nameKey="hints.parameters.name" descriptionKey="hints.parameters.description"/>
+        <codeInsight.declarativeInlayProvider language="Rattle" providerId="rattle.chains" group="METHOD_CHAINS_GROUP"
+                                              implementationClass="ai.dev.tools.rattle.ide.hints.RattleChainHintsProvider"
+                                              isEnabledByDefault="true" bundle="messages.RattleBundle"
+                                              nameKey="hints.chains.name" descriptionKey="hints.chains.description"/>
+        <lang.refactoringSupport language="Rattle" order="first"
+                                 implementationClass="ai.dev.tools.rattle.ide.refactoring.RattleRefactoringSupportProvider"/>
+        <spellchecker.support language="Rattle" implementationClass="ai.dev.tools.rattle.ide.spelling.RattleSpellcheckingStrategy"/>
+        <spellchecker.support language="AnTT" implementationClass="ai.dev.tools.rattle.ide.spelling.AnttSpellcheckingStrategy"/>
+        <refactoring.moveHandler implementation="ai.dev.tools.rattle.ide.refactoring.RattleMoveItemsHandler"/>
+        <inlineActionHandler implementation="ai.dev.tools.rattle.ide.refactoring.RattleInlineVariableHandler"/>
+        <inlineActionHandler implementation="ai.dev.tools.rattle.ide.refactoring.RattleInlineFunctionHandler"/>
+        <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleRenameProcessor"/>
+        <renamePsiElementProcessor implementation="ai.dev.tools.rattle.ide.refactoring.RattleModuleFileRenameProcessor"
+                                   order="first"/>
+        <gotoDeclarationHandler implementation="ai.dev.tools.rattle.ide.navigation.AnttModuleLineGotoHandler"/>
+
+        <gotoClassContributor implementation="ai.dev.tools.rattle.ide.antt.AnttGotoClassContributor"/>
+        <gotoSymbolContributor implementation="ai.dev.tools.rattle.ide.antt.AnttGotoSymbolContributor"/>
+        <lang.psiStructureViewFactory language="AnTT"
+                                      implementationClass="ai.dev.tools.rattle.ide.antt.AnttStructureViewFactory"/>
+        <lang.documentationProvider language="AnTT"
+                                    implementationClass="ai.dev.tools.rattle.ide.antt.AnttDocumentationProvider"/>
+        <completion.contributor language="Rattle"
+                                implementationClass="ai.dev.tools.rattle.ide.completion.RattleClauseCompletionContributor"/>
+        <completion.contributor language="AnTT"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttCompletionContributor"/>
+        <codeInsight.lineMarkerProvider language="Rattle"
+                                        implementationClass="ai.dev.tools.rattle.ide.navigation.RattleProofLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="AnTT"
+                                        implementationClass="ai.dev.tools.rattle.ide.navigation.AnttProofLineMarkerProvider"/>
+        <completion.contributor language="AnTT" order="first"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
+        <completion.contributor language="Rattle" order="first"
+                                implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
+        <typedHandler implementation="ai.dev.tools.rattle.ide.antt.AnttSymbolTypedHandler"/>
+        <lineIndentProvider implementation="ai.dev.tools.rattle.ide.antt.AnttLineIndentProvider"/>
+        <typedHandler implementation="ai.dev.tools.rattle.ide.editing.RattleTypedHandler" order="first"/>
+        <backspaceHandlerDelegate implementation="ai.dev.tools.rattle.ide.editing.RattleBackspaceHandler"/>
+        <enterHandlerDelegate implementation="ai.dev.tools.rattle.ide.editing.RattleDocEnterHandler" order="first"/>
+        <lang.smartEnterProcessor language="Rattle" implementationClass="ai.dev.tools.rattle.ide.editing.RattleSmartEnterProcessor"/>
+        <statementUpDownMover implementation="ai.dev.tools.rattle.ide.editing.RattleStatementMover"/>
+        <joinLinesHandler implementation="ai.dev.tools.rattle.ide.editing.RattleJoinLinesHandler"/>
+        <extendWordSelectionHandler implementation="ai.dev.tools.rattle.ide.editing.RattleSelectionHandler"/>
+        <lang.surroundDescriptor language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.ide.editing.RattleExpressionSurroundDescriptor"/>
+        <lang.surroundDescriptor language="Rattle"
+                                 implementationClass="ai.dev.tools.rattle.ide.editing.RattleStatementsSurroundDescriptor"/>
+        <defaultLiveTemplates file="/liveTemplates/Rattle.xml"/>
+        <defaultLiveTemplates file="/liveTemplates/AnTT.xml"/>
+        <liveTemplateContext contextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleTemplateContext"/>
+        <liveTemplateContext contextId="RATTLE_ITEM" baseContextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleItemTemplateContext"/>
+        <liveTemplateContext contextId="RATTLE_STATEMENT" baseContextId="RATTLE"
+                             implementation="ai.dev.tools.rattle.ide.templates.RattleStatementTemplateContext"/>
+        <liveTemplateContext contextId="ANTT"
+                             implementation="ai.dev.tools.rattle.ide.templates.AnttTemplateContext"/>
+        <codeInsight.template.postfixTemplateProvider language="Rattle"
+                                                      implementationClass="ai.dev.tools.rattle.ide.templates.RattlePostfixTemplateProvider"/>
+        <localInspection shortName="AnttAsciiSign" displayName="ASCII spelling of a sign" groupName="AnTT"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttAsciiSignInspection"/>
+        <localInspection language="Rattle" shortName="RattleClauseLayout" displayName="Clause of several lines starts beside its brace" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleClauseLayoutInspection"/>
+        <localInspection language="Rattle" shortName="RattleMissingFeature" displayName="Not in Rattle" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingFeatureInspection"/>
+        <localInspection language="Rattle" shortName="RattleImplClause" displayName="Impl adds clauses" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleImplClauseInspection"/>
+        <localInspection language="Rattle" shortName="RattleDuplicateName" displayName="Second declaration of a name" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleDuplicateNameInspection"/>
+        <localInspection shortName="AnttUnresolvedImport" displayName="Unknown module or name in an import" groupName="AnTT"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttUnresolvedImportInspection"/>
+        <localInspection language="Rattle" shortName="RattleMissingModuleFile" displayName="Module without its file" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingModuleFileInspection"/>
+        <localInspection language="AnTT" shortName="AnttMissingModuleFile" displayName="Module without its file" groupName="AnTT"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnusedVariable" displayName="Unused variable or parameter" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedVariableInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnusedImport" displayName="Unused import" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedImportInspection"/>
+        <localInspection language="Rattle" shortName="RattleNaming" displayName="Name not in its usual shape" groupName="Rattle"
+                         enabledByDefault="true" level="WEAK WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleNamingInspection"/>
+        <localInspection language="Rattle" shortName="RattleForbiddenCharacter" displayName="Forbidden character" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection"/>
+        <localInspection language="Rattle" shortName="RattleArgumentCount" displayName="Wrong number of arguments" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleArgumentCountInspection"/>
+        <localInspection language="Rattle" shortName="RattleUnknownField" displayName="Unknown field" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnknownFieldInspection"/>
+        <localInspection language="Rattle" shortName="RattleLinearValue" displayName="Linear value that is never used up" groupName="Rattle"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.macros.ExpandMacroIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.FlipBinaryIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.InvertIfIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.DeMorganIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.AddArmBracesIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.RemoveArmBracesIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.IfLetToMatchIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.MatchToIfLetIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.AddRemainingArmsIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.MakePublicIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.MakePrivateIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.ChopListIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.JoinListIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.AddRequiresIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.AddEnsuresIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.NameClauseIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.AddDeriveDropIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.CreateProofIntention</className>
+            <category>Rattle</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.CreateInvariantsIntention</className>
+            <category>Rattle</category>
+            <skipBeforeAfter>true</skipBeforeAfter>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.SpecifyTypeIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.RemoveTypeIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Rattle</language>
+            <className>ai.dev.tools.rattle.ide.intentions.ImportIntention</className>
+            <category>Rattle</category>
+        </intentionAction>
+        <lang.formatter language="Rattle"
+                        implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
+        <projectConfigurable parentId="language" id="ai.dev.tools.rattle.settings" displayName="Rattle"
+                             instance="ai.dev.tools.rattle.tools.RattleSettingsConfigurable"/>
+        <configurationType implementation="ai.dev.tools.rattle.tools.RattleRunConfigurationType"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleProgramRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleTestRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleCheckRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleRuleRunProducer"/>
+        <runLineMarkerContributor language="Rattle"
+                                  implementationClass="ai.dev.tools.rattle.tools.RattleRunLineMarkerContributor"/>
+        <consoleFilterProvider implementation="ai.dev.tools.rattle.tools.RattleConsoleFilterProvider"/>
+        <externalAnnotator language="Rattle" implementationClass="ai.dev.tools.rattle.tools.RattleGoalsAnnotator"/>
+        <externalAnnotator language="AnTT" implementationClass="ai.dev.tools.rattle.tools.RattleGoalsAnnotator"/>
+        <externalAnnotator language="AnTT" implementationClass="ai.dev.tools.rattle.tools.AnttCheckAnnotator"/>
+        <formattingService implementation="ai.dev.tools.rattle.tools.RattleExternalFormattingService"/>
+        <notificationGroup id="Rattle" displayType="BALLOON"/>
+        <toolWindow id="Rattle Goals" anchor="bottom" canCloseContents="false" icon="/icons/rattleFile.svg"
+                    factoryClass="ai.dev.tools.rattle.tools.RattleGoalsWindowFactory"/>
     </extensions>
+
+    <actions>
+        <action id="ai.dev.tools.rattle.ShowMacroExpansion" class="ai.dev.tools.rattle.ide.macros.RattleShowMacroExpansionAction"
+                text="Show Macro Expansion"
+                description="Shows what the call of a macro_rules! macro at the caret turns into">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift M"/>
+        </action>
+        <action id="ai.dev.tools.rattle.AnttInfo" class="ai.dev.tools.rattle.tools.AnttInfoAction"
+                text="Type or Goal by AnTT"
+                description="Asks antt for the type of the term at the caret or in the selection, or for the goal of the hole there">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift T"/>
+        </action>
+    </actions>
 </idea-plugin>

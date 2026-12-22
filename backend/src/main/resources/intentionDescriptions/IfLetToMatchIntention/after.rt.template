@@ -1,0 +1,6 @@
+fn f(n: Option<u8>) -> u8 {
+    <spot>match</spot> n {
+        Some(x) => { x }
+        _ => { 0 }
+    }
+}

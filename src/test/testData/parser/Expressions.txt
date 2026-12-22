@@ -394,7 +394,7 @@ Rattle File
                 PATH
                   PsiElement(Rt:IDENTIFIER)('unreachable')
                 PsiElement(Rt:!)('!')
-                TOKEN_TREE
+                MACRO_ARGUMENTS
                   PsiElement(Rt:()('(')
                   PsiElement(Rt:))(')')
               PsiElement(Rt:,)(',')

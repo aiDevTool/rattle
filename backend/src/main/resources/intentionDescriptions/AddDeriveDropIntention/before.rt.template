@@ -1,0 +1,3 @@
+<spot>struct</spot> Pause {
+    is_over: bool,
+}

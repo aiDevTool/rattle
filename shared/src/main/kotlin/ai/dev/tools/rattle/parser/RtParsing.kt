@@ -87,6 +87,11 @@ class RtParsing(val b: PsiBuilder) {
         return true
     }
 
+    /** Forgets the errors of a part that was rolled back. */
+    fun forgetErrorsAfter(count: Int) {
+        errors = count
+    }
+
     fun error(message: String) {
         errors++
         b.error(message)
@@ -628,6 +633,7 @@ class RtParsing(val b: PsiBuilder) {
                 arguments.done(RtElementTypes.META_ARGS)
             } else {
                 arguments.rollbackTo()
+                forgetErrorsAfter(errorsBefore)
                 val tree = mark()
                 tokenTree()
                 tree.done(RtElementTypes.META_ARGS)

@@ -1,0 +1,4 @@
+fn area(sides: (u32, u32)) -> u32 {
+    let width<spot>: u32</spot> = sides.0;
+    width * sides.1
+}

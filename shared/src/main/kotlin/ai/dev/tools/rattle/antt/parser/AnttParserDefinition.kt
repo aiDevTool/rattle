@@ -2,7 +2,7 @@ package ai.dev.tools.rattle.antt.parser
 
 import ai.dev.tools.rattle.antt.lexer.AnttLexer
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
-import ai.dev.tools.rattle.antt.psi.AnttElement
+import ai.dev.tools.rattle.antt.psi.AnttPsi
 import ai.dev.tools.rattle.antt.psi.AnttFile
 import ai.dev.tools.rattle.lang.AnttLanguage
 import com.intellij.lang.ASTNode
@@ -38,7 +38,7 @@ class AnttParserDefinition : ParserDefinition {
 
     override fun getStringLiteralElements(): TokenSet = TokenSet.create(AnttTokens.TEXT)
 
-    override fun createElement(node: ASTNode): PsiElement = AnttElement(node)
+    override fun createElement(node: ASTNode): PsiElement = AnttPsi.create(node)
 
     override fun createFile(viewProvider: FileViewProvider): PsiFile = AnttFile(viewProvider)
 

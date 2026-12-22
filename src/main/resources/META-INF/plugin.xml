@@ -13,12 +13,120 @@
                 highlighting, contract clauses (<code>requires</code>, <code>ensures</code>, <code>ghost</code>
                 and the rest) with their text colored as AnTT, structure view, folding, breadcrumbs,
                 commenting, brace matching</li>
+            <li>Rattle: Go to Declaration, Find Usages and Rename across files and crates, Go to Class and
+                Symbol, Go to Implementation and Super, completion, Quick Documentation with contracts,
+                Parameter Info, Go to Type Declaration</li>
+            <li>Rattle: types of expressions and variables for completion after a dot, inlay hints (types,
+                parameter names, chains) and inspections; refactorings: Introduce Variable, Constant and
+                Parameter, Extract Function, Inline Variable; formatting, live and postfix templates,
+                intentions</li>
             <li>AnTT (<code>.antt</code>): a parser for declarations and layout, syntax highlighting, commenting,
-                brace matching</li>
+                brace matching, name resolution by <code>antt-project.json</code>, Find Usages, Rename,
+                Go to Symbol, structure view, completion, Quick Documentation</li>
+            <li>Between the two: <code>specs.x</code>, <code>types.X</code> and <code>ghost</code> imports in a
+                clause lead into AnTT; the names that the build writes lead from the proofs to the functions;
+                arrows in the gutter tie a function to its proofs and a loop to its invariant</li>
+            <li>Macros: <code>macro_rules!</code> macros are run, so what they declare is known, and a call's
+                expansion can be shown or put in its place</li>
+            <li>Tools: run configurations for <code>bazel build</code>, <code>run</code>, <code>test</code>
+                and the trial <code>TARGET.dev</code>; the Rattle Goals window with each function's open
+                goals and what they may use; AnTT's own check of a library's files, with the goals of
+                their holes; formatting by <code>rattle_format</code> and <code>antt fmt</code></li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.7.0</h3>
+        <ul>
+            <li>Change Signature: a function's name, the order, names and types of its parameters, new and
+                removed parameters, and what it returns; every call follows, and a trait's method changes
+                together with the impls' methods for it</li>
+            <li>Move (F6): functions, structs with their impls, enums, traits, constants and type aliases go
+                to another file of the crate; paths and imports follow, and what the moved code names is
+                imported where it goes</li>
+            <li>Inline Function: the body in place of one call, or of every call with the function removed</li>
+            <li>Each of them refuses, and says why, where the code could come to mean something else</li>
+            <li>Spelling is checked in comments, names and quoted text; TODO comments are in the TODO window</li>
+        </ul>
+        <h3>0.6.0</h3>
+        <ul>
+            <li><code>macro_rules!</code> macros are run: a call is matched against the macro's rules, and
+                what the rule writes is read as code that stands where the call does</li>
+            <li>What a macro writes counts as declared: its functions, types, impls and methods are found by
+                Go to Declaration, completion, the types and the inspections</li>
+            <li>A macro's call has the type of what it stands for</li>
+            <li>Show Macro Expansion (Ctrl+Alt+Shift+M) shows what the call at the caret turns into</li>
+            <li>The intention "Expand NAME!" replaces a call with what the macro writes</li>
+        </ul>
+        <h3>0.5.0</h3>
+        <ul>
+            <li>Settings | Languages &amp; Frameworks | Rattle: where <code>bazel</code>, <code>rattle</code>,
+                <code>antt</code> and <code>rattle_format</code> are; each is looked for if it is not set</li>
+            <li>Run configurations: <code>bazel build</code>, <code>run</code>, <code>test</code>, the trial
+                <code>bazel run TARGET.dev</code> with <code>--only</code>, and
+                <code>rattle build --unproved</code>; arrows in the gutter at <code>main</code> and at each
+                <code>#[test]</code>; "Check NAME" on any function</li>
+            <li>The Rattle Goals window: after a build or a trial, each error and each function's open
+                goals, with the facts that every goal may use; the goals are marked in the code, and what
+                the compiler offers to paste goes into <code>proofs/</code> by one action</li>
+            <li>The places that the compiler names in a console are links</li>
+            <li>In a proof, <code>known.</code> is completed with the steps that the last check printed</li>
+            <li>AnTT: a file of a library with an <code>antt-project.json</code> is checked by
+                <code>antt</code> when it is saved, with its errors and the goal of each hole; "Type or Goal
+                by AnTT" asks about the place of the caret</li>
+            <li>Reformat Code by <code>rattle_format</code> and <code>antt fmt</code>, if Settings say so</li>
+        </ul>
+        <h3>0.4.0</h3>
+        <ul>
+            <li>Rattle: the types of expressions and variables are worked out, so completion after a dot
+                lists the fields and methods of the value's type, and Go to Type Declaration and Quick
+                Documentation know a variable's type where none is written</li>
+            <li>Inlay hints: the types of variables, the names of parameters at a call, the types along a
+                chain of calls</li>
+            <li>Refactorings: Introduce Variable, Constant and Parameter, Extract Function, Inline Variable;
+                each refuses, with its reason, where the code would change its meaning</li>
+            <li>Intentions: specify or remove a variable's type, import a name</li>
+            <li>Inspections: the number of a call's arguments, an unknown field, a linear value that
+                nothing uses up, a character that no file of Rattle may hold</li>
+            <li>Proofs: <code>now.count</code>, <code>known.args.limit</code> and <code>it.loop-i.count</code>
+                lead to the function's variables, and are completed and renamed with them</li>
+            <li>Clauses: a variable's documentation and completion show how a clause sees it, as
+                <code>count : ℕ</code> or <code>items.old, items.new : List ℕ</code></li>
+        </ul>
+        <h3>0.3.0</h3>
+        <ul>
+            <li>Rattle: Reformat Code and Enter indent the code, with the indents of Settings | Editor |
+                Code Style | Rattle; AnTT: Enter follows the layout</li>
+            <li>AnTT's signs are typed by short names: <code>\to</code> writes <code>→</code>,
+                <code>\==</code> writes <code>≡</code>; in <code>.antt</code> files and in a clause's text</li>
+            <li>Rattle: Move Statement, Join Lines, Extend Selection, Surround With, Complete Statement;
+                brackets pair in a clause's text, <code>&lt; &gt;</code> around types, <code>///</code> goes on
+                after Enter</li>
+            <li>Live templates for Rattle and AnTT, and postfix templates for Rattle (<code>.if</code>,
+                <code>.match</code>, <code>.let</code>, <code>.some</code>, <code>.ok</code> …)</li>
+            <li>Intentions: flip, invert <code>if</code>, De Morgan, <code>if let</code> ↔ <code>match</code>,
+                remaining arms, make public, lists on one line or several, add <code>requires</code> or
+                <code>ensures</code>, name a clause, add <code>#[derive(Drop)]</code>, start a proof or the
+                invariants of a function's loops</li>
+            <li>Inspections: ASCII spellings of AnTT's signs, a clause's layout, what Rattle refuses,
+                duplicate names, modules without files, unknown imports and names of <code>specs</code>,
+                unused variables and imports, the shapes of names</li>
+        </ul>
+        <h3>0.2.0</h3>
+        <ul>
+            <li>Rattle: names resolve across files and crates: Go to Declaration, Find Usages, Highlight
+                Usages, Rename; Go to Class and Symbol; Go to Implementation and Super with gutter arrows</li>
+            <li>Rattle: completion (also inside a clause's text), Quick Documentation with contracts,
+                Parameter Info, Go to Type Declaration</li>
+            <li>AnTT: names resolve by <code>antt-project.json</code>, <code>mod</code> and <code>use</code>
+                lines; Find Usages, Rename, Go to Class and Symbol, structure view, completion,
+                Quick Documentation</li>
+            <li>Rattle and AnTT meet: <code>specs.x</code>, <code>types.X</code> and <code>ghost</code> imports
+                in clauses; <code>Rattle.c.specs</code>, <code>Rattle.c.crate.proofs</code> and the names that
+                the build writes (<code>f-given</code>, <code>m-impl-T-f-returns-goal</code>) in AnTT</li>
+            <li>Gutter arrows between a function and its proofs, and between a loop and its invariant</li>
+            <li>Renaming a module renames its file, and the reverse</li>
+        </ul>
         <h3>0.1.1</h3>
         <ul>
             <li>AnTT: a parser for declarations, the blocks of the offside rule and brackets</li>
