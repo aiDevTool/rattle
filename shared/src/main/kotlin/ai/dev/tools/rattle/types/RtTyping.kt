@@ -12,6 +12,8 @@ import ai.dev.tools.rattle.psi.RtEnumVariant
 import ai.dev.tools.rattle.psi.RtFile
 import ai.dev.tools.rattle.psi.RtFunction
 import ai.dev.tools.rattle.psi.RtImplItem
+import ai.dev.tools.rattle.psi.RtItem
+import ai.dev.tools.rattle.psi.RtMeta
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.psi.RtNamedField
 import ai.dev.tools.rattle.psi.RtPath
@@ -730,7 +732,11 @@ object RtTyping {
     private fun scopes(type: RtTy, place: PsiElement, context: RtResolveContext): List<Scope> =
         context.guarded("scopes" to type, emptyList()) {
             when (type) {
-                is RtTy.Adt -> ofImpls(RtImpls.of(type.item, context), type, context)
+                is RtTy.Adt -> {
+                    val impls = ofImpls(RtImpls.of(type.item, context), type, context)
+                    impls + derived(type, impls, context)
+                }
+                is RtTy.Projection -> associatedBounds(type, context).flatMap { ofTrait(it, type, context) }
                 RtTy.STR -> ofLang("ref_str", emptyList(), place, context) + ofImpls(primitiveImpls(place, "str"), type, context)
                 is RtTy.Primitive -> ofImpls(primitiveImpls(place, type.name), type, context)
                 RtTy.Integer -> scopes(RtTy.Primitive("i32"), place, context)
@@ -742,6 +748,31 @@ object RtTyping {
                 else -> emptyList()
             }
         }
+
+    /** The traits that `#[derive(..)]` gives a type, which no impl in the code states. */
+    private fun derived(type: RtTy.Adt, impls: List<Scope>, context: RtResolveContext): List<Scope> {
+        val item = type.item as? RtItem ?: return emptyList()
+        val found = ArrayList<Scope>()
+        for (attribute in item.attributes) {
+            if (attribute.attributeName != "derive" && attribute.attributeName != "derive_where") continue
+            for (path in PsiTreeUtil.findChildrenOfType(attribute.meta?.let { (it as? RtMeta)?.arguments }, RtPath::class.java)) {
+                if (path.parent is RtPath) continue
+                val trait = RtPathResolver.resolve(path, context).filterIsInstance<RtTraitItem>().firstOrNull() ?: continue
+                if (impls.any { it.owner == trait } || found.any { it.owner == trait }) continue
+                found += ofTrait(RtTraitRef(trait, RtLowering.generics(trait).map { RtTy.Unknown }), type, context)
+            }
+        }
+        return found
+    }
+
+    /** The bounds that a trait gives its associated type, as in `type IntoIter: Iterator<Item = Self::Item>`. */
+    private fun associatedBounds(type: RtTy.Projection, context: RtResolveContext): List<RtTraitRef> {
+        val alias = type.trait?.members?.items.orEmpty().firstOrNull { it is RtTypeAlias && it.name == type.name } ?: return emptyList()
+        val self = RtSubstitution(emptyMap(), type.base)
+        return RtLowering.bounds(alias.node.findChildByType(RtElementTypes.BOUNDS)?.psi, context).map { bound ->
+            bound.copy(arguments = bound.arguments.map { it.substitute(self) }, bindings = bound.bindings.mapValues { it.value.substitute(self) })
+        }
+    }
 
     private fun ofLang(name: String, arguments: List<RtTy>, place: PsiElement, context: RtResolveContext): List<Scope> {
         val item = RtLang.item(place.project, name) ?: return emptyList()
@@ -811,7 +842,9 @@ object RtTyping {
         is RtTy.Pointer -> type.inner
         is RtTy.Array -> RtTy.Slice(type.element)
         is RtTy.Adt ->
-            associatedType(type, "Deref", "Target", place, context)
+            // `&mut [T]` is a struct of the library, and has what `&[T]` has.
+            type.takeIf { it.item == RtLang.item(place.project, "mut_slice") }?.arguments?.firstOrNull()?.let { RtTy.Slice(it) }
+                ?: associatedType(type, "Deref", "Target", place, context)
                 ?: associatedType(type, "DerefSlice", "Elem", place, context)?.let { RtTy.Slice(it) }
                 ?: if (scopes(type, place, context).any { (it.owner as? RtImplItem)?.traitPath?.referenceName == "DerefStr" }) RtTy.STR else RtTy.Unknown
         else -> RtTy.Unknown
@@ -838,6 +871,7 @@ object RtTyping {
                 is RtTy.Function -> if (name == "Output") base.result else null
                 is RtTy.Param -> bound(RtLowering.boundsOf(base.parameter, context), projection, context)
                 is RtTy.Bounded -> bound(base.bounds, projection, context)
+                is RtTy.Projection -> bound(associatedBounds(base, context), projection, context)
                 is RtTy.SelfOf, RtTy.Unknown -> null
                 else -> associatedType(base, projection.trait?.name, name, place, context)
                     // `for x in v` asks `IntoIterator` of what may only be an `Iterator`.

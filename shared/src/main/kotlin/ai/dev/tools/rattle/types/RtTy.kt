@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.types
 
+import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.psi.RtTraitItem
 import com.intellij.psi.PsiElement
@@ -127,7 +128,7 @@ sealed class RtTy {
         Integer -> "{integer}"
         Float -> "{float}"
         is Primitive -> name
-        is Adt -> (item.name ?: "_") + renderArguments(arguments)
+        is Adt -> (item.name ?: "_") + renderArguments(withoutDefaults(this))
         is Param -> parameter.name ?: "_"
         is SelfOf -> "Self"
         is Ref -> "&" + (if (isPinned) (if (isMutable) "pin mut " else "pin const ") else if (isMutable) "mut " else "") + inner.render()
@@ -160,6 +161,18 @@ sealed class RtTy {
         val INTEGERS = setOf("u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize")
         val FLOATS = setOf("f32", "f64")
         val PRIMITIVES = INTEGERS + FLOATS + setOf("bool", "char", "str")
+
+        /** The arguments, but for the last ones that are what the item's parameters default to: `Vec<u8>` for `Vec<u8, Global>`. */
+        private fun withoutDefaults(type: Adt): List<RtTy> {
+            val parameters = RtLowering.generics(type.item)
+            var kept = type.arguments.size
+            while (kept > 0) {
+                val default = parameters.getOrNull(kept - 1)?.node?.getChildren(RtElementTypes.TYPES)?.firstOrNull()?.text ?: break
+                if (type.arguments[kept - 1].render() != default) break
+                kept--
+            }
+            return type.arguments.subList(0, kept)
+        }
 
         private fun renderArguments(arguments: List<RtTy>): String =
             if (arguments.isEmpty()) "" else arguments.joinToString(", ", "<", ">") { it.render() }

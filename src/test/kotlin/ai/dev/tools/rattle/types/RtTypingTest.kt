@@ -263,6 +263,26 @@ class RtTypingTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test a derived trait's method`() {
+        check("Point", "trait Clone { fn clone(&self) -> Self; } #[derive(Clone)] struct Point; fn f(p: &Point) { let it = p.clone(); }")
+    }
+
+    fun `test an associated type's bound`() {
+        check(
+            "u8",
+            """
+            trait Iterator { type Item; fn next(&mut self) -> Self::Item; }
+            trait IntoIterator { type Item; type IntoIter: Iterator<Item = Self::Item>; fn into_iter(self) -> Self::IntoIter; }
+            fn f<I: IntoIterator<Item = u8>>(a: I) { let mut all = a.into_iter(); let it = all.next(); }
+            """,
+        )
+    }
+
+    fun `test a default argument is not written`() {
+        check("List<u8>", "struct Global; struct List<T, A = Global>(T, A); fn f(a: List<u8>) { let it = a; }")
+        check("List<u8, u8>", "struct Global; struct List<T, A = Global>(T, A); fn f(a: List<u8, u8>) { let it = a; }")
+    }
+
     fun `test try and index`() {
         check("u8", "$option\nfn f(o: Option<u8>) -> Option<u8> { let it = o?; None }")
         check("u8", "fn f(a: [u8; 4]) { let it = a[0]; }")
