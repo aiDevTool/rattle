@@ -123,6 +123,31 @@ class RtAnttCorpusTest : BasePlatformTestCase() {
         assertTrue("lost ${lost.size} of $fields", lost.size * 100 <= fields * 5)
     }
 
+    /** How many of the names that an invariant reads off `now` lead to a variable of its function. */
+    fun `test the state of a loop leads to the variables`() {
+        if (library == null) {
+            println("no corpus")
+            return
+        }
+        val files = addCrates()
+        var names = 0
+        val lost = HashMap<String, Int>()
+        val started = System.currentTimeMillis()
+        for (file in files.filterIsInstance<AnttFile>()) {
+            for (ref in PsiTreeUtil.findChildrenOfType(file, ai.dev.tools.rattle.antt.psi.AnttNameRef::class.java)) {
+                val head = ref.qualifier ?: continue
+                if (head.qualifier != null || head.referenceName != "now" || ref.referenceName == "args") continue
+                if (RtProofState.targets(head).isNotEmpty()) continue
+                names++
+                if (RtProofState.targets(ref).isEmpty()) lost.merge("${file.name}:${ref.referenceName}", 1, Int::plus)
+            }
+        }
+        val missed = lost.values.sum()
+        println("State: $names names after `now`, $missed lost in ${System.currentTimeMillis() - started} ms: ${lost.entries.sortedByDescending { it.value }.take(40)}")
+        assertTrue(names > 20)
+        assertTrue("lost $missed of $names", missed * 100 <= names * 8)
+    }
+
     fun `test the names between a crate's Rattle and its AnTT resolve`() {
         if (library == null) {
             println("no corpus")

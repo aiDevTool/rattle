@@ -247,4 +247,14 @@ class RattleDocumentationTest : BasePlatformTestCase() {
         val element = named("fn max<T>(x: T, y: T) -> T { x }", "max")
         assertEquals("fn max&lt;T&gt;(x: T, y: T) -&gt; T", provider.getQuickNavigateInfo(element, null))
     }
+
+    // What a clause sees
+
+    fun `test a parameter's view in a clause`() {
+        val code = "pub struct Vec<T> { first: T }\nfn push(count: u8, items: &mut Vec<i64>, seen: &[bool], other: char) {}"
+        assertTrue(doc(code, "count"), "In a clause:" in doc(code, "count") && "<code>count : ℕ</code>" in doc(code, "count"))
+        assertTrue(doc(code, "items"), "<code>items.old, items.new : List ℤ</code>" in doc(code, "items"))
+        assertTrue(doc(code, "seen"), "<code>seen.now : List Bool</code>" in doc(code, "seen"))
+        assertFalse(doc(code, "other"), "In a clause:" in doc(code, "other"))
+    }
 }

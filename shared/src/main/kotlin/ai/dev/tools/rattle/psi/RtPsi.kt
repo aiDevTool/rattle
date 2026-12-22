@@ -3,6 +3,7 @@ package ai.dev.tools.rattle.psi
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.resolve.RtBindings
 import ai.dev.tools.rattle.resolve.RtCrates
+import ai.dev.tools.rattle.resolve.RtProofState
 import ai.dev.tools.rattle.resolve.RtProofs
 import com.intellij.icons.AllIcons
 import com.intellij.lang.ASTNode
@@ -62,7 +63,12 @@ abstract class RtNamedElementImpl(node: ASTNode) : RtElement(node), RtNamedEleme
         if (!isLocal) return super.getUseScope()
         val item = PsiTreeUtil.getParentOfType(this, RtItem::class.java) ?: containingFile
         // What names a loop is also written in the proofs, as the field `loop-i` of the function's invariants.
-        val proofs = if (this is RtBindingPat || this is RtLabelDecl) RtProofs.filesNaming(this) else emptyList()
+        // A variable is also read off the function's records there, as `now.count`.
+        val proofs = when (this) {
+            is RtBindingPat -> (RtProofs.filesNaming(this) + RtProofState.filesReading(this)).distinct()
+            is RtLabelDecl -> RtProofs.filesNaming(this)
+            else -> emptyList()
+        }
         return if (proofs.isEmpty()) LocalSearchScope(item) else LocalSearchScope(arrayOf(item, *proofs.toTypedArray()))
     }
 

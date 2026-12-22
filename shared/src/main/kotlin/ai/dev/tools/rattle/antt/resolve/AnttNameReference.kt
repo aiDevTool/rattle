@@ -4,6 +4,7 @@ import ai.dev.tools.rattle.antt.psi.AnttDefinedName
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.resolve.RtAnttBridge
+import ai.dev.tools.rattle.resolve.RtProofState
 import ai.dev.tools.rattle.resolve.RtProofs
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
@@ -71,6 +72,8 @@ class AnttNameReference(element: AnttNameRef) :
         val RESOLVER = ResolveCache.PolyVariantResolver<AnttNameReference> { reference, _ ->
             // A field of what a function is given names nothing in AnTT's own text: the build writes it for a loop.
             AnttResolver.resolve(reference.element, AnttResolveContext()).ifEmpty { RtProofs.loopTargets(reference.element) }
+                // So does a name that is read off a record of the build's, as the `count` of `now.count`.
+                .ifEmpty { RtProofState.targets(reference.element) }
                 .map { PsiElementResolveResult(it) }.toTypedArray()
         }
     }

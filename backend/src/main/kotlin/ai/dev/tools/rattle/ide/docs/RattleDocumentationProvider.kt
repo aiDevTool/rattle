@@ -28,6 +28,7 @@ import ai.dev.tools.rattle.psi.RtTypeAlias
 import ai.dev.tools.rattle.resolve.RtCrates
 import ai.dev.tools.rattle.resolve.RtInference
 import ai.dev.tools.rattle.resolve.RtResolveContext
+import ai.dev.tools.rattle.types.RtClauseView
 import ai.dev.tools.rattle.types.RtTyping
 import com.intellij.lang.documentation.AbstractDocumentationProvider
 import com.intellij.lang.documentation.DocumentationMarkup
@@ -243,6 +244,11 @@ object RattleDocs {
             if (marks.isNotEmpty()) {
                 section(sections, "Marks:", marks.joinToString("<br>") { "<code>#[$it]</code> — ${CONTRACT_MARKS.getValue(it)}" })
             }
+        }
+        if (element is RtBindingPat) {
+            // A clause is mathematics: it sees a `u8` as a `ℕ`, and what a `&mut` points to as `x.old` and `x.new`.
+            val seen = element.name?.let { RtClauseView.ofVariable(RtTyping.typeOfBinding(element)).render(it) }
+            if (seen != null) section(sections, "In a clause:", "<code>${StringUtil.escapeXmlEntities(seen)}</code>")
         }
         if (element is RtFunction && element.clauses.isNotEmpty()) {
             section(

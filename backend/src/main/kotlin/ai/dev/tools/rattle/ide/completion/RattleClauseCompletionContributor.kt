@@ -16,7 +16,10 @@ import ai.dev.tools.rattle.resolve.RtClauseReferences
 import ai.dev.tools.rattle.resolve.RtContainers
 import ai.dev.tools.rattle.resolve.RtLexicalScope
 import ai.dev.tools.rattle.resolve.RtNamespace
+import ai.dev.tools.rattle.resolve.RtProofState
 import ai.dev.tools.rattle.resolve.RtResolveContext
+import ai.dev.tools.rattle.types.RtClauseView
+import ai.dev.tools.rattle.types.RtTyping
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionResultSet
@@ -79,6 +82,13 @@ class RattleClauseCompletionContributor : CompletionContributor() {
                     }
                 }
             }
+            if (chain[0] != RtAnttBridge.SPECS && chain[0] != RtAnttBridge.TYPES) {
+                // After a variable: `now`, or `old` and `new`, for what a reference points to, and then its fields.
+                val variable = RtClauseReferences.resolve(block, chain[0], RtResolveContext()).firstOrNull()
+                if (variable != null) {
+                    for (member in RtProofState.membersOf(variable, chain.drop(1))) add(member.name, member.element, member.note, 0.0)
+                }
+            }
             return
         }
 
@@ -91,7 +101,9 @@ class RattleClauseCompletionContributor : CompletionContributor() {
         } else {
             for ((name, elements) in RtLexicalScope.visible(block, RtNamespace.VALUES_ONLY, context)) {
                 val element = elements.firstOrNull { it is RtBindingPat } ?: continue
-                add(name, element, "parameter".takeIf { (element as RtBindingPat).kind == "parameter" } ?: "variable", 5.0)
+                // How the clause sees it: a `u8` as a `ℕ`, and what a `&mut` points to as `x.old` and `x.new`.
+                val seen = RtClauseView.ofVariable(RtTyping.typeOfBinding(element as RtBindingPat, context)).render(name)
+                add(name, element, seen ?: "parameter".takeIf { element.kind == "parameter" } ?: "variable", 5.0)
             }
             val function = PsiTreeUtil.getParentOfType(block, RtFunction::class.java)
             if (function?.selfParameter != null) add("self", null, "the receiver", 5.0)

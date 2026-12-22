@@ -15,6 +15,7 @@ import ai.dev.tools.rattle.antt.resolve.AnttNames
 import ai.dev.tools.rattle.antt.resolve.AnttResolveContext
 import ai.dev.tools.rattle.antt.resolve.AnttResolver
 import ai.dev.tools.rattle.antt.resolve.AnttScope
+import ai.dev.tools.rattle.resolve.RtProofState
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionResultSet
@@ -139,6 +140,8 @@ class AnttCompletionContributor : CompletionContributor() {
                 for ((name, entries) in AnttResolver.allMembers(target, context)) collector.add(name, entries.first())
                 if (target is AnttFile) modules(target, collector)
             }
+            // What a proof reads off a record of the build's: `now.count`, `known.args.limit`.
+            for (member in RtProofState.members(ref)) collector.add(member.name, member.element, 3.0, member.note)
             return
         }
         variables(ref, collector)

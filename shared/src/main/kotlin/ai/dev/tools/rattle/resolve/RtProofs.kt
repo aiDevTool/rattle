@@ -77,7 +77,7 @@ object RtProofs {
     // Loops and their invariants
 
     private val LOOPS = TokenSet.create(RtElementTypes.FOR_EXPR, RtElementTypes.WHILE_EXPR, RtElementTypes.LOOP_EXPR)
-    private const val LOOP = "loop-"
+    internal const val LOOP = "loop-"
 
     fun isLoop(element: PsiElement): Boolean = element.node?.elementType in LOOPS
 
@@ -112,7 +112,7 @@ object RtProofs {
     fun loopName(loop: PsiElement): String? = named(loop)?.first
 
     /** The loops of a function's own body by their names, each with what names it. */
-    private fun loops(function: RtFunction): List<Triple<String, PsiElement, PsiElement>> = CachedValuesManager.getCachedValue(function) {
+    internal fun loops(function: RtFunction): List<Triple<String, PsiElement, PsiElement>> = CachedValuesManager.getCachedValue(function) {
         val found = ArrayList<Triple<String, PsiElement, PsiElement>>()
         PsiTreeUtil.processElements(function) { element ->
             if (isLoop(element) && PsiTreeUtil.getParentOfType(element, RtFunction::class.java) === function) {
@@ -132,7 +132,7 @@ object RtProofs {
     }
 
     /** The definition that a name's clause belongs to: `find` for a name in `find = record { .. }`. */
-    private fun definitionAround(ref: AnttNameRef): AnttDefinedName? {
+    internal fun definitionAround(ref: AnttNameRef): AnttDefinedName? {
         var clause: PsiElement? = null
         var parent = ref.parent
         while (parent != null && parent !is PsiFile) {
@@ -166,7 +166,9 @@ object RtProofs {
         return of(function).map { it.containingFile }.distinct().flatMap { file ->
             PsiTreeUtil.findChildrenOfType(file, AnttNameRef::class.java).filter { ref ->
                 val written = ref.referenceName
-                (written == field || written.startsWith("$field-")) && (ref.reference as PsiPolyVariantReference).multiResolve(false).any { it.element === target }
+                // A field stands before its `=`; `known.loop-i` only reads the loop's state.
+                (written == field || written.startsWith("$field-")) && ref.qualifier == null &&
+                    PsiTreeUtil.nextVisibleLeaf(ref)?.text == "=" && (ref.reference as PsiPolyVariantReference).multiResolve(false).any { it.element === target }
             }
         }
     }

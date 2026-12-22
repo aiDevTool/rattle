@@ -268,4 +268,49 @@ class RattleClauseCompletionTest : BasePlatformTestCase() {
         """,
         "specs", "types", "result",
     )
+
+    // What a clause sees
+
+    private fun typeTexts(root: String): Map<String, String?> {
+        variants(root)
+        return myFixture.lookupElements.orEmpty().associate { element ->
+            val shown = com.intellij.codeInsight.lookup.LookupElementPresentation()
+            element.renderElement(shown)
+            element.lookupString to shown.typeText
+        }
+    }
+
+    fun `test a parameter is shown as the clause sees it`() {
+        val shown = typeTexts(
+            """
+            pub struct Vec<T> { first: T }
+            pub fn push(count: u8, shift: i32, items: &mut Vec<u8>, all: &[u16], other: char)
+                requires { <caret> }
+            {}
+            """,
+        )
+        assertEquals("count : ℕ", shown["count"])
+        assertEquals("shift : ℤ", shown["shift"])
+        assertEquals("items.old, items.new : List ℕ", shown["items"])
+        assertEquals("all.now : List ℕ", shown["all"])
+        assertEquals("parameter", shown["other"])
+    }
+
+    private val tally = """
+        pub struct Tally { received: u32, name: char }
+        pub fn add(tally: &mut Tally, seen: &Tally, plain: Tally)
+            ensures { %s }
+        {}
+    """
+
+    fun `test the words after a mutable reference`() =
+        assertEquals(listOf("new", "old"), variants(tally.format("tally.<caret>"), withSpecs = false).sorted())
+
+    fun `test the word after a shared reference`() = assertEquals(listOf("now"), variants(tally.format("seen.<caret>"), withSpecs = false))
+
+    fun `test the fields of a value`() =
+        assertEquals(listOf("name", "received"), variants(tally.format("plain.<caret>"), withSpecs = false).sorted())
+
+    fun `test the fields of what a reference points to`() =
+        assertEquals(listOf("name", "received"), variants(tally.format("tally.old.<caret>"), withSpecs = false).sorted())
 }

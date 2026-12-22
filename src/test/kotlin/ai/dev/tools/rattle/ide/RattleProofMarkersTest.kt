@@ -315,7 +315,7 @@ class RattleProofMarkersTest : BasePlatformTestCase() {
         myFixture.editor.caretModel.moveToOffset(myFixture.file.text.indexOf("for i") + 4)
         myFixture.renameElementAtCaret("index")
         val text = proofText()
-        assertTrue(text, "  loop-index = λ now. now.i ≤ 9;\n  loop-index-measure = λ now. 9 - now.i;" in text)
+        assertTrue(text, "  loop-index = λ now. now.index ≤ 9;\n  loop-index-measure = λ now. 9 - now.index;" in text)
         // Another function's loop of the same name keeps its own.
         assertTrue(text, "other = record { loop-i = λ now. now; }" in text)
         assertTrue(text, "helper = record { loop-i = λ now. now; }" in text)
