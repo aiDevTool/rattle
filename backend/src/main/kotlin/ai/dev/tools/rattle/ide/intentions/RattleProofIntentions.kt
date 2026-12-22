@@ -83,14 +83,10 @@ internal class Generated(val function: RtFunction, val name: String, val crate: 
     }
 }
 
-/** An intention that writes into a file of the crate's `proofs` or `specs`, and opens it there. */
-abstract class RattleAnttFileIntention(private val family: String) : BaseIntentionAction() {
-    override fun getFamilyName(): String = family
-
-    override fun generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = IntentionPreviewInfo.EMPTY
-
+/** Writes into the AnTT files of a crate. */
+object AnttFileWriter {
     /** Adds [text] to the file at [path] under the crate's folder, which starts with [head] if it is new. */
-    protected fun append(project: Project, folder: VirtualFile, path: String, head: String, imports: List<String>, text: String) {
+    fun append(project: Project, folder: VirtualFile, path: String, head: String, imports: List<String>, text: String) {
         val names = path.split('/')
         val directory = VfsUtil.createDirectoryIfMissing(folder, names.dropLast(1).joinToString("/")) ?: return
         var file = directory.findChild(names.last())
@@ -134,6 +130,16 @@ abstract class RattleAnttFileIntention(private val family: String) : BaseIntenti
             OpenFileDescriptor(project, file, start + hole).navigate(true)
         }
     }
+}
+
+/** An intention that writes into a file of the crate's `proofs` or `specs`, and opens it there. */
+abstract class RattleAnttFileIntention(private val family: String) : BaseIntentionAction() {
+    override fun getFamilyName(): String = family
+
+    override fun generatePreview(project: Project, editor: Editor, file: PsiFile): IntentionPreviewInfo = IntentionPreviewInfo.EMPTY
+
+    protected fun append(project: Project, folder: VirtualFile, path: String, head: String, imports: List<String>, text: String) =
+        AnttFileWriter.append(project, folder, path, head, imports, text)
 
     protected fun textOf(folder: VirtualFile, path: String): String? =
         folder.findFileByRelativePath(path)?.let { FileDocumentManager.getInstance().getDocument(it)?.text ?: VfsUtilCore.loadText(it) }

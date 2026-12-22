@@ -20,7 +20,7 @@ import com.intellij.codeInspection.LocalQuickFix
 import com.intellij.codeInspection.ProblemDescriptor
 import com.intellij.codeInspection.ProblemHighlightType
 import com.intellij.codeInspection.ProblemsHolder
-import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementVisitor
@@ -208,7 +208,7 @@ class RattleMissingModuleFileInspection : LocalInspectionTool() {
             for (folder in place.second) directory = directory.findChild(folder) ?: directory.createChildDirectory(this, folder)
             val file = directory.findChild("$name.rt") ?: directory.createChildData(this, "$name.rt")
             if (!com.intellij.openapi.application.ApplicationManager.getApplication().isUnitTestMode) {
-                FileEditorManager.getInstance(project).openFile(file, true)
+                OpenFileDescriptor(project, file).navigate(true)
             }
         }
 
@@ -256,7 +256,7 @@ class AnttMissingModuleFileInspection : LocalInspectionTool() {
             val folder = if (file.name == "Lib.antt") parent else parent.findChild(file.nameWithoutExtension) ?: parent.createChildDirectory(this, file.nameWithoutExtension)
             val created = folder.findChild("$name.antt") ?: folder.createChildData(this, "$name.antt")
             if (!com.intellij.openapi.application.ApplicationManager.getApplication().isUnitTestMode) {
-                FileEditorManager.getInstance(project).openFile(created, true)
+                OpenFileDescriptor(project, created).navigate(true)
             }
         }
     }

@@ -245,5 +245,31 @@
         </intentionAction>
         <lang.formatter language="Rattle"
                         implementationClass="ai.dev.tools.rattle.ide.formatter.RattleFormattingModelBuilder"/>
+        <projectConfigurable parentId="language" id="ai.dev.tools.rattle.settings" displayName="Rattle"
+                             instance="ai.dev.tools.rattle.tools.RattleSettingsConfigurable"/>
+        <configurationType implementation="ai.dev.tools.rattle.tools.RattleRunConfigurationType"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleProgramRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleTestRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleCheckRunProducer"/>
+        <runConfigurationProducer implementation="ai.dev.tools.rattle.tools.RattleRuleRunProducer"/>
+        <runLineMarkerContributor language="Rattle"
+                                  implementationClass="ai.dev.tools.rattle.tools.RattleRunLineMarkerContributor"/>
+        <consoleFilterProvider implementation="ai.dev.tools.rattle.tools.RattleConsoleFilterProvider"/>
+        <externalAnnotator language="Rattle" implementationClass="ai.dev.tools.rattle.tools.RattleGoalsAnnotator"/>
+        <externalAnnotator language="AnTT" implementationClass="ai.dev.tools.rattle.tools.RattleGoalsAnnotator"/>
+        <externalAnnotator language="AnTT" implementationClass="ai.dev.tools.rattle.tools.AnttCheckAnnotator"/>
+        <formattingService implementation="ai.dev.tools.rattle.tools.RattleExternalFormattingService"/>
+        <notificationGroup id="Rattle" displayType="BALLOON"/>
+        <toolWindow id="Rattle Goals" anchor="bottom" canCloseContents="false" icon="/icons/rattleFile.svg"
+                    factoryClass="ai.dev.tools.rattle.tools.RattleGoalsWindowFactory"/>
     </extensions>
+
+    <actions>
+        <action id="ai.dev.tools.rattle.AnttInfo" class="ai.dev.tools.rattle.tools.AnttInfoAction"
+                text="Type or Goal by AnTT"
+                description="Asks antt for the type of the term at the caret or in the selection, or for the goal of the hole there">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift T"/>
+        </action>
+    </actions>
 </idea-plugin>

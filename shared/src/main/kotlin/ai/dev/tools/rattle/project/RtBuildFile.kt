@@ -7,7 +7,14 @@ package ai.dev.tools.rattle.project
 object RtBuildFile {
     val FILE_NAMES: Set<String> = setOf("BUILD.bazel", "BUILD")
 
-    data class Rule(val kind: String, val name: String, val deps: List<String>, val testDeps: List<String>) {
+    data class Rule(
+        val kind: String,
+        val name: String,
+        val deps: List<String>,
+        val testDeps: List<String>,
+        /** For a `rattle_test`: the crate whose tests it runs, as `:stack`. */
+        val crate: String? = null,
+    ) {
         /** A crate's name is its target's, up to the first dot. */
         val crateName: String get() = name.substringBefore('.')
     }
@@ -51,7 +58,7 @@ object RtBuildFile {
                         i = arguments(text, open + 1, arguments)
                         val name = arguments["name"]?.singleOrNull()
                         if (name != null) {
-                            rules += Rule(kind, name, arguments["deps"].orEmpty(), arguments["test_deps"].orEmpty())
+                            rules += Rule(kind, name, arguments["deps"].orEmpty(), arguments["test_deps"].orEmpty(), arguments["crate"]?.singleOrNull())
                         }
                     }
                 }

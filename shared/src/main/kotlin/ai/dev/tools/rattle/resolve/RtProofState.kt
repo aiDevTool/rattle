@@ -91,6 +91,17 @@ object RtProofState {
         return RtProofs.functions(definition).map { function -> Record(function, field?.let { loopNamed(function, it) }) }
     }
 
+    /**
+     * For a name that is read off what a goal knows, as `known.push.ensures`: the functions whose record
+     * the first name is, and the names between it and this one. Nothing for a loop's state.
+     */
+    fun knownChain(ref: AnttNameRef): Pair<List<RtFunction>, List<String>>? {
+        val chain = chain(ref) ?: return null
+        val functions = records(chain.first()).filter { it.loop == null }.map { it.function }.distinct()
+        if (functions.isEmpty()) return null
+        return functions to chain.drop(1).dropLast(1).map { it.referenceName }
+    }
+
     private fun bindings(function: RtFunction): List<RtBindingPat> =
         PsiTreeUtil.findChildrenOfType(function, RtBindingPat::class.java).filter {
             it.isDeclaration && PsiTreeUtil.getParentOfType(it, RtFunction::class.java) === function

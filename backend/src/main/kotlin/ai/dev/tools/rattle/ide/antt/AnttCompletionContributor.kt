@@ -16,6 +16,7 @@ import ai.dev.tools.rattle.antt.resolve.AnttResolveContext
 import ai.dev.tools.rattle.antt.resolve.AnttResolver
 import ai.dev.tools.rattle.antt.resolve.AnttScope
 import ai.dev.tools.rattle.resolve.RtProofState
+import ai.dev.tools.rattle.tools.RattleKnownFacts
 import com.intellij.codeInsight.completion.CompletionContributor
 import com.intellij.codeInsight.completion.CompletionParameters
 import com.intellij.codeInsight.completion.CompletionResultSet
@@ -141,7 +142,11 @@ class AnttCompletionContributor : CompletionContributor() {
                 if (target is AnttFile) modules(target, collector)
             }
             // What a proof reads off a record of the build's: `now.count`, `known.args.limit`.
-            for (member in RtProofState.members(ref)) collector.add(member.name, member.element, 3.0, member.note)
+            val own = RtProofState.members(ref)
+            for (member in own) collector.add(member.name, member.element, 3.0, member.note)
+            // The steps that the last check printed for the function's goals: `known.if-x-y`, `known.push.ensures`.
+            val taken = own.map { it.name }.toSet()
+            for ((name, note) in RattleKnownFacts.members(ref)) if (name !in taken) collector.add(name, null, 2.5, note)
             return
         }
         variables(ref, collector)
