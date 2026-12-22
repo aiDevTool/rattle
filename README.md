@@ -18,8 +18,25 @@ The plugin is unofficial: it is not made or endorsed by the authors of Rattle.
 | Editor | Structure view, folding, breadcrumbs, commenting, brace matching, indents by Reformat Code and Enter, Move Statement, Join Lines, Extend Selection, Surround With | Structure view, commenting, brace matching, Enter by layout, signs by `\name` |
 | Intentions and inspections | Flip, invert `if`, De Morgan, `if let` ↔ `match`, remaining arms, braces of an arm, `pub`, lists on one line or several, `requires`/`ensures`, a clause's name, `#[derive(Drop)]`, a variable's type, imports; inspections for what Rattle refuses, forbidden characters, duplicate names, a clause's layout, modules without files, unknown imports in `ghost` items and `specs.`, the number of a call's arguments, unknown fields, linear values that nothing uses up | ASCII spellings of signs, unknown modules and names in `use` lines |
 
-[`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: running the compiler and the proof checker, showing
-open goals, and the refactorings that are still missing.
+## Tools
+
+The plugin runs Rattle's tools where it finds them: on `PATH`, where a checkout of Rattle builds them,
+or where **Settings | Languages & Frameworks | Rattle** says.
+
+| | |
+|---|---|
+| Run configurations | `bazel build`, `run` and `test` of a target; `bazel run TARGET.dev`, the trial of a crate's proofs, for all of it or for the functions that `--only` names; `rattle build --unproved`. Arrows in the gutter at `main` and at each `#[test]`, and "Check NAME" on any function |
+| Rattle Goals | After a build or a trial: each error, and each function's open goals with what every goal may use. The goals are marked in the code, a double click goes there, and what the compiler offers to paste goes into the crate's `proofs/` by one action. A proof's `known.` is completed with the steps that the check printed |
+| Consoles | The places that the compiler names are links |
+| AnTT | A file of a library with an `antt-project.json` is checked by `antt` when it is saved: errors, and the goal and context of each hole. "Type or Goal by AnTT" asks about the place of the caret |
+| Formatting | Reformat Code by `rattle_format` and `antt fmt`, if Settings ask for it |
+
+Rattle's compiler runs only on x86-64 Linux, and it has not been run with this plugin yet: what reads
+its output follows the compiler's source, and is tested on texts written after it. `antt` builds
+anywhere with Cargo (`cargo build --release -p antt` in the checkout's `antt/`), and the tests run it.
+
+[`docs/PLAN.md`](docs/PLAN.md) has the plan for the rest: the refactorings that are still missing, the
+expansion of macros, and what is left of the tools.
 
 ## Installing
 
@@ -55,7 +72,7 @@ The lexers and the parser follow the compiler's `syntax` crate, and the tests ho
 | Folder | Contents |
 |---|---|
 | `shared/` | The languages: lexers, parsers, the tree, name resolution, indexes, syntax highlighting, basic editing |
-| `backend/` | What needs the tree: structure view, folding, the annotator |
+| `backend/` | What needs the tree: navigation, completion, inspections, refactorings, and under `tools/` the run configurations, the Rattle Goals window and the calls of `antt` |
 | `frontend/` | User interface only |
 | `src/test/` | All tests |
 | `docs/` | The plan |

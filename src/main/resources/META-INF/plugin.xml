@@ -26,10 +26,32 @@
             <li>Between the two: <code>specs.x</code>, <code>types.X</code> and <code>ghost</code> imports in a
                 clause lead into AnTT; the names that the build writes lead from the proofs to the functions;
                 arrows in the gutter tie a function to its proofs and a loop to its invariant</li>
+            <li>Tools: run configurations for <code>bazel build</code>, <code>run</code>, <code>test</code>
+                and the trial <code>TARGET.dev</code>; the Rattle Goals window with each function's open
+                goals and what they may use; AnTT's own check of a library's files, with the goals of
+                their holes; formatting by <code>rattle_format</code> and <code>antt fmt</code></li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.5.0</h3>
+        <ul>
+            <li>Settings | Languages &amp; Frameworks | Rattle: where <code>bazel</code>, <code>rattle</code>,
+                <code>antt</code> and <code>rattle_format</code> are; each is looked for if it is not set</li>
+            <li>Run configurations: <code>bazel build</code>, <code>run</code>, <code>test</code>, the trial
+                <code>bazel run TARGET.dev</code> with <code>--only</code>, and
+                <code>rattle build --unproved</code>; arrows in the gutter at <code>main</code> and at each
+                <code>#[test]</code>; "Check NAME" on any function</li>
+            <li>The Rattle Goals window: after a build or a trial, each error and each function's open
+                goals, with the facts that every goal may use; the goals are marked in the code, and what
+                the compiler offers to paste goes into <code>proofs/</code> by one action</li>
+            <li>The places that the compiler names in a console are links</li>
+            <li>In a proof, <code>known.</code> is completed with the steps that the last check printed</li>
+            <li>AnTT: a file of a library with an <code>antt-project.json</code> is checked by
+                <code>antt</code> when it is saved, with its errors and the goal of each hole; "Type or Goal
+                by AnTT" asks about the place of the caret</li>
+            <li>Reformat Code by <code>rattle_format</code> and <code>antt fmt</code>, if Settings say so</li>
+        </ul>
         <h3>0.4.0</h3>
         <ul>
             <li>Rattle: the types of expressions and variables are worked out, so completion after a dot

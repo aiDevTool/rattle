@@ -178,10 +178,31 @@ Inline Variable — на 55 файлах библиотеки ~500 примен�
 - Внешнее форматирование: `rattlefmt` (tools/format), `antt fmt`.
 - `rattle expand` — просмотр раскрытия макросов.
 
+Выпущено в 0.5.0 (1611 тестов). Настройки тулчейна с автопоиском (`PATH`, затем сборки из клона Rattle).
+Run-конфигурации «Rattle»: `bazel build/run/test`, `bazel run TARGET.dev [-- --only PREFIX]`,
+`rattle build --unproved` (список крейтов — по рецепту README); gutter у `main` и `#[test]`, «Check NAME» у
+любой функции, запуск правила из `BUILD.bazel`. Разбор вывода компилятора (`RattleOutput`) написан по его
+исходникам — `cli/src/render.rt`, `cli/rattle/src/sources.rt`, `prover/src/generated/answers.rt`,
+`proof-terms/src/terms/text*.rt`: ошибки с местами, цели с накопленными фактами (`-- no longer known`),
+«текст для вставки». На нём — окно **Rattle Goals**, разметка целей в редакторе до правки файла, ссылки в
+консоли, вставка заготовок в `proofs/`, и перенесённое из M3: `known.STEP` и поля шага в completion берутся из
+вывода последней проверки. AnTT: `antt` собран локально Cargo'м (на macOS работает, только без кеша), поэтому
+эта часть проверена на настоящем бинарнике: внешний аннотатор через `antt report --allow-holes` (JSON: ошибки,
+цели дырок с контекстом, пробы `{! e !}`), действие «Type or Goal by AnTT» через `antt info --json`,
+форматирование через `antt fmt --stdout`; `rattle_format` — тем же сервисом.
+
+Не сделано и почему: `antt lsp` — сервер даёт только диагностику, hover, definition и formatting, то есть то же,
+что уже взято из `report`/`info`/`fmt`, а LSP API платформы есть не во всех IDE; refine/split — их нет ни в CLI,
+ни в LSP (только Rust-API `Surface::split/refine`); `rattle expand` и иконки у правил `BUILD.bazel` — перенесены
+в M5; проверка `specs/` и `proofs/` крейта через `antt` невозможна — у крейта нет `antt-project.json`, это
+делает `NAME.dev`. Разбор вывода `rattle` и run-конфигурации на настоящем компиляторе не запускались (он
+только под x86-64 Linux) — проверены тестами на тексте, составленном по его исходникам.
+
 ### M5 — доводка
 
 - Structural Search, spellchecker, TODO-индекс, Copyright, дубликаты, Grazie в комментариях.
 - Рефакторинги Change Signature, Move, Inline Function.
+- `rattle expand` — просмотр раскрытия макросов; gutter-иконки у правил `BUILD.bazel`.
 - Раскрытие `macro_rules!` внутри IDE.
 - Производительность на корпусе (20 тыс. файлов AnTT), Remote Dev, локализация сообщений.
 
@@ -199,4 +220,5 @@ Cargo и crates.io, отладчик и профайлер (у исполняе�
 ## 5. Открытые вопросы к владельцу
 
 1. Marketplace: токен публикации, имя вендора, лицензия плагина.
-2. Есть ли Linux-машина с собранным `rattle` — для проверки этапа M4 на настоящем выводе компилятора.
+2. Есть ли Linux-машина с собранным `rattle` — чтобы прогнать run-конфигурации и окно Rattle Goals из 0.5.0 на
+   настоящем выводе компилятора (сейчас разбор проверен только по его исходникам).

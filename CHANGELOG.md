@@ -4,6 +4,46 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
+### Added
+
+- Settings | Languages & Frameworks | Rattle: where `bazel`, `rattle`, `antt`, `rattle_format` and the
+  checkout of Rattle's repository are. Each one that is left empty is looked for on `PATH`, and then
+  where the checkout builds it. The paths are kept in the workspace file, since they are one machine's.
+- Run configurations of the kind "Rattle", for a Bazel target such as `//tests/programs/cat`:
+  `bazel build`, which alone gives a verdict; `bazel run`; `bazel test`; `bazel run TARGET.dev`, the
+  trial that rechecks what changed, with `--only` for the functions whose names in proofs start so;
+  and `rattle build --unproved`, with the crates below the target listed after the recipe of Rattle's
+  README.
+- An arrow in the gutter at `main` of a `rattle_binary` and at each `#[test]` whose crate has a
+  `rattle_test`. Run on any function's header offers "Check NAME", the trial of that function alone,
+  and on a rule of a `BUILD.bazel` its trial, build, run or test.
+- In a console, the places that the compiler names (`--> PATH:LINE:COLUMN`, and a note's `at`) are
+  links, found under the folder of the build or by the path's end in the project.
+- The Rattle Goals window. When a build or a trial ends, it lists each error, and for each function
+  the goals that are left open: a goal's claim, the line that asks for it, the compiler's remarks, and
+  every fact that the goal may use, kept up as the output adds and takes back entries. Double click
+  goes to the code. What the compiler offers to paste ("answer each goal in proofs/, like this:") is a
+  row too, and Paste Into Proofs writes it into `proofs/Lib.antt` or `proofs/Invariants.antt`: the
+  imports among the file's own, the declarations at its end, and the two header lines if the file is
+  new.
+- The errors and the open goals of the last check are marked in the code, each goal at its line, until
+  the file is edited.
+- In a proof, `known.` is completed with the steps that the last check printed for the function's
+  goals, such as `if-x-y`, `push` or `loop-i`, and a step with its fields, as `known.push.ensures`.
+  The compiler names a step after the code's shape, so its output is where these names are to be had.
+- AnTT's own check of a file of a library that has an `antt-project.json`: `antt report --allow-holes`
+  runs when the file is saved, and the editor shows its errors, and at each hole the goal with its
+  context, and whether the term of a probe `{! e !}` fits. A crate's `specs/` and `proofs/` are no such
+  library, so those are the build's to check.
+- "Type or Goal by AnTT" (Ctrl+Alt+Shift+T, and in the editor's menu) asks `antt info` what stands at
+  the caret or in the selection: a name's type as declared and as it is used there, a term's type, a
+  hole's goal.
+- Reformat Code can use the tools' own formatters for a whole file, if Settings say so:
+  `rattle_format` for Rattle and `antt fmt` for AnTT. A text that the tool refuses stays as it is, and
+  a notification has the tool's words.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
