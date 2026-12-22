@@ -111,7 +111,8 @@ class RattleNamesValidator : NamesValidator {
     }
 }
 
-class RattleRefactoringSupportProvider : RefactoringSupportProvider() {
+/** What every side of the IDE knows of refactoring Rattle. The backend's own provider adds its handlers to it. */
+open class RattleSharedRefactoringSupport : RefactoringSupportProvider() {
     /**
      * Renaming goes through the references, and not through the text alone: the `x` of `Point { x }` is a
      * field and a variable at once, and renaming one of them has to keep the other.

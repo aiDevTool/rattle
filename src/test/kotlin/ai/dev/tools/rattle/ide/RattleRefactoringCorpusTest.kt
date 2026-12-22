@@ -1,11 +1,14 @@
 package ai.dev.tools.rattle.ide
 
+import ai.dev.tools.rattle.ide.refactoring.RattleChangeSignatureHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleExtractFunctionHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleInlineFunctionHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleInlineVariableHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleIntroduceConstantHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleIntroduceParameterHandler
 import ai.dev.tools.rattle.ide.refactoring.RattleIntroduceVariableHandler
+import ai.dev.tools.rattle.ide.refactoring.RattleParameterChange
+import ai.dev.tools.rattle.ide.refactoring.RattleSignature
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFunction
@@ -128,8 +131,29 @@ class RattleRefactoringCorpusTest : BasePlatformTestCase() {
                     RattleInlineFunctionHandler().inlineElement(project, myFixture.editor, function as PsiElement)
                 }
             }
+            // Change Signature: the parameters turned round, and the first of them renamed.
+            val signed = PsiTreeUtil.findChildrenOfType(myFixture.file, RtFunction::class.java)
+                .filter { it.valueParameters.size >= 2 }.mapNotNull { it.nameIdentifier?.textOffset }.filterIndexed { i, _ -> i % 2 == 0 }.take(10)
+            for (offset in signed) {
+                attempt("Signature", "$relative:${line(offset)}", text) {
+                    myFixture.editor.caretModel.moveToOffset(offset)
+                    RattleChangeSignatureHandler.changeInTests = { before ->
+                        val turned = before.parameters.reversed()
+                        RattleSignature(
+                            before.name,
+                            turned.mapIndexed { i, it -> if (i == 0) RattleParameterChange(it.old, "turned_round", it.type) else it },
+                            before.returnType,
+                        )
+                    }
+                    try {
+                        RattleChangeSignatureHandler().invoke(project, myFixture.editor, myFixture.file, DataContext.EMPTY_CONTEXT)
+                    } finally {
+                        RattleChangeSignatureHandler.changeInTests = null
+                    }
+                }
+            }
         }
-        val names = handlers.map { it.first } + "Inline" + "InlineFunction"
+        val names = handlers.map { it.first } + "Inline" + "InlineFunction" + "Signature"
         println("Refactorings over ${sources.size} files in ${System.currentTimeMillis() - started} ms: " +
             names.joinToString(" ") { "$it ${applied[it] ?: 0} done/${refused[it] ?: 0} refused" })
         reasons.entries.sortedByDescending { it.value }.take(40).forEach { println("  ${it.value} × ${it.key}") }

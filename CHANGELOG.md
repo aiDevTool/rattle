@@ -12,6 +12,13 @@
   refuses, and says why, wherever the code could come to mean something else: a contract that the callers
   would lose, a `return` or a `?`, generic parameters, a trait's method, a call from another module, a
   receiver that would be computed twice.
+- Change Signature (Refactor | Change Signature, on a function or one of its calls): the name, the order,
+  names and types of the parameters, new parameters and ones taken away, and what the function returns.
+  Every call follows — its arguments go in the new order, and a new parameter gets the value given for
+  its callers, or its own name where the function calls itself. A trait's method changes together with
+  the methods of the impls that stand for it. `self` stays. A list that is written on lines stays on
+  lines, with its comments. It refuses to take away a parameter that is still used, to reorder under a
+  use of the function as a value, and a name that the function already uses.
 - Spelling is checked in Rattle's comments, declared names and quoted text, and in AnTT's comments and
   names. TODO comments of both languages are in the TODO window.
 

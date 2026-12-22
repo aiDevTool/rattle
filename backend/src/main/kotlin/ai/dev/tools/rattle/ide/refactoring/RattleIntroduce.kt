@@ -43,7 +43,8 @@ import com.intellij.refactoring.rename.inplace.VariableInplaceRenamer
 import com.intellij.refactoring.util.CommonRefactoringUtil
 
 /** The refactorings of Rattle that the platform asks a language for by name. */
-class RattleRefactoringSupportProvider : RefactoringSupportProvider() {
+/** The platform asks only the first provider of a language, so this one comes first and keeps what the shared one says. */
+class RattleRefactoringSupportProvider : ai.dev.tools.rattle.resolve.RattleSharedRefactoringSupport() {
     override fun getIntroduceVariableHandler(): RefactoringActionHandler = RattleIntroduceVariableHandler()
 
     override fun getIntroduceConstantHandler(): RefactoringActionHandler = RattleIntroduceConstantHandler()
@@ -51,6 +52,8 @@ class RattleRefactoringSupportProvider : RefactoringSupportProvider() {
     override fun getIntroduceParameterHandler(): RefactoringActionHandler = RattleIntroduceParameterHandler()
 
     override fun getExtractMethodHandler(): RefactoringActionHandler = RattleExtractFunctionHandler()
+
+    override fun getChangeSignatureHandler(): com.intellij.refactoring.changeSignature.ChangeSignatureHandler = RattleChangeSignatureHandler()
 }
 
 /** A use of a variable in a piece of code: the variable's declaration, and the path that names it. */
