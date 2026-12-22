@@ -49,6 +49,10 @@
 - An arrow in the gutter leads from a function to the definitions of its crate's `proofs` that answer
   for it (`find : find-given`, `find-miss : needs.find-returns-clause-miss-goal`), and from such a
   definition back to the function.
+- A loop and its invariant are tied: the field `loop-i` (also `loop-i-measure`) of a proof's record leads
+  to the loop that the build names `i` — by its label, its `for` variable or the first variable of its
+  `while` condition — with arrows in the gutter both ways. Renaming the variable or the label rewrites
+  the field.
 - Renaming a module renames its file, and the reverse: `mod x;` with `x.rt` or the folder of `x/mod.rt`,
   and `mod B` with `B.antt` or the folder of `B/Lib.antt`.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the

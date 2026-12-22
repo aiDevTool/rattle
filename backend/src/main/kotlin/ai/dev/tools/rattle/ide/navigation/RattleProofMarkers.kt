@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.ide.navigation
 
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.psi.AnttDefinedName
+import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtFunction
 import ai.dev.tools.rattle.resolve.RtProofs
@@ -16,7 +17,18 @@ class RattleProofLineMarkerProvider : RelatedItemLineMarkerProvider() {
     override fun getName(): String = "Rattle functions and their proofs"
 
     override fun collectNavigationMarkers(element: PsiElement, result: MutableCollection<in RelatedItemLineMarkerInfo<*>>) {
-        if (element.node.elementType !== RtTokens.IDENTIFIER) return
+        val type = element.node.elementType
+        if (type === RtTokens.FOR || type === RtTokens.WHILE || type === RtTokens.LOOP) {
+            val loop = element.parent
+            if (!RtProofs.isLoop(loop)) return
+            val fields = RtProofs.invariants(loop)
+            if (fields.isEmpty()) return
+            result += NavigationGutterIconBuilder.create(AllIcons.Gutter.ImplementedMethod)
+                .setTargets(fields).setTooltipText("Has an invariant: '${fields.first().referenceName}'")
+                .setPopupTitle("Invariants of the loop").createLineMarkerInfo(element)
+            return
+        }
+        if (type !== RtTokens.IDENTIFIER) return
         val function = element.parent as? RtFunction ?: return
         if (function.nameIdentifier !== element) return
         val proofs = RtProofs.of(function)
@@ -33,6 +45,14 @@ class AnttProofLineMarkerProvider : RelatedItemLineMarkerProvider() {
 
     override fun collectNavigationMarkers(element: PsiElement, result: MutableCollection<in RelatedItemLineMarkerInfo<*>>) {
         if (element.node.elementType !== AnttTokens.NAME) return
+        val field = element.parent as? AnttNameRef
+        if (field != null) {
+            val loops = RtProofs.loopTargets(field)
+            if (loops.isEmpty()) return
+            result += NavigationGutterIconBuilder.create(AllIcons.Gutter.ImplementingMethod)
+                .setTargets(loops).setTooltipText(RattleProofMarkers.loopTooltip(field.referenceName)).createLineMarkerInfo(element)
+            return
+        }
         val name = element.parent as? AnttDefinedName ?: return
         val functions = RtProofs.functions(name)
         if (functions.isEmpty()) return
@@ -43,6 +63,13 @@ class AnttProofLineMarkerProvider : RelatedItemLineMarkerProvider() {
 }
 
 object RattleProofMarkers {
+    /** What a field `loop-NAME..` of a proof's record says of its loop. */
+    fun loopTooltip(field: String): String = when (field.removePrefix("loop-").substringAfter('-', "")) {
+        "" -> "Is the invariant of a loop"
+        "measure" -> "Is the measure of a loop"
+        else -> "Is about a loop"
+    }
+
     fun tooltip(proofs: List<AnttDefinedName>): String =
         if (proofs.size == 1) "Has a proof: '${proofs[0].name}'" else "Has ${proofs.size} proofs"
 }

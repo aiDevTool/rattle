@@ -101,6 +101,28 @@ class RtAnttCorpusTest : BasePlatformTestCase() {
         assertTrue(proved > 50)
     }
 
+    /** How many of the fields `loop-NAME` of the proofs' records lead to a loop of their function. */
+    fun `test the invariants lead to their loops`() {
+        if (library == null) {
+            println("no corpus")
+            return
+        }
+        val files = addCrates()
+        var fields = 0
+        val lost = ArrayList<String>()
+        for (file in files.filterIsInstance<AnttFile>()) {
+            for (ref in PsiTreeUtil.findChildrenOfType(file, ai.dev.tools.rattle.antt.psi.AnttNameRef::class.java)) {
+                if (!ref.referenceName.startsWith("loop-") || ref.qualifier != null) continue
+                if (PsiTreeUtil.nextVisibleLeaf(ref)?.text != "=") continue
+                fields++
+                if (RtProofs.loopTargets(ref).isEmpty()) lost += "${file.name}:${ref.referenceName}"
+            }
+        }
+        println("Loops: $fields fields, ${lost.size} lost: ${lost.take(30)}")
+        assertTrue(fields > 20)
+        assertTrue("lost ${lost.size} of $fields", lost.size * 100 <= fields * 5)
+    }
+
     fun `test the names between a crate's Rattle and its AnTT resolve`() {
         if (library == null) {
             println("no corpus")

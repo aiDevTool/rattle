@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.antt.resolve
 
+import ai.dev.tools.rattle.psi.RtLabelDecl
 import ai.dev.tools.rattle.antt.lexer.AnttLexer
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.project.AnttProjects
@@ -176,6 +177,8 @@ class AnttReferencesSearch : QueryExecutorBase<PsiReference, ReferencesSearch.Se
                     else -> return
                 }
             }
+            // A label names its loop in the proofs without its `'`: `loop-scan` for `'scan`.
+            is RtLabelDecl -> element.name?.removePrefix("'")?.let { listOf("loop-$it", "loop-$it-measure") } ?: return
             else -> return
         }
         val project = element.project

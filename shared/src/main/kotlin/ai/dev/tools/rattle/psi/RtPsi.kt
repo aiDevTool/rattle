@@ -3,6 +3,7 @@ package ai.dev.tools.rattle.psi
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.resolve.RtBindings
 import ai.dev.tools.rattle.resolve.RtCrates
+import ai.dev.tools.rattle.resolve.RtProofs
 import com.intellij.icons.AllIcons
 import com.intellij.lang.ASTNode
 import com.intellij.navigation.ItemPresentation
@@ -59,7 +60,10 @@ abstract class RtNamedElementImpl(node: ASTNode) : RtElement(node), RtNamedEleme
         val isLocal = this is RtBindingPat || this is RtLabelDecl || this is RtLifetimeParameter || this is RtTypeParameter ||
             this is RtConstParameter || this is RtLevelParameter
         if (!isLocal) return super.getUseScope()
-        return LocalSearchScope(PsiTreeUtil.getParentOfType(this, RtItem::class.java) ?: containingFile)
+        val item = PsiTreeUtil.getParentOfType(this, RtItem::class.java) ?: containingFile
+        // What names a loop is also written in the proofs, as the field `loop-i` of the function's invariants.
+        val proofs = if (this is RtBindingPat || this is RtLabelDecl) RtProofs.filesNaming(this) else emptyList()
+        return if (proofs.isEmpty()) LocalSearchScope(item) else LocalSearchScope(arrayOf(item, *proofs.toTypedArray()))
     }
 
     override val icon: Icon? get() = null

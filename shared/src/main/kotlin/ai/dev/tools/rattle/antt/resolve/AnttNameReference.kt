@@ -4,6 +4,7 @@ import ai.dev.tools.rattle.antt.psi.AnttDefinedName
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.resolve.RtAnttBridge
+import ai.dev.tools.rattle.resolve.RtProofs
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiElementResolveResult
@@ -34,10 +35,11 @@ class AnttNameReference(element: AnttNameRef) :
             val parts = written.split('-').toMutableList()
             val root = RtAnttBridge.crateRoot(target)
             val index = root?.let { RtAnttBridge.generatedPart(it, written) }
-                ?: parts.lastIndexOf(target.name).takeIf { it >= 0 }
+                ?: parts.lastIndexOf(target.name?.removePrefix("'")).takeIf { it >= 0 }
                 ?: return element
-            if (parts[index] != target.name) return element
-            parts[index] = plain
+            // A label has its `'` in Rattle alone: `'scan` is the loop of `loop-scan`.
+            if (parts[index] != target.name?.removePrefix("'")) return element
+            parts[index] = plain.removePrefix("'")
             (element.firstChild?.node as? LeafElement)?.replaceWithText(parts.joinToString("-"))
             return element
         }
@@ -67,7 +69,8 @@ class AnttNameReference(element: AnttNameRef) :
 
     private companion object {
         val RESOLVER = ResolveCache.PolyVariantResolver<AnttNameReference> { reference, _ ->
-            AnttResolver.resolve(reference.element, AnttResolveContext())
+            // A field of what a function is given names nothing in AnTT's own text: the build writes it for a loop.
+            AnttResolver.resolve(reference.element, AnttResolveContext()).ifEmpty { RtProofs.loopTargets(reference.element) }
                 .map { PsiElementResolveResult(it) }.toTypedArray()
         }
     }
