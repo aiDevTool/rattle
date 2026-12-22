@@ -20,6 +20,8 @@
   literal or a pattern, of imports, attributes and derives, and of the keywords and clauses that fit the place.
 - Rattle: Quick Documentation with the declaration, its module, its doc comment, its contract and what
   its `#[total]`-like attributes promise.
+- Rattle: Parameter Info in the calls of functions, methods, tuple structs and tuple variants, and
+  Go to Type Declaration from a variable, a parameter, a field, a constant or a function.
 - Rattle: the arguments of a macro that are expressions, as in `assert!(a < b)`, are parsed, so that the
   names in them are found and renamed.
 

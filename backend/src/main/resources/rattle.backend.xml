@@ -25,5 +25,8 @@
                                 implementationClass="ai.dev.tools.rattle.ide.completion.RattleCompletionContributor"/>
         <lang.documentationProvider language="Rattle"
                                     implementationClass="ai.dev.tools.rattle.ide.docs.RattleDocumentationProvider"/>
+        <codeInsight.parameterInfo language="Rattle"
+                                   implementationClass="ai.dev.tools.rattle.ide.hints.RattleParameterInfoHandler"/>
+        <typeDeclarationProvider implementation="ai.dev.tools.rattle.ide.navigation.RattleTypeDeclarationProvider"/>
     </extensions>
 </idea-plugin>
