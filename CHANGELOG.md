@@ -4,6 +4,29 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
+### Added
+
+- The plugin runs `macro_rules!` macros. A call is matched against the macro's rules as the compiler does
+  it: each fragment (`expr`, `ty`, `pat`, `path`, `item`, `stmt` and the rest) ends where Rattle's grammar
+  says, and a `$( .. )*` is taken as often as the rest of the rule allows. What a rule writes is read as
+  code that stands where the call does, so it sees the variables and the items around the call. A
+  variable inside a clause's AnTT text is replaced too, and `$crate` is the macro's own crate.
+- What a macro writes counts as declared. The functions, types and impls of a call among the items, or
+  inside an `impl` or a `trait`, are found by Go to Declaration, completion, the types and the inspections,
+  and navigation to one of them goes to the call. The methods that a macro gives to `u8`, `usize` and
+  the like are found from other files as well, when the macro is defined in the file that calls it.
+- The type of a macro's call that is an expression or a type is that of what the macro writes.
+- Show Macro Expansion (Ctrl+Alt+Shift+M, and in the editor's menu) shows what the call at the caret
+  turns into, with the macros that it calls run too, and its lines indented.
+- The intention "Expand NAME!" at a call's name replaces the call with what the macro writes.
+
+### Changed
+
+- Of the method calls in Rattle's own library, 96% now resolve (89% before): most of what was missing
+  is written by macros. Each of the 739 calls of the library's own macros expands to code that parses.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
