@@ -49,6 +49,8 @@
   that one branch of an `if` or one arm of a `match` uses up and another leaves, and one that is only
   borrowed before its scope ends. It says nothing where it can't tell, as in a loop, a closure or a
   macro's tokens.
+- In Remote Development the pairing of brackets, AnTT's signs by their short names, Enter in a doc
+  comment and Backspace in an empty pair are answered by the client, with no trip to the host.
 - The plugin's messages can be translated: the texts of inspections, intentions, refactorings, the
   parsers, the run configurations and the settings are in `messages/RattleBundle.properties` and
   `messages/RattleSharedBundle.properties`, and the XML names inspections and actions by their keys.

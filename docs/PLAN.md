@@ -214,7 +214,12 @@ Bazel в госте нет; стадии 3–5 бутстрапа (оптими�
 ### M5 — доводка
 
 - Structural Search, Copyright, дубликаты.
-- Remote Dev.
+- Remote Dev: обработчики набора (`RattleTypedHandler`, `RattleBackspaceHandler`, `RattleDocEnterHandler`,
+  `AnttSymbolTypedHandler`) живут во `frontend` — по списку «Frontend APIs» документации SDK, PSI им даёт `shared`.
+  `runIde` в раздельном режиме (2026-12-24): и хост, и клиент (JBC-262) пишут `Loaded custom plugins: Rattle`,
+  ошибок в логах нет. Сам набор в клиенте руками не проверялся. Окно Rattle Goals, настройки и диалог Change
+  Signature остаются в `backend` и рисуются с хоста: перенос во `frontend` требует RPC (`@Rpc`, DTO в `shared`)
+  ради данных, которые есть только на хосте (пути инструментов, вывод `rattle`), — не делается, пока не мешает.
 - Производительность на корпусе AnTT измерена (`AnttPerformanceCorpusTest`), правок не потребовалось: в корпусе
   41 тыс. файлов, 515 МБ (из них 335 МБ — перевод Mathlib). Чтение (лексер + дерево + имена для индекса) идёт
   8–10 МБ/с на одном ядре без провалов на больших файлах (три крупнейших — 19 МБ/с), то есть индексация всего
