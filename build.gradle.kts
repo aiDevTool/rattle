@@ -45,6 +45,8 @@ tasks.test {
     val corpus = providers.gradleProperty("rattle.corpus")
         .orElse(layout.projectDirectory.dir("reference/rattle-lang").asFile.absolutePath)
     systemProperty("rattle.corpus", corpus.get())
+    // `-Prattle.spacing.write=FILE` has RattleSpacingCorpusTest write the formatter's table of spaces anew.
+    providers.gradleProperty("rattle.spacing.write").orNull?.let { systemProperty("rattle.spacing.write", it) }
     maxHeapSize = "2g"
 }
 

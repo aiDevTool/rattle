@@ -1,0 +1,1593 @@
+0	Rt:! Rt:&
+0	Rt:! Rt:(
+0	Rt:! Rt:)
+0	Rt:! Rt:*
+0	Rt:! Rt:;
+0	Rt:! Rt:>
+0	Rt:! Rt:IDENTIFIER | IMPL_ITEM
+1	Rt:! Rt:IDENTIFIER | MACRO_RULES
+0	Rt:! Rt:IDENTIFIER | UNARY_EXPR
+0	Rt:! Rt:INTEGER_LITERAL
+0	Rt:! Rt:STRING_LITERAL
+0	Rt:! Rt:[
+0	Rt:! Rt:crate
+0	Rt:! Rt:self
+0	Rt:! Rt:super
+0	Rt:! Rt:unsafe
+1	Rt:! Rt:{
+1	Rt:!= Rt:!
+1	Rt:!= Rt:&
+1	Rt:!= Rt:(
+1	Rt:!= Rt:*
+1	Rt:!= Rt:-
+1	Rt:!= Rt:BYTE_LITERAL
+1	Rt:!= Rt:CHAR_LITERAL
+1	Rt:!= Rt:FLOAT_LITERAL
+1	Rt:!= Rt:IDENTIFIER
+1	Rt:!= Rt:INTEGER_LITERAL
+1	Rt:!= Rt:STRING_LITERAL
+1	Rt:!= Rt:[
+1	Rt:!= Rt:if
+1	Rt:!= Rt:self
+1	Rt:!= Rt:true
+0	Rt:# Rt:!
+0	Rt:# Rt:[
+1	Rt:% Rt:&
+1	Rt:% Rt:(
+1	Rt:% Rt:-
+1	Rt:% Rt:FLOAT_LITERAL
+1	Rt:% Rt:IDENTIFIER
+1	Rt:% Rt:INTEGER_LITERAL
+1	Rt:% Rt:self
+1	Rt:%= Rt:IDENTIFIER
+1	Rt:& Rt:! | BINARY_EXPR
+0	Rt:& Rt:! | REF_EXPR
+1	Rt:& Rt:& | BINARY_EXPR
+0	Rt:& Rt:& | REF_EXPR
+0	Rt:& Rt:& | REF_PAT
+0	Rt:& Rt:& | REF_TYPE
+1	Rt:& Rt:( | BINARY_EXPR
+0	Rt:& Rt:( | REF_EXPR
+0	Rt:& Rt:( | REF_PAT
+0	Rt:& Rt:( | REF_TYPE
+1	Rt:& Rt:* | BINARY_EXPR
+0	Rt:& Rt:* | REF_EXPR
+0	Rt:& Rt:* | REF_TYPE
+0	Rt:& Rt:-
+0	Rt:& Rt:<
+0	Rt:& Rt:BYTE_LITERAL
+0	Rt:& Rt:BYTE_STRING_LITERAL
+0	Rt:& Rt:CHAR_LITERAL
+0	Rt:& Rt:FLOAT_LITERAL
+1	Rt:& Rt:IDENTIFIER | BINARY_EXPR
+0	Rt:& Rt:IDENTIFIER | REF_EXPR
+0	Rt:& Rt:IDENTIFIER | REF_PAT
+0	Rt:& Rt:IDENTIFIER | REF_TYPE
+1	Rt:& Rt:INTEGER_LITERAL | BINARY_EXPR
+0	Rt:& Rt:INTEGER_LITERAL | REF_EXPR
+0	Rt:& Rt:LIFETIME
+0	Rt:& Rt:STRING_LITERAL
+0	Rt:& Rt:Self
+0	Rt:& Rt:[
+0	Rt:& Rt:_
+0	Rt:& Rt:const
+0	Rt:& Rt:crate
+0	Rt:& Rt:dyn
+0	Rt:& Rt:false
+0	Rt:& Rt:fn
+0	Rt:& Rt:for
+1	Rt:& Rt:if | BINARY_EXPR
+0	Rt:& Rt:if | REF_EXPR
+0	Rt:& Rt:impl
+1	Rt:& Rt:match | BINARY_EXPR
+0	Rt:& Rt:match | REF_EXPR
+0	Rt:& Rt:move
+0	Rt:& Rt:mut
+0	Rt:& Rt:pin
+0	Rt:& Rt:raw
+1	Rt:& Rt:self | BINARY_EXPR
+0	Rt:& Rt:self | REF_EXPR
+0	Rt:& Rt:self | SELF_PARAMETER
+0	Rt:& Rt:super
+0	Rt:& Rt:true
+1	Rt:& Rt:unsafe
+0	Rt:& Rt:{
+0	Rt:& Rt:|
+0	Rt:& Rt:||
+1	Rt:&& Rt:!
+1	Rt:&& Rt:&
+1	Rt:&& Rt:(
+1	Rt:&& Rt:*
+1	Rt:&& Rt:-
+1	Rt:&& Rt:<
+1	Rt:&& Rt:FLOAT_LITERAL
+1	Rt:&& Rt:IDENTIFIER
+1	Rt:&& Rt:INTEGER_LITERAL
+1	Rt:&& Rt:STRING_LITERAL
+1	Rt:&& Rt:[
+1	Rt:&& Rt:crate
+1	Rt:&& Rt:if
+1	Rt:&& Rt:let
+1	Rt:&& Rt:match
+1	Rt:&& Rt:return
+1	Rt:&& Rt:self
+1	Rt:&& Rt:super
+1	Rt:&& Rt:unsafe
+1	Rt:&= Rt:!
+1	Rt:&= Rt:&
+1	Rt:&= Rt:(
+1	Rt:&= Rt:IDENTIFIER
+1	Rt:&= Rt:if
+1	Rt:&= Rt:self
+0	Rt:( Rt:!
+0	Rt:( Rt:#
+0	Rt:( Rt:&
+0	Rt:( Rt:(
+0	Rt:( Rt:)
+0	Rt:( Rt:*
+0	Rt:( Rt:-
+0	Rt:( Rt:..
+0	Rt:( Rt:..=
+0	Rt:( Rt:::
+0	Rt:( Rt:<
+0	Rt:( Rt:BYTE_LITERAL
+0	Rt:( Rt:BYTE_STRING_LITERAL
+0	Rt:( Rt:CHAR_LITERAL
+0	Rt:( Rt:C_STRING_LITERAL
+0	Rt:( Rt:FLOAT_LITERAL
+0	Rt:( Rt:IDENTIFIER
+0	Rt:( Rt:INTEGER_LITERAL
+0	Rt:( Rt:RAW_BYTE_STRING_LITERAL
+0	Rt:( Rt:RAW_STRING_LITERAL
+0	Rt:( Rt:STRING_LITERAL
+0	Rt:( Rt:Self
+0	Rt:( Rt:[
+0	Rt:( Rt:_
+0	Rt:( Rt:async
+0	Rt:( Rt:const
+0	Rt:( Rt:crate
+0	Rt:( Rt:dyn
+0	Rt:( Rt:false
+0	Rt:( Rt:fn
+0	Rt:( Rt:for
+0	Rt:( Rt:if
+0	Rt:( Rt:impl
+0	Rt:( Rt:in
+0	Rt:( Rt:let
+0	Rt:( Rt:match
+0	Rt:( Rt:move
+0	Rt:( Rt:mut
+0	Rt:( Rt:pin
+0	Rt:( Rt:pub
+0	Rt:( Rt:ref
+0	Rt:( Rt:return
+0	Rt:( Rt:self
+0	Rt:( Rt:super
+0	Rt:( Rt:true
+0	Rt:( Rt:unsafe
+0	Rt:( Rt:{
+0	Rt:( Rt:|
+0	Rt:( Rt:||
+1	Rt:) Rt:!=
+1	Rt:) Rt:%
+1	Rt:) Rt:&
+1	Rt:) Rt:&&
+0	Rt:) Rt:(
+0	Rt:) Rt:)
+1	Rt:) Rt:*
+1	Rt:) Rt:*=
+1	Rt:) Rt:+
+1	Rt:) Rt:+=
+0	Rt:) Rt:,
+1	Rt:) Rt:-
+1	Rt:) Rt:->
+0	Rt:) Rt:.
+0	Rt:) Rt:..
+0	Rt:) Rt:..=
+1	Rt:) Rt:/
+1	Rt:) Rt:/=
+0	Rt:) Rt::
+0	Rt:) Rt:;
+1	Rt:) Rt:<
+1	Rt:) Rt:<<
+1	Rt:) Rt:<=
+1	Rt:) Rt:=
+1	Rt:) Rt:==
+1	Rt:) Rt:=>
+1	Rt:) Rt:> | BINARY_EXPR
+0	Rt:) Rt:> | TYPE_ARGUMENT_LIST
+0	Rt:) Rt:> | TYPE_PARAMETER_LIST
+0	Rt:) Rt:> | TYPE_QUALIFIER
+1	Rt:) Rt:>=
+1	Rt:) Rt:>>
+0	Rt:) Rt:?
+1	Rt:) Rt:IDENTIFIER
+0	Rt:) Rt:[
+0	Rt:) Rt:]
+1	Rt:) Rt:^
+1	Rt:) Rt:as
+1	Rt:) Rt:asm
+1	Rt:) Rt:const
+1	Rt:) Rt:else
+1	Rt:) Rt:ensures
+1	Rt:) Rt:enum
+1	Rt:) Rt:fn
+1	Rt:) Rt:for
+1	Rt:) Rt:ghost
+1	Rt:) Rt:if
+1	Rt:) Rt:in
+1	Rt:) Rt:logic
+1	Rt:) Rt:mod
+1	Rt:) Rt:requires
+1	Rt:) Rt:static
+1	Rt:) Rt:struct
+1	Rt:) Rt:trait
+1	Rt:) Rt:type
+1	Rt:) Rt:unsafe
+1	Rt:) Rt:use
+1	Rt:) Rt:where
+1	Rt:) Rt:{
+1	Rt:) Rt:| | BINARY_EXPR
+1	Rt:) Rt:| | OR_PAT
+0	Rt:) Rt:| | VALUE_PARAMETER_LIST
+1	Rt:) Rt:||
+1	Rt:) Rt:}
+1	Rt:* Rt:!
+1	Rt:* Rt:& | BINARY_EXPR
+0	Rt:* Rt:& | UNARY_EXPR
+1	Rt:* Rt:( | BINARY_EXPR
+0	Rt:* Rt:( | UNARY_EXPR
+1	Rt:* Rt:* | BINARY_EXPR
+0	Rt:* Rt:* | UNARY_EXPR
+1	Rt:* Rt:-
+0	Rt:* Rt:;
+1	Rt:* Rt:< | BINARY_EXPR
+0	Rt:* Rt:< | UNARY_EXPR
+0	Rt:* Rt:BYTE_STRING_LITERAL
+1	Rt:* Rt:FLOAT_LITERAL
+1	Rt:* Rt:IDENTIFIER | BINARY_EXPR
+0	Rt:* Rt:IDENTIFIER | UNARY_EXPR
+1	Rt:* Rt:INTEGER_LITERAL | BINARY_EXPR
+0	Rt:* Rt:INTEGER_LITERAL | UNARY_EXPR
+0	Rt:* Rt:STRING_LITERAL
+0	Rt:* Rt:async
+0	Rt:* Rt:const
+1	Rt:* Rt:if
+0	Rt:* Rt:mut
+1	Rt:* Rt:self | BINARY_EXPR
+0	Rt:* Rt:self | UNARY_EXPR
+0	Rt:* Rt:unsafe
+0	Rt:* Rt:{
+0	Rt:* Rt:}
+1	Rt:*= Rt:&
+1	Rt:*= Rt:FLOAT_LITERAL
+1	Rt:*= Rt:IDENTIFIER
+1	Rt:*= Rt:INTEGER_LITERAL
+1	Rt:+ Rt:!
+1	Rt:+ Rt:&
+1	Rt:+ Rt:(
+1	Rt:+ Rt:*
+1	Rt:+ Rt:-
+1	Rt:+ Rt:?
+1	Rt:+ Rt:FLOAT_LITERAL
+1	Rt:+ Rt:IDENTIFIER
+1	Rt:+ Rt:INTEGER_LITERAL
+1	Rt:+ Rt:LIFETIME
+1	Rt:+ Rt:STRING_LITERAL
+1	Rt:+ Rt:Self
+1	Rt:+ Rt:for
+1	Rt:+ Rt:if
+1	Rt:+ Rt:self
+1	Rt:+ Rt:true
+1	Rt:+ Rt:use
+1	Rt:+ Rt:{
+1	Rt:+= Rt:!
+1	Rt:+= Rt:&
+1	Rt:+= Rt:(
+1	Rt:+= Rt:*
+1	Rt:+= Rt:IDENTIFIER
+1	Rt:+= Rt:INTEGER_LITERAL
+1	Rt:+= Rt:STRING_LITERAL
+1	Rt:+= Rt:[
+1	Rt:+= Rt:if
+1	Rt:+= Rt:match
+1	Rt:+= Rt:self
+1	Rt:, Rt:!
+1	Rt:, Rt:#
+1	Rt:, Rt:&
+1	Rt:, Rt:(
+0	Rt:, Rt:)
+1	Rt:, Rt:*
+1	Rt:, Rt:-
+1	Rt:, Rt:..
+1	Rt:, Rt:..=
+1	Rt:, Rt:::
+1	Rt:, Rt:<
+1	Rt:, Rt:BYTE_LITERAL
+1	Rt:, Rt:BYTE_STRING_LITERAL
+1	Rt:, Rt:CHAR_LITERAL
+1	Rt:, Rt:C_STRING_LITERAL
+1	Rt:, Rt:FLOAT_LITERAL
+1	Rt:, Rt:IDENTIFIER
+1	Rt:, Rt:INTEGER_LITERAL
+1	Rt:, Rt:LIFETIME
+1	Rt:, Rt:RAW_BYTE_STRING_LITERAL
+1	Rt:, Rt:RAW_C_STRING_LITERAL
+1	Rt:, Rt:RAW_STRING_LITERAL
+1	Rt:, Rt:STRING_LITERAL
+1	Rt:, Rt:Self
+1	Rt:, Rt:[
+0	Rt:, Rt:]
+1	Rt:, Rt:_
+1	Rt:, Rt:break
+1	Rt:, Rt:const
+1	Rt:, Rt:crate
+1	Rt:, Rt:dyn
+1	Rt:, Rt:false
+1	Rt:, Rt:fn
+1	Rt:, Rt:for
+1	Rt:, Rt:ghost
+1	Rt:, Rt:if
+1	Rt:, Rt:impl
+1	Rt:, Rt:level
+1	Rt:, Rt:logic
+1	Rt:, Rt:match
+1	Rt:, Rt:move
+1	Rt:, Rt:mut
+1	Rt:, Rt:pin
+1	Rt:, Rt:pub
+1	Rt:, Rt:ref
+1	Rt:, Rt:self
+1	Rt:, Rt:super
+1	Rt:, Rt:true
+1	Rt:, Rt:unsafe
+1	Rt:, Rt:{
+1	Rt:, Rt:|
+1	Rt:, Rt:||
+1	Rt:- Rt:& | BINARY_EXPR
+0	Rt:- Rt:& | UNARY_EXPR
+1	Rt:- Rt:( | BINARY_EXPR
+0	Rt:- Rt:( | UNARY_EXPR
+1	Rt:- Rt:* | BINARY_EXPR
+0	Rt:- Rt:* | UNARY_EXPR
+0	Rt:- Rt:-
+1	Rt:- Rt:BYTE_LITERAL
+1	Rt:- Rt:CHAR_LITERAL
+1	Rt:- Rt:FLOAT_LITERAL | BINARY_EXPR
+0	Rt:- Rt:FLOAT_LITERAL | UNARY_EXPR
+1	Rt:- Rt:IDENTIFIER | BINARY_EXPR
+0	Rt:- Rt:IDENTIFIER | UNARY_EXPR
+1	Rt:- Rt:INTEGER_LITERAL | BINARY_EXPR
+0	Rt:- Rt:INTEGER_LITERAL | LITERAL_PAT
+0	Rt:- Rt:INTEGER_LITERAL | UNARY_EXPR
+1	Rt:- Rt:Self
+1	Rt:- Rt:if
+1	Rt:- Rt:self | BINARY_EXPR
+0	Rt:- Rt:self | UNARY_EXPR
+1	Rt:- Rt:unsafe
+1	Rt:-= Rt:&
+1	Rt:-= Rt:(
+1	Rt:-= Rt:*
+1	Rt:-= Rt:IDENTIFIER
+1	Rt:-= Rt:INTEGER_LITERAL
+1	Rt:-= Rt:if
+1	Rt:-= Rt:self
+1	Rt:-> Rt:!
+1	Rt:-> Rt:&
+1	Rt:-> Rt:(
+1	Rt:-> Rt:*
+1	Rt:-> Rt:<
+1	Rt:-> Rt:IDENTIFIER
+1	Rt:-> Rt:Self
+1	Rt:-> Rt:[
+1	Rt:-> Rt:_
+1	Rt:-> Rt:crate
+1	Rt:-> Rt:extern
+1	Rt:-> Rt:fn
+1	Rt:-> Rt:for
+1	Rt:-> Rt:impl
+1	Rt:-> Rt:super
+0	Rt:. Rt:IDENTIFIER
+0	Rt:. Rt:INTEGER_LITERAL
+0	Rt:. Rt:await
+0	Rt:.. Rt:(
+0	Rt:.. Rt:)
+0	Rt:.. Rt:*
+0	Rt:.. Rt:,
+0	Rt:.. Rt:-
+1	Rt:.. Rt:=>
+0	Rt:.. Rt:CHAR_LITERAL
+0	Rt:.. Rt:IDENTIFIER
+0	Rt:.. Rt:INTEGER_LITERAL
+0	Rt:.. Rt:STRING_LITERAL
+0	Rt:.. Rt:Self
+0	Rt:.. Rt:]
+0	Rt:.. Rt:crate
+1	Rt:.. Rt:if | MATCH_ARM
+0	Rt:.. Rt:if | RANGE_EXPR
+0	Rt:.. Rt:if | STRUCT_LITERAL_BODY
+0	Rt:.. Rt:self
+1	Rt:.. Rt:}
+0	Rt:..= Rt:-
+0	Rt:..= Rt:BYTE_LITERAL
+0	Rt:..= Rt:CHAR_LITERAL
+0	Rt:..= Rt:IDENTIFIER
+0	Rt:..= Rt:INTEGER_LITERAL
+0	Rt:..= Rt:self
+1	Rt:/ Rt:&
+1	Rt:/ Rt:(
+1	Rt:/ Rt:*
+1	Rt:/ Rt:-
+1	Rt:/ Rt:FLOAT_LITERAL
+1	Rt:/ Rt:IDENTIFIER
+1	Rt:/ Rt:INTEGER_LITERAL
+1	Rt:/ Rt:const
+1	Rt:/ Rt:if
+1	Rt:/ Rt:self
+1	Rt:/= Rt:IDENTIFIER
+1	Rt:/= Rt:INTEGER_LITERAL
+1	Rt:/= Rt:self
+1	Rt:: Rt:!
+1	Rt:: Rt:&
+1	Rt:: Rt:(
+1	Rt:: Rt:*
+1	Rt:: Rt:-
+1	Rt:: Rt:::
+1	Rt:: Rt:<
+1	Rt:: Rt:?
+1	Rt:: Rt:CHAR_LITERAL
+1	Rt:: Rt:FLOAT_LITERAL
+1	Rt:: Rt:IDENTIFIER
+1	Rt:: Rt:INTEGER_LITERAL
+1	Rt:: Rt:LIFETIME
+1	Rt:: Rt:STRING_LITERAL
+1	Rt:: Rt:Self
+1	Rt:: Rt:[
+1	Rt:: Rt:_
+1	Rt:: Rt:crate
+1	Rt:: Rt:extern
+1	Rt:: Rt:false
+1	Rt:: Rt:fn
+1	Rt:: Rt:for
+1	Rt:: Rt:if
+1	Rt:: Rt:impl
+1	Rt:: Rt:loop
+1	Rt:: Rt:match
+1	Rt:: Rt:mut
+1	Rt:: Rt:ref
+1	Rt:: Rt:self
+1	Rt:: Rt:super
+1	Rt:: Rt:true
+1	Rt:: Rt:unsafe
+1	Rt:: Rt:while
+1	Rt:: Rt:{
+1	Rt:: Rt:|
+0	Rt::: Rt:*
+0	Rt::: Rt:<
+0	Rt::: Rt:IDENTIFIER
+0	Rt::: Rt:super
+0	Rt::: Rt:{
+1	Rt:; Rt:&
+1	Rt:; Rt:(
+1	Rt:; Rt:*
+1	Rt:; Rt:-
+1	Rt:; Rt:<
+1	Rt:; Rt:FLOAT_LITERAL
+1	Rt:; Rt:IDENTIFIER
+1	Rt:; Rt:INTEGER_LITERAL
+1	Rt:; Rt:Self
+1	Rt:; Rt:[
+1	Rt:; Rt:_
+1	Rt:; Rt:async
+1	Rt:; Rt:break
+1	Rt:; Rt:continue
+1	Rt:; Rt:false
+1	Rt:; Rt:fn
+1	Rt:; Rt:if
+1	Rt:; Rt:let
+1	Rt:; Rt:loop
+1	Rt:; Rt:match
+1	Rt:; Rt:move
+1	Rt:; Rt:pub
+1	Rt:; Rt:return
+1	Rt:; Rt:self
+1	Rt:; Rt:true
+1	Rt:; Rt:type
+1	Rt:; Rt:unsafe
+1	Rt:; Rt:use
+1	Rt:; Rt:while
+1	Rt:; Rt:{
+1	Rt:; Rt:|
+1	Rt:; Rt:||
+1	Rt:; Rt:}
+0	Rt:< Rt:#
+1	Rt:< Rt:& | BINARY_EXPR
+0	Rt:< Rt:& | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:& | TYPE_QUALIFIER
+1	Rt:< Rt:( | BINARY_EXPR
+0	Rt:< Rt:( | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:( | TYPE_QUALIFIER
+1	Rt:< Rt:* | BINARY_EXPR
+0	Rt:< Rt:* | TYPE_ARGUMENT_LIST
+1	Rt:< Rt:- | BINARY_EXPR
+0	Rt:< Rt:- | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:<
+0	Rt:< Rt:>
+1	Rt:< Rt:CHAR_LITERAL
+1	Rt:< Rt:FLOAT_LITERAL
+1	Rt:< Rt:IDENTIFIER | BINARY_EXPR
+0	Rt:< Rt:IDENTIFIER | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:IDENTIFIER | TYPE_PARAMETER_LIST
+0	Rt:< Rt:IDENTIFIER | TYPE_QUALIFIER
+0	Rt:< Rt:IDENTIFIER | USE_BOUND
+1	Rt:< Rt:INTEGER_LITERAL | BINARY_EXPR
+0	Rt:< Rt:INTEGER_LITERAL | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:LIFETIME
+1	Rt:< Rt:STRING_LITERAL
+0	Rt:< Rt:Self
+1	Rt:< Rt:[ | BINARY_EXPR
+0	Rt:< Rt:[ | TYPE_ARGUMENT_LIST
+0	Rt:< Rt:[ | TYPE_QUALIFIER
+0	Rt:< Rt:_
+0	Rt:< Rt:const
+0	Rt:< Rt:crate
+0	Rt:< Rt:dyn
+0	Rt:< Rt:false
+0	Rt:< Rt:fn
+0	Rt:< Rt:for
+1	Rt:< Rt:if
+0	Rt:< Rt:impl
+0	Rt:< Rt:level
+1	Rt:< Rt:self
+0	Rt:< Rt:super
+0	Rt:< Rt:true
+0	Rt:< Rt:unsafe
+0	Rt:< Rt:{
+1	Rt:<< Rt:&
+1	Rt:<< Rt:(
+1	Rt:<< Rt:BYTE_LITERAL
+1	Rt:<< Rt:IDENTIFIER
+1	Rt:<< Rt:INTEGER_LITERAL
+1	Rt:<< Rt:self
+1	Rt:<<= Rt:&
+1	Rt:<<= Rt:IDENTIFIER
+1	Rt:<<= Rt:INTEGER_LITERAL
+1	Rt:<= Rt:!
+1	Rt:<= Rt:&
+1	Rt:<= Rt:(
+1	Rt:<= Rt:*
+1	Rt:<= Rt:-
+1	Rt:<= Rt:BYTE_LITERAL
+1	Rt:<= Rt:CHAR_LITERAL
+1	Rt:<= Rt:FLOAT_LITERAL
+1	Rt:<= Rt:IDENTIFIER
+1	Rt:<= Rt:INTEGER_LITERAL
+1	Rt:<= Rt:if
+1	Rt:<= Rt:self
+1	Rt:<= Rt:unsafe
+1	Rt:= Rt:!
+1	Rt:= Rt:&
+1	Rt:= Rt:(
+1	Rt:= Rt:*
+1	Rt:= Rt:-
+1	Rt:= Rt:<
+1	Rt:= Rt:BYTE_LITERAL
+1	Rt:= Rt:BYTE_STRING_LITERAL
+1	Rt:= Rt:CHAR_LITERAL
+1	Rt:= Rt:C_STRING_LITERAL
+1	Rt:= Rt:FLOAT_LITERAL
+1	Rt:= Rt:IDENTIFIER
+1	Rt:= Rt:INTEGER_LITERAL
+1	Rt:= Rt:LIFETIME
+1	Rt:= Rt:STRING_LITERAL
+1	Rt:= Rt:Self
+1	Rt:= Rt:[
+1	Rt:= Rt:async
+1	Rt:= Rt:const
+1	Rt:= Rt:crate
+1	Rt:= Rt:extern
+1	Rt:= Rt:false
+1	Rt:= Rt:fn
+1	Rt:= Rt:for
+1	Rt:= Rt:if
+1	Rt:= Rt:impl
+1	Rt:= Rt:loop
+1	Rt:= Rt:match
+1	Rt:= Rt:move
+1	Rt:= Rt:self
+1	Rt:= Rt:super
+1	Rt:= Rt:true
+1	Rt:= Rt:unsafe
+1	Rt:= Rt:{
+1	Rt:= Rt:|
+1	Rt:= Rt:||
+1	Rt:== Rt:!
+1	Rt:== Rt:&
+1	Rt:== Rt:(
+1	Rt:== Rt:*
+1	Rt:== Rt:-
+1	Rt:== Rt:<
+1	Rt:== Rt:BYTE_LITERAL
+1	Rt:== Rt:BYTE_STRING_LITERAL
+1	Rt:== Rt:CHAR_LITERAL
+1	Rt:== Rt:C_STRING_LITERAL
+1	Rt:== Rt:FLOAT_LITERAL
+1	Rt:== Rt:IDENTIFIER
+1	Rt:== Rt:INTEGER_LITERAL
+1	Rt:== Rt:STRING_LITERAL
+1	Rt:== Rt:[
+1	Rt:== Rt:crate
+1	Rt:== Rt:if
+1	Rt:== Rt:self
+1	Rt:=> Rt:!
+1	Rt:=> Rt:&
+1	Rt:=> Rt:(
+1	Rt:=> Rt:*
+1	Rt:=> Rt:-
+1	Rt:=> Rt:BYTE_STRING_LITERAL
+1	Rt:=> Rt:CHAR_LITERAL
+1	Rt:=> Rt:FLOAT_LITERAL
+1	Rt:=> Rt:IDENTIFIER
+1	Rt:=> Rt:INTEGER_LITERAL
+1	Rt:=> Rt:STRING_LITERAL
+1	Rt:=> Rt:Self
+1	Rt:=> Rt:[
+1	Rt:=> Rt:_
+1	Rt:=> Rt:break
+1	Rt:=> Rt:continue
+1	Rt:=> Rt:crate
+1	Rt:=> Rt:false
+1	Rt:=> Rt:if
+1	Rt:=> Rt:loop
+1	Rt:=> Rt:match
+1	Rt:=> Rt:return
+1	Rt:=> Rt:self
+1	Rt:=> Rt:super
+1	Rt:=> Rt:true
+1	Rt:=> Rt:unsafe
+1	Rt:=> Rt:{
+1	Rt:=> Rt:|
+1	Rt:> Rt:!
+1	Rt:> Rt:&
+1	Rt:> Rt:( | BINARY_EXPR
+0	Rt:> Rt:( | CALL_EXPR
+0	Rt:> Rt:( | FN_POINTER_TYPE
+0	Rt:> Rt:( | FUNCTION
+0	Rt:> Rt:( | METHOD_CALL_EXPR
+0	Rt:> Rt:( | PATH
+0	Rt:> Rt:( | STRUCT_ITEM
+0	Rt:> Rt:( | TUPLE_STRUCT_PAT
+1	Rt:> Rt:( | WHERE_PREDICATE
+0	Rt:> Rt:)
+1	Rt:> Rt:*
+1	Rt:> Rt:+
+0	Rt:> Rt:,
+1	Rt:> Rt:-
+0	Rt:> Rt:.
+0	Rt:> Rt::
+0	Rt:> Rt:::
+0	Rt:> Rt:;
+1	Rt:> Rt:<
+1	Rt:> Rt:= | ASSOC_TYPE_BINDING
+1	Rt:> Rt:= | CONSTANT
+1	Rt:> Rt:= | LET_STMT
+1	Rt:> Rt:= | STATIC_ITEM
+1	Rt:> Rt:= | TYPE_ALIAS
+0	Rt:> Rt:= | WHERE_PREDICATE
+0	Rt:> Rt:>
+1	Rt:> Rt:FLOAT_LITERAL
+1	Rt:> Rt:IDENTIFIER
+1	Rt:> Rt:INTEGER_LITERAL
+1	Rt:> Rt:Self
+1	Rt:> Rt:[
+0	Rt:> Rt:]
+1	Rt:> Rt:as
+1	Rt:> Rt:crate
+1	Rt:> Rt:ensures
+1	Rt:> Rt:fn
+1	Rt:> Rt:for
+1	Rt:> Rt:logic
+1	Rt:> Rt:self
+1	Rt:> Rt:super
+1	Rt:> Rt:where
+1	Rt:> Rt:{
+0	Rt:> Rt:|
+1	Rt:> Rt:}
+1	Rt:>= Rt:(
+1	Rt:>= Rt:*
+1	Rt:>= Rt:-
+1	Rt:>= Rt:BYTE_LITERAL
+1	Rt:>= Rt:FLOAT_LITERAL
+1	Rt:>= Rt:IDENTIFIER
+1	Rt:>= Rt:INTEGER_LITERAL
+1	Rt:>= Rt:if
+1	Rt:>= Rt:self
+1	Rt:>> Rt:&
+1	Rt:>> Rt:(
+1	Rt:>> Rt:*
+1	Rt:>> Rt:IDENTIFIER
+1	Rt:>> Rt:INTEGER_LITERAL
+1	Rt:>> Rt:self
+1	Rt:>>= Rt:IDENTIFIER
+1	Rt:>>= Rt:INTEGER_LITERAL
+1	Rt:? Rt:!=
+1	Rt:? Rt:%
+1	Rt:? Rt:&
+1	Rt:? Rt:&&
+0	Rt:? Rt:)
+1	Rt:? Rt:+
+0	Rt:? Rt:,
+0	Rt:? Rt:.
+0	Rt:? Rt:..
+1	Rt:? Rt:/
+0	Rt:? Rt:;
+1	Rt:? Rt:<
+1	Rt:? Rt:<<
+1	Rt:? Rt:<=
+1	Rt:? Rt:=
+1	Rt:? Rt:==
+1	Rt:? Rt:=>
+1	Rt:? Rt:>
+1	Rt:? Rt:>=
+1	Rt:? Rt:>>
+0	Rt:? Rt:?
+0	Rt:? Rt:IDENTIFIER
+0	Rt:? Rt:]
+1	Rt:? Rt:^
+1	Rt:? Rt:as
+1	Rt:? Rt:else
+1	Rt:? Rt:{
+1	Rt:? Rt:||
+1	Rt:? Rt:}
+1	Rt:@ Rt:(
+1	Rt:@ Rt:..
+1	Rt:@ Rt:BYTE_LITERAL
+1	Rt:@ Rt:IDENTIFIER
+1	Rt:@ Rt:INTEGER_LITERAL
+1	Rt:@ Rt:[
+1	Rt:BYTE_LITERAL Rt:&&
+0	Rt:BYTE_LITERAL Rt:)
+1	Rt:BYTE_LITERAL Rt:+
+0	Rt:BYTE_LITERAL Rt:,
+1	Rt:BYTE_LITERAL Rt:-
+0	Rt:BYTE_LITERAL Rt:.
+0	Rt:BYTE_LITERAL Rt:..=
+0	Rt:BYTE_LITERAL Rt:;
+1	Rt:BYTE_LITERAL Rt:<=
+1	Rt:BYTE_LITERAL Rt:=>
+0	Rt:BYTE_LITERAL Rt:]
+1	Rt:BYTE_LITERAL Rt:as
+1	Rt:BYTE_LITERAL Rt:if
+1	Rt:BYTE_LITERAL Rt:{
+1	Rt:BYTE_LITERAL Rt:|
+1	Rt:BYTE_LITERAL Rt:||
+1	Rt:BYTE_LITERAL Rt:}
+0	Rt:BYTE_STRING_LITERAL Rt:)
+0	Rt:BYTE_STRING_LITERAL Rt:,
+0	Rt:BYTE_STRING_LITERAL Rt:.
+0	Rt:BYTE_STRING_LITERAL Rt:;
+1	Rt:BYTE_STRING_LITERAL Rt:=>
+0	Rt:BYTE_STRING_LITERAL Rt:[
+1	Rt:BYTE_STRING_LITERAL Rt:if
+1	Rt:BYTE_STRING_LITERAL Rt:{
+1	Rt:BYTE_STRING_LITERAL Rt:|
+1	Rt:CHAR_LITERAL Rt:&&
+0	Rt:CHAR_LITERAL Rt:)
+0	Rt:CHAR_LITERAL Rt:,
+0	Rt:CHAR_LITERAL Rt:.
+0	Rt:CHAR_LITERAL Rt:..
+0	Rt:CHAR_LITERAL Rt:..=
+0	Rt:CHAR_LITERAL Rt:;
+1	Rt:CHAR_LITERAL Rt:<=
+1	Rt:CHAR_LITERAL Rt:=>
+0	Rt:CHAR_LITERAL Rt:>
+0	Rt:CHAR_LITERAL Rt:]
+1	Rt:CHAR_LITERAL Rt:as
+1	Rt:CHAR_LITERAL Rt:{
+1	Rt:CHAR_LITERAL Rt:|
+1	Rt:CHAR_LITERAL Rt:||
+1	Rt:CHAR_LITERAL Rt:}
+0	Rt:C_STRING_LITERAL Rt:)
+0	Rt:C_STRING_LITERAL Rt:,
+0	Rt:C_STRING_LITERAL Rt:.
+0	Rt:C_STRING_LITERAL Rt:;
+1	Rt:C_STRING_LITERAL Rt:=>
+1	Rt:FLOAT_LITERAL Rt:!=
+1	Rt:FLOAT_LITERAL Rt:%
+1	Rt:FLOAT_LITERAL Rt:&&
+0	Rt:FLOAT_LITERAL Rt:)
+1	Rt:FLOAT_LITERAL Rt:*
+1	Rt:FLOAT_LITERAL Rt:+
+0	Rt:FLOAT_LITERAL Rt:,
+1	Rt:FLOAT_LITERAL Rt:-
+0	Rt:FLOAT_LITERAL Rt:.
+0	Rt:FLOAT_LITERAL Rt:..
+1	Rt:FLOAT_LITERAL Rt:/
+0	Rt:FLOAT_LITERAL Rt:;
+1	Rt:FLOAT_LITERAL Rt:<=
+1	Rt:FLOAT_LITERAL Rt:=>
+0	Rt:FLOAT_LITERAL Rt:]
+1	Rt:FLOAT_LITERAL Rt:as
+1	Rt:FLOAT_LITERAL Rt:{
+1	Rt:FLOAT_LITERAL Rt:||
+1	Rt:FLOAT_LITERAL Rt:}
+0	Rt:IDENTIFIER Rt:!
+1	Rt:IDENTIFIER Rt:!=
+1	Rt:IDENTIFIER Rt:%
+1	Rt:IDENTIFIER Rt:%=
+1	Rt:IDENTIFIER Rt:&
+1	Rt:IDENTIFIER Rt:&&
+1	Rt:IDENTIFIER Rt:&=
+0	Rt:IDENTIFIER Rt:(
+0	Rt:IDENTIFIER Rt:)
+1	Rt:IDENTIFIER Rt:*
+1	Rt:IDENTIFIER Rt:*=
+1	Rt:IDENTIFIER Rt:+
+1	Rt:IDENTIFIER Rt:+=
+0	Rt:IDENTIFIER Rt:,
+1	Rt:IDENTIFIER Rt:-
+1	Rt:IDENTIFIER Rt:-=
+0	Rt:IDENTIFIER Rt:.
+0	Rt:IDENTIFIER Rt:..
+0	Rt:IDENTIFIER Rt:..=
+1	Rt:IDENTIFIER Rt:/
+1	Rt:IDENTIFIER Rt:/=
+0	Rt:IDENTIFIER Rt::
+0	Rt:IDENTIFIER Rt:::
+0	Rt:IDENTIFIER Rt:;
+1	Rt:IDENTIFIER Rt:< | BINARY_EXPR
+0	Rt:IDENTIFIER Rt:< | ENUM_ITEM
+0	Rt:IDENTIFIER Rt:< | FUNCTION
+0	Rt:IDENTIFIER Rt:< | PATH
+0	Rt:IDENTIFIER Rt:< | STRUCT_ITEM
+0	Rt:IDENTIFIER Rt:< | TRAIT_ITEM
+0	Rt:IDENTIFIER Rt:< | TYPE_ALIAS
+1	Rt:IDENTIFIER Rt:<<
+1	Rt:IDENTIFIER Rt:<<=
+1	Rt:IDENTIFIER Rt:<=
+1	Rt:IDENTIFIER Rt:=
+1	Rt:IDENTIFIER Rt:==
+1	Rt:IDENTIFIER Rt:=>
+1	Rt:IDENTIFIER Rt:> | BINARY_EXPR
+0	Rt:IDENTIFIER Rt:> | TYPE_ARGUMENT_LIST
+0	Rt:IDENTIFIER Rt:> | TYPE_PARAMETER_LIST
+0	Rt:IDENTIFIER Rt:> | TYPE_QUALIFIER
+0	Rt:IDENTIFIER Rt:> | USE_BOUND
+1	Rt:IDENTIFIER Rt:> | WHERE_PREDICATE
+1	Rt:IDENTIFIER Rt:>=
+1	Rt:IDENTIFIER Rt:>>
+1	Rt:IDENTIFIER Rt:>>=
+0	Rt:IDENTIFIER Rt:?
+1	Rt:IDENTIFIER Rt:@
+0	Rt:IDENTIFIER Rt:[
+0	Rt:IDENTIFIER Rt:]
+1	Rt:IDENTIFIER Rt:^
+1	Rt:IDENTIFIER Rt:^=
+1	Rt:IDENTIFIER Rt:as
+1	Rt:IDENTIFIER Rt:else
+1	Rt:IDENTIFIER Rt:ensures
+1	Rt:IDENTIFIER Rt:for
+1	Rt:IDENTIFIER Rt:if
+1	Rt:IDENTIFIER Rt:in
+1	Rt:IDENTIFIER Rt:logic
+1	Rt:IDENTIFIER Rt:requires
+1	Rt:IDENTIFIER Rt:spec
+1	Rt:IDENTIFIER Rt:total_if
+1	Rt:IDENTIFIER Rt:where
+1	Rt:IDENTIFIER Rt:{
+1	Rt:IDENTIFIER Rt:| | BINARY_EXPR
+1	Rt:IDENTIFIER Rt:| | OR_PAT
+0	Rt:IDENTIFIER Rt:| | VALUE_PARAMETER_LIST
+1	Rt:IDENTIFIER Rt:|=
+1	Rt:IDENTIFIER Rt:||
+1	Rt:IDENTIFIER Rt:} | BLOCK
+1	Rt:IDENTIFIER Rt:} | MATCH_BODY
+1	Rt:IDENTIFIER Rt:} | NAMED_FIELDS
+1	Rt:IDENTIFIER Rt:} | STRUCT_LITERAL_BODY
+1	Rt:IDENTIFIER Rt:} | STRUCT_PAT
+0	Rt:IDENTIFIER Rt:} | USE_GROUP
+1	Rt:INTEGER_LITERAL Rt:!=
+1	Rt:INTEGER_LITERAL Rt:%
+1	Rt:INTEGER_LITERAL Rt:&
+1	Rt:INTEGER_LITERAL Rt:&&
+1	Rt:INTEGER_LITERAL Rt:&=
+0	Rt:INTEGER_LITERAL Rt:(
+0	Rt:INTEGER_LITERAL Rt:)
+1	Rt:INTEGER_LITERAL Rt:*
+1	Rt:INTEGER_LITERAL Rt:+
+1	Rt:INTEGER_LITERAL Rt:+=
+0	Rt:INTEGER_LITERAL Rt:,
+1	Rt:INTEGER_LITERAL Rt:-
+1	Rt:INTEGER_LITERAL Rt:-=
+0	Rt:INTEGER_LITERAL Rt:.
+0	Rt:INTEGER_LITERAL Rt:..
+0	Rt:INTEGER_LITERAL Rt:..=
+1	Rt:INTEGER_LITERAL Rt:/
+1	Rt:INTEGER_LITERAL Rt:/=
+0	Rt:INTEGER_LITERAL Rt::
+0	Rt:INTEGER_LITERAL Rt:;
+1	Rt:INTEGER_LITERAL Rt:<
+1	Rt:INTEGER_LITERAL Rt:<<
+1	Rt:INTEGER_LITERAL Rt:<=
+1	Rt:INTEGER_LITERAL Rt:=
+1	Rt:INTEGER_LITERAL Rt:==
+1	Rt:INTEGER_LITERAL Rt:=>
+1	Rt:INTEGER_LITERAL Rt:> | BINARY_EXPR
+0	Rt:INTEGER_LITERAL Rt:> | TYPE_ARGUMENT_LIST
+0	Rt:INTEGER_LITERAL Rt:> | TYPE_PARAMETER_LIST
+1	Rt:INTEGER_LITERAL Rt:>=
+1	Rt:INTEGER_LITERAL Rt:>>
+0	Rt:INTEGER_LITERAL Rt:?
+0	Rt:INTEGER_LITERAL Rt:[
+0	Rt:INTEGER_LITERAL Rt:]
+1	Rt:INTEGER_LITERAL Rt:^
+1	Rt:INTEGER_LITERAL Rt:^=
+1	Rt:INTEGER_LITERAL Rt:as
+1	Rt:INTEGER_LITERAL Rt:else
+1	Rt:INTEGER_LITERAL Rt:if
+1	Rt:INTEGER_LITERAL Rt:in
+1	Rt:INTEGER_LITERAL Rt:{
+1	Rt:INTEGER_LITERAL Rt:|
+1	Rt:INTEGER_LITERAL Rt:|=
+1	Rt:INTEGER_LITERAL Rt:||
+1	Rt:INTEGER_LITERAL Rt:}
+1	Rt:LIFETIME Rt:&
+1	Rt:LIFETIME Rt:(
+0	Rt:LIFETIME Rt:)
+1	Rt:LIFETIME Rt:+
+0	Rt:LIFETIME Rt:,
+0	Rt:LIFETIME Rt::
+0	Rt:LIFETIME Rt:;
+1	Rt:LIFETIME Rt:<
+0	Rt:LIFETIME Rt:>
+1	Rt:LIFETIME Rt:IDENTIFIER
+1	Rt:LIFETIME Rt:INTEGER_LITERAL
+1	Rt:LIFETIME Rt:Self
+1	Rt:LIFETIME Rt:[
+1	Rt:LIFETIME Rt:crate
+1	Rt:LIFETIME Rt:dyn
+1	Rt:LIFETIME Rt:fn
+1	Rt:LIFETIME Rt:mut
+1	Rt:LIFETIME Rt:pin
+1	Rt:LIFETIME Rt:self
+1	Rt:LIFETIME Rt:where
+1	Rt:LIFETIME Rt:{
+0	Rt:RAW_BYTE_STRING_LITERAL Rt:)
+0	Rt:RAW_C_STRING_LITERAL Rt:)
+0	Rt:RAW_C_STRING_LITERAL Rt:,
+0	Rt:RAW_STRING_LITERAL Rt:)
+0	Rt:RAW_STRING_LITERAL Rt:,
+1	Rt:STRING_LITERAL Rt:!=
+1	Rt:STRING_LITERAL Rt:&&
+0	Rt:STRING_LITERAL Rt:)
+1	Rt:STRING_LITERAL Rt:+
+0	Rt:STRING_LITERAL Rt:,
+0	Rt:STRING_LITERAL Rt:.
+0	Rt:STRING_LITERAL Rt:;
+1	Rt:STRING_LITERAL Rt:<
+1	Rt:STRING_LITERAL Rt:=
+1	Rt:STRING_LITERAL Rt:=>
+0	Rt:STRING_LITERAL Rt:[
+0	Rt:STRING_LITERAL Rt:]
+1	Rt:STRING_LITERAL Rt:fn
+1	Rt:STRING_LITERAL Rt:if
+1	Rt:STRING_LITERAL Rt:{
+1	Rt:STRING_LITERAL Rt:|
+1	Rt:STRING_LITERAL Rt:||
+1	Rt:STRING_LITERAL Rt:}
+0	Rt:Self Rt:(
+0	Rt:Self Rt:)
+0	Rt:Self Rt:,
+0	Rt:Self Rt::
+0	Rt:Self Rt:::
+0	Rt:Self Rt:;
+1	Rt:Self Rt:=
+0	Rt:Self Rt:>
+0	Rt:Self Rt:]
+1	Rt:Self Rt:as
+1	Rt:Self Rt:{
+0	Rt:Self Rt:|
+0	Rt:[ Rt:!
+0	Rt:[ Rt:&
+0	Rt:[ Rt:(
+0	Rt:[ Rt:*
+0	Rt:[ Rt:-
+0	Rt:[ Rt:..
+0	Rt:[ Rt:..=
+0	Rt:[ Rt:BYTE_LITERAL
+0	Rt:[ Rt:BYTE_STRING_LITERAL
+0	Rt:[ Rt:CHAR_LITERAL
+0	Rt:[ Rt:FLOAT_LITERAL
+0	Rt:[ Rt:IDENTIFIER
+0	Rt:[ Rt:INTEGER_LITERAL
+0	Rt:[ Rt:STRING_LITERAL
+0	Rt:[ Rt:Self
+0	Rt:[ Rt:[
+0	Rt:[ Rt:]
+0	Rt:[ Rt:_
+0	Rt:[ Rt:async
+0	Rt:[ Rt:const
+0	Rt:[ Rt:crate
+0	Rt:[ Rt:false
+0	Rt:[ Rt:fn
+0	Rt:[ Rt:if
+0	Rt:[ Rt:match
+0	Rt:[ Rt:move
+0	Rt:[ Rt:mut
+0	Rt:[ Rt:ref
+0	Rt:[ Rt:return
+0	Rt:[ Rt:self
+0	Rt:[ Rt:super
+0	Rt:[ Rt:true
+0	Rt:[ Rt:unsafe
+0	Rt:[ Rt:{
+0	Rt:[ Rt:|
+0	Rt:[ Rt:||
+1	Rt:] Rt:!=
+1	Rt:] Rt:%
+1	Rt:] Rt:&
+1	Rt:] Rt:&&
+1	Rt:] Rt:&=
+0	Rt:] Rt:(
+0	Rt:] Rt:)
+1	Rt:] Rt:*
+1	Rt:] Rt:+
+1	Rt:] Rt:+=
+0	Rt:] Rt:,
+1	Rt:] Rt:-
+1	Rt:] Rt:-=
+0	Rt:] Rt:.
+1	Rt:] Rt:/
+0	Rt:] Rt::
+0	Rt:] Rt:;
+1	Rt:] Rt:<
+1	Rt:] Rt:<<
+1	Rt:] Rt:<=
+1	Rt:] Rt:=
+1	Rt:] Rt:==
+1	Rt:] Rt:=>
+1	Rt:] Rt:> | BINARY_EXPR
+0	Rt:] Rt:> | TYPE_ARGUMENT_LIST
+0	Rt:] Rt:> | TYPE_QUALIFIER
+1	Rt:] Rt:>=
+1	Rt:] Rt:>>
+0	Rt:] Rt:?
+1	Rt:] Rt:IDENTIFIER
+1	Rt:] Rt:LIFETIME
+0	Rt:] Rt:[
+0	Rt:] Rt:]
+1	Rt:] Rt:^
+1	Rt:] Rt:^=
+1	Rt:] Rt:as
+1	Rt:] Rt:else
+1	Rt:] Rt:if
+1	Rt:] Rt:in
+1	Rt:] Rt:where
+1	Rt:] Rt:{
+1	Rt:] Rt:| | BINARY_EXPR
+1	Rt:] Rt:| | OR_PAT
+0	Rt:] Rt:| | VALUE_PARAMETER_LIST
+1	Rt:] Rt:|=
+1	Rt:] Rt:||
+1	Rt:] Rt:}
+1	Rt:^ Rt:&
+1	Rt:^ Rt:(
+1	Rt:^ Rt:*
+1	Rt:^ Rt:-
+1	Rt:^ Rt:IDENTIFIER
+1	Rt:^ Rt:INTEGER_LITERAL
+1	Rt:^ Rt:self
+1	Rt:^ Rt:true
+1	Rt:^= Rt:&
+1	Rt:^= Rt:(
+1	Rt:^= Rt:*
+1	Rt:^= Rt:IDENTIFIER
+1	Rt:^= Rt:INTEGER_LITERAL
+1	Rt:^= Rt:if
+1	Rt:^= Rt:self
+0	Rt:_ Rt:)
+0	Rt:_ Rt:,
+0	Rt:_ Rt::
+0	Rt:_ Rt:;
+1	Rt:_ Rt:=
+1	Rt:_ Rt:=>
+0	Rt:_ Rt:>
+0	Rt:_ Rt:]
+1	Rt:_ Rt:if
+1	Rt:_ Rt:in
+0	Rt:_ Rt:|
+1	Rt:_ Rt:} | STRUCT_PAT
+0	Rt:_ Rt:} | USE_GROUP
+1	Rt:always Rt:IDENTIFIER
+1	Rt:as Rt:&
+1	Rt:as Rt:*
+1	Rt:as Rt:IDENTIFIER
+1	Rt:as Rt:[
+1	Rt:as Rt:_
+1	Rt:as Rt:fn
+1	Rt:as Rt:for
+1	Rt:asm Rt:fn
+1	Rt:async Rt:asm
+1	Rt:async Rt:extern
+1	Rt:async Rt:fn
+1	Rt:async Rt:move
+1	Rt:async Rt:{
+1	Rt:async Rt:|
+0	Rt:await Rt:)
+1	Rt:await Rt:+
+0	Rt:await Rt:,
+0	Rt:await Rt:.
+1	Rt:await Rt:/
+0	Rt:await Rt:;
+0	Rt:await Rt:?
+1	Rt:await Rt:^
+1	Rt:await Rt:{
+1	Rt:await Rt:}
+1	Rt:break Rt:&
+0	Rt:break Rt:)
+0	Rt:break Rt:,
+0	Rt:break Rt:;
+1	Rt:break Rt:IDENTIFIER
+1	Rt:break Rt:INTEGER_LITERAL
+1	Rt:break Rt:LIFETIME
+1	Rt:break Rt:self
+1	Rt:break Rt:}
+1	Rt:canceled Rt:IDENTIFIER
+1	Rt:const Rt:!
+1	Rt:const Rt:&
+1	Rt:const Rt:(
+1	Rt:const Rt:*
+1	Rt:const Rt:IDENTIFIER
+1	Rt:const Rt:Self
+1	Rt:const Rt:[
+1	Rt:const Rt:_
+1	Rt:const Rt:fn
+1	Rt:const Rt:self
+1	Rt:const Rt:unsafe
+1	Rt:const Rt:{
+0	Rt:continue Rt:,
+0	Rt:continue Rt:;
+1	Rt:continue Rt:LIFETIME
+1	Rt:continue Rt:}
+0	Rt:crate Rt:)
+0	Rt:crate Rt:::
+1	Rt:crate Rt:IDENTIFIER
+1	Rt:do Rt:{
+1	Rt:dyn Rt:IDENTIFIER
+1	Rt:dyn Rt:crate
+1	Rt:dyn Rt:for
+1	Rt:dyn Rt:super
+1	Rt:else Rt:if
+1	Rt:else Rt:{
+0	Rt:ensures Rt:*
+0	Rt:ensures Rt:;
+1	Rt:ensures Rt:IDENTIFIER
+1	Rt:enum Rt:IDENTIFIER
+1	Rt:extern Rt:STRING_LITERAL
+1	Rt:extern Rt:crate
+0	Rt:false Rt:)
+0	Rt:false Rt:,
+0	Rt:false Rt:.
+0	Rt:false Rt:;
+1	Rt:false Rt:=>
+0	Rt:false Rt:>
+0	Rt:false Rt:]
+1	Rt:false Rt:}
+1	Rt:final Rt:fn
+1	Rt:finally Rt:{
+0	Rt:fn Rt:(
+0	Rt:fn Rt:<
+1	Rt:fn Rt:IDENTIFIER
+1	Rt:for Rt:&
+1	Rt:for Rt:(
+1	Rt:for Rt:*
+0	Rt:for Rt:<
+1	Rt:for Rt:IDENTIFIER
+1	Rt:for Rt:INTEGER_LITERAL
+1	Rt:for Rt:STRING_LITERAL
+1	Rt:for Rt:[
+1	Rt:for Rt:_
+1	Rt:for Rt:crate
+1	Rt:for Rt:fn
+1	Rt:for Rt:for
+1	Rt:for Rt:mut
+1	Rt:for Rt:super
+1	Rt:ghost Rt:IDENTIFIER
+1	Rt:if Rt:!
+1	Rt:if Rt:&
+1	Rt:if Rt:(
+1	Rt:if Rt:*
+1	Rt:if Rt:-
+1	Rt:if Rt:CHAR_LITERAL
+1	Rt:if Rt:FLOAT_LITERAL
+1	Rt:if Rt:IDENTIFIER
+1	Rt:if Rt:INTEGER_LITERAL
+1	Rt:if Rt:Self
+1	Rt:if Rt:crate
+1	Rt:if Rt:if
+1	Rt:if Rt:let
+1	Rt:if Rt:match
+1	Rt:if Rt:self
+1	Rt:if Rt:super
+1	Rt:if Rt:true
+1	Rt:if Rt:unsafe
+1	Rt:if Rt:{
+1	Rt:impl Rt:!
+0	Rt:impl Rt:<
+1	Rt:impl Rt:IDENTIFIER
+1	Rt:impl Rt:LIFETIME
+1	Rt:impl Rt:crate
+1	Rt:impl Rt:dyn
+1	Rt:impl Rt:for
+1	Rt:impl Rt:super
+1	Rt:in Rt:&
+1	Rt:in Rt:(
+1	Rt:in Rt:*
+1	Rt:in Rt:-
+1	Rt:in Rt:..
+1	Rt:in Rt:CHAR_LITERAL
+1	Rt:in Rt:IDENTIFIER
+1	Rt:in Rt:INTEGER_LITERAL
+1	Rt:in Rt:STRING_LITERAL
+1	Rt:in Rt:[
+1	Rt:in Rt:crate
+1	Rt:in Rt:self
+1	Rt:in Rt:super
+1	Rt:let Rt:&
+1	Rt:let Rt:(
+1	Rt:let Rt:IDENTIFIER
+1	Rt:let Rt:INTEGER_LITERAL
+1	Rt:let Rt:STRING_LITERAL
+1	Rt:let Rt:[
+1	Rt:let Rt:_
+1	Rt:let Rt:crate
+1	Rt:let Rt:mut
+1	Rt:let Rt:pin
+1	Rt:level Rt:IDENTIFIER
+1	Rt:logic Rt:IDENTIFIER
+1	Rt:loop Rt:{
+0	Rt:macro_rules Rt:!
+1	Rt:match Rt:&
+1	Rt:match Rt:(
+1	Rt:match Rt:*
+1	Rt:match Rt:IDENTIFIER
+1	Rt:match Rt:INTEGER_LITERAL
+1	Rt:match Rt:STRING_LITERAL
+1	Rt:match Rt:[
+1	Rt:match Rt:crate
+1	Rt:match Rt:if
+1	Rt:match Rt:self
+1	Rt:match Rt:unsafe
+1	Rt:mod Rt:IDENTIFIER
+1	Rt:move Rt:{
+1	Rt:move Rt:|
+1	Rt:move Rt:||
+1	Rt:mut Rt:&
+1	Rt:mut Rt:(
+1	Rt:mut Rt:*
+1	Rt:mut Rt:IDENTIFIER
+1	Rt:mut Rt:INTEGER_LITERAL
+1	Rt:mut Rt:Self
+1	Rt:mut Rt:[
+1	Rt:mut Rt:_
+1	Rt:mut Rt:crate
+1	Rt:mut Rt:dyn
+1	Rt:mut Rt:fn
+1	Rt:mut Rt:self
+1	Rt:mut Rt:super
+1	Rt:mut Rt:true
+1	Rt:mut Rt:{
+1	Rt:mut Rt:|
+1	Rt:pin Rt:IDENTIFIER
+1	Rt:pin Rt:const
+1	Rt:pin Rt:mut
+1	Rt:pin Rt:self
+1	Rt:pub Rt:&
+0	Rt:pub Rt:(
+1	Rt:pub Rt:*
+1	Rt:pub Rt:IDENTIFIER
+1	Rt:pub Rt:asm
+1	Rt:pub Rt:async
+1	Rt:pub Rt:const
+1	Rt:pub Rt:crate
+1	Rt:pub Rt:enum
+1	Rt:pub Rt:extern
+1	Rt:pub Rt:fn
+1	Rt:pub Rt:ghost
+1	Rt:pub Rt:impl
+1	Rt:pub Rt:mod
+1	Rt:pub Rt:pin
+1	Rt:pub Rt:safe
+1	Rt:pub Rt:static
+1	Rt:pub Rt:struct
+1	Rt:pub Rt:trait
+1	Rt:pub Rt:type
+1	Rt:pub Rt:unsafe
+1	Rt:pub Rt:use
+1	Rt:raw Rt:const
+1	Rt:raw Rt:mut
+1	Rt:ref Rt:IDENTIFIER
+1	Rt:ref Rt:mut
+1	Rt:ref Rt:pin
+0	Rt:requires Rt:*
+1	Rt:requires Rt:=
+1	Rt:requires Rt:IDENTIFIER
+1	Rt:return Rt:!
+1	Rt:return Rt:&
+1	Rt:return Rt:(
+0	Rt:return Rt:)
+1	Rt:return Rt:*
+0	Rt:return Rt:,
+0	Rt:return Rt:;
+1	Rt:return Rt:FLOAT_LITERAL
+1	Rt:return Rt:IDENTIFIER
+1	Rt:return Rt:INTEGER_LITERAL
+1	Rt:return Rt:STRING_LITERAL
+1	Rt:return Rt:Self
+1	Rt:return Rt:[
+0	Rt:return Rt:]
+1	Rt:return Rt:crate
+1	Rt:return Rt:false
+1	Rt:return Rt:if
+1	Rt:return Rt:match
+1	Rt:return Rt:self
+1	Rt:return Rt:super
+1	Rt:return Rt:true
+1	Rt:return Rt:unsafe
+1	Rt:return Rt:}
+1	Rt:safe Rt:fn
+1	Rt:self Rt:!=
+1	Rt:self Rt:%
+1	Rt:self Rt:&
+1	Rt:self Rt:&&
+0	Rt:self Rt:(
+0	Rt:self Rt:)
+1	Rt:self Rt:*
+1	Rt:self Rt:+
+1	Rt:self Rt:+=
+0	Rt:self Rt:,
+1	Rt:self Rt:-
+0	Rt:self Rt:.
+1	Rt:self Rt:/
+0	Rt:self Rt::
+0	Rt:self Rt:::
+0	Rt:self Rt:;
+1	Rt:self Rt:<
+1	Rt:self Rt:<<
+1	Rt:self Rt:<=
+1	Rt:self Rt:=
+1	Rt:self Rt:==
+1	Rt:self Rt:>
+1	Rt:self Rt:>=
+1	Rt:self Rt:>>
+0	Rt:self Rt:?
+0	Rt:self Rt:[
+0	Rt:self Rt:]
+1	Rt:self Rt:^=
+1	Rt:self Rt:as
+1	Rt:self Rt:else
+1	Rt:self Rt:{
+1	Rt:self Rt:|
+1	Rt:self Rt:}
+1	Rt:spec Rt:IDENTIFIER
+1	Rt:static Rt:IDENTIFIER
+1	Rt:struct Rt:IDENTIFIER
+0	Rt:super Rt:)
+0	Rt:super Rt:::
+1	Rt:trait Rt:IDENTIFIER
+1	Rt:true Rt:&
+0	Rt:true Rt:)
+0	Rt:true Rt:,
+0	Rt:true Rt:.
+0	Rt:true Rt:;
+1	Rt:true Rt:=>
+0	Rt:true Rt:]
+1	Rt:true Rt:as
+1	Rt:true Rt:{
+1	Rt:true Rt:|
+1	Rt:true Rt:||
+1	Rt:true Rt:}
+1	Rt:type Rt:IDENTIFIER
+0	Rt:unsafe Rt:(
+1	Rt:unsafe Rt:extern
+1	Rt:unsafe Rt:fn
+1	Rt:unsafe Rt:impl
+1	Rt:unsafe Rt:trait
+1	Rt:unsafe Rt:{
+1	Rt:use Rt:::
+0	Rt:use Rt:<
+1	Rt:use Rt:IDENTIFIER
+1	Rt:use Rt:crate
+1	Rt:use Rt:self
+1	Rt:use Rt:super
+1	Rt:use Rt:{
+1	Rt:where Rt:&
+1	Rt:where Rt:(
+1	Rt:where Rt:<
+1	Rt:where Rt:IDENTIFIER
+1	Rt:where Rt:LIFETIME
+1	Rt:where Rt:Self
+1	Rt:where Rt:[
+1	Rt:where Rt:fn
+1	Rt:where Rt:for
+1	Rt:where Rt:logic
+1	Rt:while Rt:!
+1	Rt:while Rt:(
+1	Rt:while Rt:*
+1	Rt:while Rt:IDENTIFIER
+1	Rt:while Rt:INTEGER_LITERAL
+1	Rt:while Rt:let
+1	Rt:while Rt:self
+1	Rt:while Rt:true
+1	Rt:while Rt:unsafe
+1	Rt:{ Rt:!
+1	Rt:{ Rt:&
+1	Rt:{ Rt:(
+1	Rt:{ Rt:*
+1	Rt:{ Rt:-
+1	Rt:{ Rt:..
+1	Rt:{ Rt:..=
+1	Rt:{ Rt:<
+1	Rt:{ Rt:BYTE_LITERAL
+1	Rt:{ Rt:CHAR_LITERAL
+1	Rt:{ Rt:FLOAT_LITERAL
+1	Rt:{ Rt:IDENTIFIER | BLOCK
+1	Rt:{ Rt:IDENTIFIER | ENUM_BODY
+1	Rt:{ Rt:IDENTIFIER | MATCH_BODY
+1	Rt:{ Rt:IDENTIFIER | NAMED_FIELDS
+1	Rt:{ Rt:IDENTIFIER | STRUCT_LITERAL_BODY
+1	Rt:{ Rt:IDENTIFIER | STRUCT_PAT
+0	Rt:{ Rt:IDENTIFIER | USE_GROUP
+1	Rt:{ Rt:INTEGER_LITERAL
+1	Rt:{ Rt:LIFETIME
+1	Rt:{ Rt:STRING_LITERAL
+1	Rt:{ Rt:Self
+1	Rt:{ Rt:[
+1	Rt:{ Rt:_
+1	Rt:{ Rt:async
+1	Rt:{ Rt:break
+1	Rt:{ Rt:const
+1	Rt:{ Rt:continue
+1	Rt:{ Rt:crate
+1	Rt:{ Rt:false
+1	Rt:{ Rt:fn
+1	Rt:{ Rt:ghost
+1	Rt:{ Rt:if
+1	Rt:{ Rt:let
+1	Rt:{ Rt:loop
+1	Rt:{ Rt:macro_rules
+1	Rt:{ Rt:match
+1	Rt:{ Rt:move
+1	Rt:{ Rt:mut
+1	Rt:{ Rt:pub
+1	Rt:{ Rt:ref
+1	Rt:{ Rt:return
+1	Rt:{ Rt:self | BLOCK
+0	Rt:{ Rt:self | USE_GROUP
+1	Rt:{ Rt:true
+1	Rt:{ Rt:type
+1	Rt:{ Rt:unsafe
+1	Rt:{ Rt:while
+1	Rt:{ Rt:{
+1	Rt:{ Rt:|
+1	Rt:{ Rt:||
+0	Rt:{ Rt:}
+1	Rt:| Rt:!
+1	Rt:| Rt:& | BINARY_EXPR
+1	Rt:| Rt:& | LAMBDA_EXPR
+0	Rt:| Rt:& | VALUE_PARAMETER_LIST
+1	Rt:| Rt:( | BINARY_EXPR
+1	Rt:| Rt:( | LAMBDA_EXPR
+1	Rt:| Rt:( | OR_PAT
+0	Rt:| Rt:( | VALUE_PARAMETER_LIST
+1	Rt:| Rt:*
+1	Rt:| Rt:-
+1	Rt:| Rt:->
+1	Rt:| Rt:BYTE_LITERAL
+1	Rt:| Rt:BYTE_STRING_LITERAL
+1	Rt:| Rt:CHAR_LITERAL
+1	Rt:| Rt:IDENTIFIER | BINARY_EXPR
+1	Rt:| Rt:IDENTIFIER | LAMBDA_EXPR
+1	Rt:| Rt:IDENTIFIER | OR_PAT
+0	Rt:| Rt:IDENTIFIER | VALUE_PARAMETER_LIST
+1	Rt:| Rt:INTEGER_LITERAL
+1	Rt:| Rt:STRING_LITERAL
+1	Rt:| Rt:Self
+1	Rt:| Rt:[ | BINARY_EXPR
+1	Rt:| Rt:[ | LAMBDA_EXPR
+1	Rt:| Rt:[ | OR_PAT
+0	Rt:| Rt:[ | VALUE_PARAMETER_LIST
+1	Rt:| Rt:_ | OR_PAT
+0	Rt:| Rt:_ | VALUE_PARAMETER_LIST
+1	Rt:| Rt:crate
+1	Rt:| Rt:false
+1	Rt:| Rt:if
+1	Rt:| Rt:match
+0	Rt:| Rt:mut
+1	Rt:| Rt:panics_only_if
+1	Rt:| Rt:requires
+1	Rt:| Rt:self
+1	Rt:| Rt:spec
+1	Rt:| Rt:true
+1	Rt:| Rt:unsafe
+1	Rt:| Rt:{
+1	Rt:|= Rt:!
+1	Rt:|= Rt:&
+1	Rt:|= Rt:(
+1	Rt:|= Rt:*
+1	Rt:|= Rt:IDENTIFIER
+1	Rt:|= Rt:INTEGER_LITERAL
+1	Rt:|= Rt:if
+1	Rt:|= Rt:match
+1	Rt:|= Rt:self
+1	Rt:|| Rt:!
+1	Rt:|| Rt:&
+1	Rt:|| Rt:(
+1	Rt:|| Rt:*
+1	Rt:|| Rt:->
+1	Rt:|| Rt:..
+1	Rt:|| Rt:..=
+1	Rt:|| Rt:FLOAT_LITERAL
+1	Rt:|| Rt:IDENTIFIER
+1	Rt:|| Rt:INTEGER_LITERAL
+1	Rt:|| Rt:STRING_LITERAL
+1	Rt:|| Rt:[
+1	Rt:|| Rt:async
+1	Rt:|| Rt:break
+1	Rt:|| Rt:const
+1	Rt:|| Rt:crate
+1	Rt:|| Rt:ensures
+1	Rt:|| Rt:if
+1	Rt:|| Rt:loop
+1	Rt:|| Rt:match
+1	Rt:|| Rt:move
+1	Rt:|| Rt:requires
+1	Rt:|| Rt:return
+1	Rt:|| Rt:self
+1	Rt:|| Rt:super
+1	Rt:|| Rt:total_if
+1	Rt:|| Rt:true
+1	Rt:|| Rt:unsafe
+1	Rt:|| Rt:{
+1	Rt:} Rt:!=
+1	Rt:} Rt:&&
+0	Rt:} Rt:)
+1	Rt:} Rt:*
+1	Rt:} Rt:+
+0	Rt:} Rt:,
+1	Rt:} Rt:-
+0	Rt:} Rt:.
+1	Rt:} Rt:/
+0	Rt:} Rt::
+0	Rt:} Rt:;
+1	Rt:} Rt:<
+1	Rt:} Rt:=
+1	Rt:} Rt:==
+1	Rt:} Rt:=>
+1	Rt:} Rt:> | BINARY_EXPR
+0	Rt:} Rt:> | TYPE_ARGUMENT_LIST
+1	Rt:} Rt:>=
+1	Rt:} Rt:IDENTIFIER
+1	Rt:} Rt:INTEGER_LITERAL
+0	Rt:} Rt:[
+0	Rt:} Rt:]
+1	Rt:} Rt:_
+1	Rt:} Rt:as
+1	Rt:} Rt:else
+1	Rt:} Rt:finally
+1	Rt:} Rt:fn
+1	Rt:} Rt:if
+1	Rt:} Rt:impl
+1	Rt:} Rt:in
+1	Rt:} Rt:let
+1	Rt:} Rt:mut
+1	Rt:} Rt:pub
+1	Rt:} Rt:return
+1	Rt:} Rt:self
+1	Rt:} Rt:trait
+1	Rt:} Rt:true
+1	Rt:} Rt:type
+1	Rt:} Rt:{
+1	Rt:} Rt:|
+1	Rt:} Rt:||
+1	Rt:} Rt:}

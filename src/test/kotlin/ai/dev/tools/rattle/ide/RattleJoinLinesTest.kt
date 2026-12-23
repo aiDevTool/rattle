@@ -86,9 +86,10 @@ class RattleJoinLinesTest : BasePlatformTestCase() {
         "fn f() {\n    let a = b + c;\n}",
     )
 
-    fun `test a range's dots are not a link`() = join(
+    // The formatter, and not the join, takes the space before a range's dots away.
+    fun `test a range's dots are joined as the formatter writes them`() = join(
         "fn f() {\n    let a = b<caret>\n        ..c;\n}",
-        "fn f() {\n    let a = b ..c;\n}",
+        "fn f() {\n    let a = b..c;\n}",
     )
 
     fun `test a dot in a comment is not a link`() = join(

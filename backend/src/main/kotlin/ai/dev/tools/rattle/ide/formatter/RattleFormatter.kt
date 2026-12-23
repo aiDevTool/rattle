@@ -25,7 +25,8 @@ import com.intellij.psi.tree.TokenSet
 /**
  * Indents Rattle as its own formatter does (`rattle/tools/format`): four spaces inside braces, brackets
  * and parentheses, four where a statement or an expression goes on, and four for a function's clauses.
- * Line breaks and the spaces within a line stay as they are written.
+ * Within a line it puts the spaces that formatter puts ([RattleSpacingTable]). Line breaks stay as they
+ * are written.
  */
 class RattleFormattingModelBuilder : FormattingModelBuilder {
     override fun createModel(formattingContext: FormattingContext): FormattingModel {
@@ -70,8 +71,7 @@ class RattleBlock(node: ASTNode, private val indent: Indent) : AbstractBlock(nod
 
     override fun getIndent(): Indent = indent
 
-    /** The text of a line stays: only what stands before its first token changes. */
-    override fun getSpacing(child1: Block?, child2: Block): Spacing? = null
+    override fun getSpacing(child1: Block?, child2: Block): Spacing? = RattleSpaces.between(child1, child2)
 
     /** A macro's rules and the arguments that are no expressions are tokens that stay where they are written. */
     override fun isLeaf(): Boolean = myNode.firstChildNode == null || myNode.elementType === RtElementTypes.TOKEN_TREE
@@ -96,13 +96,43 @@ class RattleGroupBlock(private val nodes: List<ASTNode>, private val indent: Ind
 
     override fun getAlignment(): Alignment? = null
 
-    override fun getSpacing(child1: Block?, child2: Block): Spacing? = null
+    override fun getSpacing(child1: Block?, child2: Block): Spacing? = RattleSpaces.between(child1, child2)
 
     override fun getChildAttributes(newChildIndex: Int): ChildAttributes = ChildAttributes(Indent.getNoneIndent(), null)
 
     override fun isIncomplete(): Boolean = false
 
     override fun isLeaf(): Boolean = false
+}
+
+/** The spaces between two blocks of a line. The line breaks, and the blank lines, stay as they are written. */
+object RattleSpaces {
+    private const val BLANK_LINES = 1000
+
+    private val none: Spacing = Spacing.createSpacing(0, 0, 0, true, BLANK_LINES)
+    private val one: Spacing = Spacing.createSpacing(1, 1, 0, true, BLANK_LINES)
+
+    private fun first(block: Block): ASTNode? = when (block) {
+        is RattleBlock -> RattleSpacingTable.firstToken(block.node)
+        is RattleGroupBlock -> block.subBlocks.firstOrNull()?.let(::first)
+        else -> null
+    }
+
+    private fun last(block: Block): ASTNode? = when (block) {
+        is RattleBlock -> RattleSpacingTable.lastToken(block.node)
+        is RattleGroupBlock -> block.subBlocks.lastOrNull()?.let(::last)
+        else -> null
+    }
+
+    fun between(before: Block?, after: Block): Spacing? {
+        val left = before?.let(::last) ?: return null
+        val right = first(after) ?: return null
+        return when (RattleSpacingTable.of(left, right)) {
+            0 -> none
+            1 -> one
+            else -> null
+        }
+    }
 }
 
 object RattleIndents {

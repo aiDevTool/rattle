@@ -378,10 +378,6 @@ class RattleFormatterTest : BasePlatformTestCase() {
 
     // What stays as it is written
 
-    fun `test the spaces within a line stay`() {
-        assertEquals("fn  f( a:u8 )  {\n    a  +  1\n}", formatted("fn  f( a:u8 )  {\na  +  1\n}"))
-    }
-
     fun `test line breaks stay`() {
         assertEquals("fn f() { a; b }\n\n\nfn g() {}", formatted("fn f() { a; b }\n\n\nfn g() {}"))
     }
@@ -499,4 +495,32 @@ class RattleFormatterTest : BasePlatformTestCase() {
     fun `test enter in an impl`() = enter("impl A {<caret>}", "impl A {\n    <caret>\n}")
 
     fun `test enter in a body without its brace`() = enter("fn f() {<caret>", "fn f() {\n    <caret>\n}")
+
+    fun `test the spaces of a line`() {
+        assertEquals("fn add(a: u8, b: u8) -> u8 { a + b }\n", formatted("fn add ( a:u8,b :u8 )->u8{a+b}\n"))
+        assertEquals("let x: Vec<u8> = make::<u8>(1, 2);\n".let { "fn f() {\n    $it}\n" }, formatted("fn f() {\n    let  x :Vec< u8 >=make ::< u8 > ( 1 ,2 ) ;\n}\n"))
+        assertEquals("struct Point { x: u8, y: u8 }\n", formatted("struct Point{x:u8,y:u8}\n"))
+        assertEquals("fn f(p: &mut Point) { p.x = !p.y; }\n", formatted("fn f(p:& mut Point){p . x=! p . y ;}\n"))
+        assertEquals("use a::b::{c, d};\n", formatted("use a :: b :: { c,d } ;\n"))
+        assertEquals("impl<T: Clone> Trait for Vec<T> {}\n", formatted("impl< T :Clone >Trait for Vec< T >{}\n"))
+    }
+
+    fun `test the spaces of matches and closures`() {
+        assertEquals(
+            "fn f(o: Option<u8>) -> u8 {\n    match o {\n        Some(x) if x > 1 => x,\n        _ => 0,\n    }\n}\n",
+            formatted("fn f(o:Option<u8>)->u8 {\n    match o{\n        Some( x )if x>1=>x ,\n        _=>0,\n    }\n}\n"),
+        )
+        assertEquals("fn f() { let g = |a, b| a + b; }\n", formatted("fn f() { let g=| a,b |a+b; }\n"))
+    }
+
+    fun `test what the formatter copies keeps its spaces`() {
+        // A macro's tokens, a clause's text, a comment and an item with a derive.
+        val kept = "m!(a  ,b);\nfn f() requires { a  ≡ b } {} //  note\n#[derive(Clone)]\nstruct P{x:u8}\n"
+        assertEquals(kept, formatted(kept))
+    }
+
+    fun `test line breaks and blank lines stay`() {
+        val text = "fn f(\n    a: u8,\n\n\n    b: u8,\n) {}\n"
+        assertEquals(text, formatted(text))
+    }
 }
