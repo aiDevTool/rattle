@@ -1,0 +1,10 @@
+<idea-plugin>
+    <dependencies>
+        <module name="intellij.platform.duplicatesDetector"/>
+        <module name="rattle.shared"/>
+    </dependencies>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <duplicateScope language="Rattle" implementationClass="ai.dev.tools.rattle.duplicates.RattleDuplicateScope"/>
+    </extensions>
+</idea-plugin>

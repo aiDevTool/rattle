@@ -255,6 +255,9 @@ Expansion, интеншен «Expand NAME!». На библиотеке Rattle: 
 - Copyright — модуль плагина `rattle.copyright` (грузится, если есть плагин Copyright): штатный
   `UpdateAnyFileCopyright` для обоих типов файлов, как у Rust-плагина.
 
+- Дубликаты — модуль `rattle.duplicates` (грузится при `intellij.platform.duplicatesDetector`, то есть в платных
+  IDE): `RattleDuplicateScope` по образцу `RsDuplicateScope`. Не сделано: одинаковость `a + b` и `b + a`.
+
 ### Чего не будет (нет в языке/тулчейне)
 
 Cargo и crates.io, отладчик и профайлер (у исполняемых файлов нет debug info), покрытие, Valgrind, REPL,

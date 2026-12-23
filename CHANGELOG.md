@@ -12,6 +12,9 @@
   `requires`, `ensures` and `ghost` are names there wherever the file reads so.
 - Copyright: Code | Update Copyright and the notice on commit work for `.rt` and `.antt` files, with their own
   tabs in Settings | Editor | Copyright | Formatting. The notice is the comments at a file's top.
+- Duplicates: the inspection "Duplicated code fragment" reads Rattle's code, in the IDEs that have it.
+  Comments and commas don't count, and Settings | Editor | Duplicates say whether literals, variables'
+  names, and the names of fields and of what is called make two fragments differ.
 
 ## [0.7.1] - 2026-12-23
 
