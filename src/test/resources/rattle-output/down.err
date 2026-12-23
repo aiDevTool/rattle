@@ -1,0 +1,36 @@
+error: `f` has goals that proofs/ doesn't answer
+ --> /job/goals/down.rt:2:1
+  |
+2 | fn f<level m, T>(it: &T, n: u8) {
+  | ^
+      this-call : ThisCall
+      args : { it : RefValue generics.T.Value; n : ℕ; }
+      ranges : { n : args.n < (2 ^ 8); }
+      if-n-gt0 : { is : 0 < args.n; }
+    goal overflow_sub-n, line 4 : 1 ≤ args.n
+    goal f-smaller, line 4 : (f-total_if generics.T.Value this-call args.it args.n) → ((f-size generics.T.Value args.it (args.n - 1)) < (f-size generics.T.Value args.it args.n))
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+    or answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.needs use f-overflow_sub-n-goal
+      pub f-overflow_sub-n {m 𝓁} : f-overflow_sub-n-goal {m, 𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      f-overflow_sub-n generics known = grind_qf
+
+error: `f` is recursive and has to end, so it needs a size
+ --> /job/goals/down.rt:2:1
+  |
+2 | fn f<level m, T>(it: &T, n: u8) {
+  | ^
+    it may call itself
+    a size is a ℕ, from its generics and arguments, that falls at each such call
+    define it in proofs/Invariants.antt, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod invariants ⦃this_target : ThisTarget⦄ where
+      use Rattle.app.crate.given as given
+      abbrev pub f-size {m 𝓁} : given.f-size-type {m, 𝓁}
+      f-size T it n = ..
+
+found 2 errors

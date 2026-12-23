@@ -1,0 +1,21 @@
+error: nothing named `nothing_here` is in scope
+ --> err/e3.rt:4:25
+  |
+4 |     ($x:expr) => { $x + nothing_here };
+  |                         ^^^^^^^^^^^^
+note: in the macro call at err/e3.rt:8:13
+  |
+8 |     let a = bad!(1);
+  |             ^^^^^^^
+
+error: nothing named `nothing_here` is in scope
+ --> err/e3.rt:4:25
+  |
+4 |     ($x:expr) => { $x + nothing_here };
+  |                         ^^^^^^^^^^^^
+note: in the macro call at err/e3.rt:9:19
+  |
+9 |     let b: bool = bad!(2);
+  |                   ^^^^^^^
+
+found 2 errors

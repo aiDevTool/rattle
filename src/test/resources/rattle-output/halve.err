@@ -1,0 +1,20 @@
+error: `f` has goals that proofs/ doesn't answer
+ --> /job/goals/halve.rt:1:1
+  |
+1 | fn f(a: u8) -> u8 { a / 2 + 1 }
+  | ^
+      this-call : ThisCall
+      args : { a : ℕ; }
+      ranges : { a : args.a < (2 ^ 8); }
+    goal overflow_add-result, line 1 : ((args.a / 2) + 1) < (2 ^ 8)
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+    or answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.needs use f-overflow_add-result-goal
+      pub f-overflow_add-result {𝓁} : f-overflow_add-result-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      f-overflow_add-result known = grind_qf
+
+found 1 error

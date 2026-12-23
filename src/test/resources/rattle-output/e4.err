@@ -1,0 +1,7 @@
+error: expected an expression
+ --> err/e4.rt:4:18
+  |
+4 |     let x = (1 + ;
+  |                  ^
+
+found 1 error

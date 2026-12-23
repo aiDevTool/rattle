@@ -1,0 +1,21 @@
+error: this is assigned while it is borrowed
+ --> err/e2.rt:8:5
+  |
+8 |     byte = 0;
+  |     ^^^^^^^^
+note: the borrow is at err/e2.rt:7:27
+  |
+7 |     let rest = vec![Reads(&byte)];
+  |                           ^^^^^
+
+error: this value may have been moved
+  --> err/e2.rt:12:20
+   |
+12 |     println!("{}", v.len() + moved.len());
+   |                    ^
+note: the move is at err/e2.rt:11:17
+   |
+11 |     let moved = v;
+   |                 ^
+
+found 2 errors

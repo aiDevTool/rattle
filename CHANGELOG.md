@@ -12,6 +12,20 @@
   first use asks for, and shows it as a hint: `let mut i/*: usize*/ = 0; while i < n { .. }`. Where
   nothing in sight decides, it stays `{integer}` and gets no hint.
 
+### Fixed
+
+- Rattle Goals: the line that the compiler offers for the default tactic ("to have the default tactic try
+  every goal, put this line in proofs/Lib.antt:") is a row to paste, and no longer a remark.
+- Rattle Goals: an error that lists no goals but offers text for `proofs/`, as the one that asks for a
+  recursion's size does, has that text as a row to paste under it.
+
+### Changed
+
+- The reading of the compiler's reports, the links in a console and the command of
+  `rattle build --unproved` are now checked against the compiler itself: the tests read reports that it
+  wrote for errors of types, names, borrows, moves, macros and syntax, and for open goals of loops,
+  overflows, bounds, recursion and marks.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

@@ -1,0 +1,19 @@
+error: expected `u32`, found `&str`
+ --> err/e1.rt:8:21
+  |
+8 |     let name: u32 = "seven";
+  |                     ^^^^^^^
+
+error: nothing named `duble` is in scope
+ --> err/e1.rt:9:13
+  |
+9 |     let y = duble(3);
+  |             ^^^^^
+
+error: nothing named `missing` is in scope
+  --> err/e1.rt:10:35
+   |
+10 |     println!("{}", double(name) + missing);
+   |                                   ^^^^^^^
+
+found 3 errors

@@ -199,8 +199,17 @@ Run-конфигурации «Rattle»: `bazel build/run/test`, `bazel run TARG
 что уже взято из `report`/`info`/`fmt`, а LSP API платформы есть не во всех IDE; refine/split — их нет ни в CLI,
 ни в LSP (только Rust-API `Surface::split/refine`); `rattle expand` и иконки у правил `BUILD.bazel` — перенесены
 в M5; проверка `specs/` и `proofs/` крейта через `antt` невозможна — у крейта нет `antt-project.json`, это
-делает `NAME.dev`. Разбор вывода `rattle` и run-конфигурации на настоящем компиляторе не запускались (он
-только под x86-64 Linux) — проверены тестами на тексте, составленном по его исходникам.
+делает `NAME.dev`. Разбор вывода `rattle` и команда `rattle build --unproved`
+проверены на настоящем компиляторе 2026-12-23: вторая стадия бутстрапа (`build/stage2/rattle`, весь компилятор с
+прувером) под Rosetta падает с SIGILL, но в полной эмуляции (`qemu-system-x86_64`, TCG, ядро Linux 6.12, образ
+`rattle-qemu-system`, скрипты в `reference/docker/vm/`) работает. Там собрана библиотека в раскладке Bazel
+(`bazel-bin/library/NAME/NAME.rti` и соседние файлы), команда плагина собрала `tests/first_programs/bank` с выводом,
+равным `expected.txt`; сняты отчёты об ошибках (`rattle build --unproved`) и об открытых целях (`rattle logic`,
+`contracts` для `core`, `theorem` для крейта над `core`). Они лежат в `src/test/resources/rattle-output/` и
+читаются тестом `RattleRealOutputTest`. Найдено и исправлено два расхождения: строка про `default_tactic`
+(«put this line in proofs/Lib.antt:») не считалась текстом для вставки, и ошибка без целей («needs a size») свой
+текст для вставки теряла. Не проверено на настоящем: сами запуски через Bazel (`bazel build/run/test`, `NAME.dev`) —
+Bazel в госте нет; стадии 3–5 бутстрапа (оптимизированный компилятор) под эмуляцией не собирались.
 
 ### M5 — доводка
 
@@ -254,4 +263,5 @@ Cargo и crates.io, отладчик и профайлер (у исполняе�
    «Code» (лежит вне репозитория, в `~/.config/languagePacks/marketplace.key`); листинг — плагин 37583.
 2. ~~Linux-машина~~ — решено 2026-12-22: компилятор собирается в локальном Docker (образ `rattle-bootstrap`,
    `docs/docker/rattle-bootstrap.Dockerfile`, amd64 под Rosetta, 40 ГБ памяти); после сборки — прогнать run-конфигурации и
-   окно Rattle Goals из 0.5.0 на настоящем выводе.
+   окно Rattle Goals из 0.5.0 на настоящем выводе. Сделано 2026-12-23 в полной эмуляции (см. M4), кроме запусков
+   через Bazel.

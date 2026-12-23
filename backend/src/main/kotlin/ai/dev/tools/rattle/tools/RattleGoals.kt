@@ -156,7 +156,8 @@ object RattleGoalsWindow {
         Row(report.function, (report.givens.map { "given $it" } + report.notes).joinToString("\n"), diagnostic.place)
     class GoalRow(val function: FunctionRow, val goal: RattleOutput.Goal) :
         Row(goal.name, detailOf(goal), function.place?.let { place -> goal.line?.let { RattleOutput.Place(place.path, it, 1) } ?: place })
-    class PasteRow(val function: FunctionRow, val paste: RattleOutput.Paste) : Row(paste.title.removeSuffix(":"), paste.text, null)
+    /** What to paste, under the function or the error whose message offers it. */
+    class PasteRow(val owner: Row, val paste: RattleOutput.Paste) : Row(paste.title.removeSuffix(":"), paste.text, null)
 
     private fun detailOf(goal: RattleOutput.Goal): String {
         val text = StringBuilder("goal ${goal.name} : ${goal.claim}\n")
@@ -172,7 +173,8 @@ object RattleGoalsWindow {
     fun rows(report: RattleGoals.Report): List<Pair<Row, List<Row>>> = report.diagnostics.map { diagnostic ->
         val goals = diagnostic.goals
         if (goals == null) {
-            ErrorRow(diagnostic) to emptyList()
+            val error = ErrorRow(diagnostic)
+            error to diagnostic.pastes.map { PasteRow(error, it) }
         } else {
             val function = FunctionRow(diagnostic, goals)
             function to (goals.goals.map { GoalRow(function, it) } + goals.pastes.map { PasteRow(function, it) })
@@ -181,7 +183,7 @@ object RattleGoalsWindow {
 
     /** Writes what the compiler offers into the file of `proofs/` that it names, and opens it there. */
     fun paste(project: Project, root: String, row: PasteRow) {
-        val place = row.function.place ?: return
+        val place = row.owner.place ?: return
         val file = RattlePlaces.file(project, place.path, root) ?: return
         val folder = RtCrates.crateFolder(file) ?: return
         val (head, imports, text) = split(row.paste.text)

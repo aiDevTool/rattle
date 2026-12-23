@@ -26,6 +26,12 @@ object RattleOutput {
         /** The goals that the message lists, if it is about a function's open goals. */
         val goals: GoalReport? by lazy { GoalReport.read(this) }
 
+        /**
+         * What the message offers to paste. An error that lists no goals may offer some too, as the one
+         * that asks for a recursion's size does ("define it in proofs/Invariants.antt, like this:").
+         */
+        val pastes: List<Paste> by lazy { goals?.pastes ?: Paste.read(details) }
+
         val text: String get() = (listOf(message) + details).joinToString("\n")
     }
 
@@ -116,6 +122,40 @@ object RattleOutput {
     data class Paste(val title: String, val text: String) {
         /** The file of the crate that the title names. */
         val path: String get() = if ("Invariants.antt" in title) "proofs/Invariants.antt" else "proofs/Lib.antt"
+
+        companion object {
+            /**
+             * Whether a line of a message is followed by what to paste. The compiler ends such a line with
+             * "like this:", or for the default tactic with "put this line in proofs/Lib.antt:".
+             */
+            fun isTitle(line: String): Boolean {
+                val words = line.trimEnd()
+                return words.endsWith("like this:") || (words.endsWith(":") && "put this line in proofs/" in words)
+            }
+
+            /** The pastes among a message's lines, where no goals are listed. */
+            fun read(details: List<String>): List<Paste> {
+                val found = ArrayList<Paste>()
+                var open: Pair<String, StringBuilder>? = null
+                fun close() {
+                    open?.let { (title, text) -> found += Paste(title, text.toString().trimEnd('\n') + "\n") }
+                    open = null
+                }
+                for (line in details) {
+                    when {
+                        open != null && (line.startsWith("  ") || line.isBlank()) ->
+                            open!!.second.append(line.removePrefix("  ").trimEnd()).append('\n')
+                        isTitle(line) -> {
+                            close()
+                            open = line.trim() to StringBuilder()
+                        }
+                        else -> close()
+                    }
+                }
+                close()
+                return found
+            }
+        }
     }
 
     class GoalReport(
@@ -188,7 +228,7 @@ object RattleOutput {
                             hints = null
                             entry = ENTRY.find(line)!!.groupValues[1] to StringBuilder(line.removePrefix("  "))
                         }
-                        line.trimEnd().endsWith("like this:") -> {
+                        Paste.isTitle(line) -> {
                             closeEntry()
                             closePaste()
                             hints = null

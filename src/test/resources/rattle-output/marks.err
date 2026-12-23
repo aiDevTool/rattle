@@ -1,0 +1,23 @@
+error: `is_wall` has goals that proofs/ doesn't answer
+ --> /job/goals/marks.rt:5:1
+  |
+5 | fn is_wall(it: Cell) -> bool { it == Cell::Wall }
+  | ^
+      this-call : ThisCall
+      args : { it : Cell-Value; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+    goal eq-allowed, line 5 : (Cell-impl-PartialEq-eq-panics_only_if this-call { now = args.it; } { now = Cell-make-Wall; }) → (is_wall-panics_only_if this-call args.it)
+    the contract of the derived `Cell::eq` lets it panic
+      so goal eq-allowed is false, unless that code is never reached
+      to rule that out, mark `Cell` `#[total]`, or start the crate with `#![total(derives)]`
+    to let `is_wall` do that too, remove its `#[never_panics]`
+
+error: the function around this uses `app::io`, which may do any IO
+  --> /job/goals/marks.rt:10:14
+   |
+10 | fn calls() { io() }
+   |              ^^^^
+    mark the function `#[unconfined]`
+
+found 2 errors

@@ -1,0 +1,81 @@
+error: `find` has goals that proofs/ doesn't answer
+ --> /job/goals/find.rt:1:1
+  |
+1 | pub fn find(items: &[u32], key: u32) -> Option<usize> {
+  | ^
+    given loop-i : find-loop-i → Type κ
+      -- find-loop-i is { this-call : ThisCall; args : { items : slice-RefSlice-Value ℕ; key : ℕ; }; items : slice-RefSlice-Value ℕ; key : ℕ; i : ℕ; i-initial : ℕ; target : Target; }
+      -- each loop's invariant is ⊤ until Invariants.antt gives these
+      this-call : ThisCall
+      args : { items : slice-RefSlice-Value ℕ; key : ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      ranges : { items-length : (2 * (length args.items.now)) < (address_space target); items-items : EachItem ℕ (λ item. item < (2 ^ 32)) args.items.now; key : args.key < (2 ^ 32); }
+      loop-i : { i : ℕ; invariant : ⊤; }
+      ranges-loop-i : { i : loop-i.i < (address_space target); }
+      len : { result : ℕ; ensures : { value : ⟦result ≡ length self.now⟧ where self = args.items, result = len.result; }; range : len.result < (address_space target); }
+      loop-i-test : { is : loop-i.i < len.result; }
+    goal in_bounds-items, line 4 : loop-i.i < (length args.items.now)
+      element-items : { value : ℕ; is : get_elem? args.items.now loop-i.i ≡ Some element-items.value; }
+      ranges-items : { value : element-items.value < (2 ^ 32); }
+      if-items-key : { is : ¬ (element-items.value ≡ args.key); }
+    goal overflow_add-i, line 7 : (loop-i.i + 1) < (address_space target)
+      -- a `usize` may have 32 bits here, unless the crate has #![targets("x86_64-linux")]
+    give those in proofs/Invariants.antt, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod invariants ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.given use find-given
+      abbrev pub find {𝓁} : find-given {𝓁, _}
+      find = record { loop-i = ..; }
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+    or answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.needs use find-in_bounds-items-goal
+      pub find-in_bounds-items {𝓁} : find-in_bounds-items-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      find-in_bounds-items known = grind_qf
+
+error: `sum` has goals that proofs/ doesn't answer
+  --> /job/goals/find.rt:12:1
+   |
+12 | pub fn sum(items: &[u8]) -> u8
+   | ^
+    given loop-item : sum-loop-item → Type κ
+      -- sum-loop-item is { this-call : ThisCall; args : { items : slice-RefSlice-Value ℕ; }; items : slice-RefSlice-Value ℕ; total : ℕ; total-initial : ℕ; item-iterator : slice-iter-Iter-Value ℕ; item-iterator-initial : slice-iter-Iter-Value ℕ; target : Target; }
+      -- each loop's invariant is ⊤ until Invariants.antt gives these
+      this-call : ThisCall
+      args : { items : slice-RefSlice-Value ℕ; }
+      target : Target
+      target-width : address_space target ≡ 2 ^ usize_bits
+      ranges : { items-length : (2 * (length args.items.now)) < (address_space target); items-items : EachItem ℕ (λ item. item < (2 ^ 8)) args.items.now; }
+      into_iter : { result : slice-iter-Iter-Value ℕ; ensures : { value : ⟦into_iter_gives self result⟧ where self = args.items, result = into_iter.result; }; }
+      loop-item : { total : ℕ; item-iterator : slice-iter-Iter-Value ℕ; invariant : ⊤; }
+      ranges-loop-item : { total : loop-item.total < (2 ^ 8); }
+      borrow-next : { new : slice-iter-Iter-Value ℕ; }
+      next : { result : option-Option-Value (RefValue ℕ); ensures : { value : ⟦next_gives self.old result self.new⟧ where self = { old = loop-item.item-iterator; new = borrow-next.new; }, result = next.result; }; range-variants : { Some : (this-field-0 : RefValue ℕ) → (next.result ≡ option-Option-make-Some (RefValue ℕ) this-field-0) → this-field-0.now < (2 ^ 8); }; }
+      in-Some : { field-0 : RefValue ℕ; is : next.result ≡ option-Option-make-Some (RefValue ℕ) in-Some.field-0; }
+      ranges-item : { item : in-Some.field-0.now < (2 ^ 8); }
+    goal overflow_add-total, line 17 : (loop-item.total + in-Some.field-0.now) < (2 ^ 8)
+      -- no longer known: in-Some, ranges-item
+      in-None : { is : next.result ≡ option-Option-make-None (RefValue ℕ); }
+      drop-item-iterator : ⟦dropped self⟧ where self = borrow-next.new
+    goal returns, line 19 : ⟦result ≡ 0⟧ where result = loop-item.total
+    give those in proofs/Invariants.antt, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod invariants ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.given use sum-given
+      abbrev pub sum {𝓁} : sum-given {𝓁, _}
+      sum = record { loop-item = ..; }
+    to have the default tactic try every goal, put this line in proofs/Lib.antt:
+      pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+    or answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.app.crate.needs use sum-overflow_add-total-goal
+      pub sum-overflow_add-total {𝓁} : sum-overflow_add-total-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      sum-overflow_add-total known = grind_qf
+
+found 2 errors
