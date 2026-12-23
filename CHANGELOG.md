@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- A `.rs` file of a crate of Rattle is in the Rust dialect and can't have a contract or ghost code. Each
+  clause, ghost field or member, level, `prove!` and proof attribute in one is marked as the compiler would
+  refuse it, with a fix that renames the file to `.rt` and adds `#![dialect(Rust)]`. As in the compiler,
+  `requires`, `ensures` and `ghost` are names there wherever the file reads so.
+
 ## [0.7.1] - 2026-12-23
 
 ### Added

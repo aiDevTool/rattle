@@ -246,6 +246,12 @@ Expansion, интеншен «Expand NAME!». На библиотеке Rattle: 
 `BUILD.bazel` не делаются: без плагина Bazel это простой текст, у которого нет элементов для маркера. Вместо
 `rattle expand` — раскрытие внутри IDE.
 
+После 0.7.1 (владелец 2026-12-23: доделывать отложенное, от простого к сложному):
+
+- Клаузы в `.rs` — инспекция `RattleRustFileContractInspection` по `compiler/driver/src/modules/rs_files.rt`: текст
+  читается сначала с `requires`/`ensures`/`ghost` как именами, при ошибках разбора — как Rattle; места совпадают с
+  тестом компилятора `tests/errors/dialect/rs_contracts`, на 368 `.rs`-файлах корпуса срабатываний нет.
+
 ### Чего не будет (нет в языке/тулчейне)
 
 Cargo и crates.io, отладчик и профайлер (у исполняемых файлов нет debug info), покрытие, Valgrind, REPL,

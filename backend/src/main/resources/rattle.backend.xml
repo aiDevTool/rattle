@@ -141,6 +141,9 @@
         <localInspection language="Rattle" shortName="RattleLinearValue" displayName="Linear value that is never used up" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
+        <localInspection shortName="RattleRustFileContract" displayName="Contract or ghost code in a '.rs' file" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleRustFileContractInspection"/>
         <intentionAction>
             <language>Rattle</language>
             <className>ai.dev.tools.rattle.ide.macros.ExpandMacroIntention</className>
