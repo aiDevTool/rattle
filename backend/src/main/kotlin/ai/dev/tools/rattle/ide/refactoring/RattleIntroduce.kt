@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.Tree
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
@@ -101,12 +102,12 @@ internal object Refactor {
     fun refusal(expression: PsiElement): String? {
         val parent = expression.parent
         return when {
-            expression.node.elementType in NO_VALUES -> "This is no value"
-            isAssignment(expression) -> "An assignment has no value"
-            parent != null && isAssignment(parent) && firstExpression(parent) === expression -> "This is assigned to"
+            expression.node.elementType in NO_VALUES -> RattleBundle.message("introduce.this.is.no.value")
+            isAssignment(expression) -> RattleBundle.message("introduce.an.assignment.has.no.value")
+            parent != null && isAssignment(parent) && firstExpression(parent) === expression -> RattleBundle.message("introduce.this.is.assigned.to")
             parent?.node?.elementType === RtElementTypes.REF_EXPR && parent.node.findChildByType(RtTokens.MUT) != null ->
-                "This is borrowed to be changed"
-            inMacroText(expression) -> "This is the text of a macro"
+                RattleBundle.message("introduce.this.is.borrowed.to.be.changed")
+            inMacroText(expression) -> RattleBundle.message("introduce.this.is.the.text.of.a.macro")
             else -> null
         }
     }
@@ -427,7 +428,7 @@ abstract class RattleIntroduceHandler(protected val title: String) : Refactoring
         PsiDocumentManager.getInstance(project).commitAllDocuments()
         val expressions = Refactor.expressions(file, editor)
         if (expressions.isEmpty()) {
-            val message = if (editor.selectionModel.hasSelection()) "The selection is no expression" else "There is no expression at the caret"
+            val message = if (editor.selectionModel.hasSelection()) RattleBundle.message("introduce.the.selection.is.no.expression") else RattleBundle.message("introduce.there.is.no.expression.at.the.caret")
             return Refactor.fail(project, editor, title, message)
         }
         if (!CommonRefactoringUtil.checkReadOnlyStatus(project, file)) return
@@ -443,10 +444,10 @@ abstract class RattleIntroduceHandler(protected val title: String) : Refactoring
 }
 
 /** `let name = expression;` before the statement, with the name where the expression was. */
-class RattleIntroduceVariableHandler : RattleIntroduceHandler("Introduce Variable") {
+class RattleIntroduceVariableHandler : RattleIntroduceHandler(RattleBundle.message("introduce.introduce.variable")) {
     override fun introduce(project: Project, editor: Editor, file: RtFile, expression: PsiElement) {
         val statement = Refactor.statementOf(expression)
-            ?: return Refactor.fail(project, editor, title, "The expression is not in a block, where a variable can be declared")
+            ?: return Refactor.fail(project, editor, title, RattleBundle.message("introduce.the.expression.is.not.in.a.block"))
         hoistProblem(expression, statement, statement)?.let { return Refactor.fail(project, editor, title, it) }
         val block = statement.parent
         /** The statement of the block that an occurrence is in, however deep. */
@@ -474,16 +475,16 @@ class RattleIntroduceVariableHandler : RattleIntroduceHandler("Introduce Variabl
         var parent = expression.parent
         while (parent != null && parent !== statement) {
             when (parent.node.elementType) {
-                RtElementTypes.WHILE_EXPR -> return "A loop computes its condition at each turn"
-                RtElementTypes.LAMBDA_EXPR -> return "A closure computes this at each call: give the closure a block first"
-                RtElementTypes.MATCH_ARM -> return "This is computed only where its arm matches: add braces to the arm first"
+                RtElementTypes.WHILE_EXPR -> return RattleBundle.message("introduce.a.loop.computes.its.condition.at.each")
+                RtElementTypes.LAMBDA_EXPR -> return RattleBundle.message("introduce.a.closure.computes.this.at.each.call")
+                RtElementTypes.MATCH_ARM -> return RattleBundle.message("introduce.this.is.computed.only.where.its.arm")
             }
             parent = parent.parent
         }
         for (use in Refactor.locals(expression)) {
             val declared = use.target.textRange.startOffset
             if (declared >= anchor.textRange.startOffset && !PsiTreeUtil.isAncestor(expression, use.target, false)) {
-                return "The expression uses '${use.path.text}', which is declared later than the variable would be"
+                return RattleBundle.message("introduce.the.expression.uses.which.is.declared.later", use.path.text)
             }
         }
         return null
@@ -512,12 +513,12 @@ class RattleIntroduceVariableHandler : RattleIntroduceHandler("Introduce Variabl
 }
 
 /** `const NAME: Type = expression;` before the item, with the name where the expression was. */
-class RattleIntroduceConstantHandler : RattleIntroduceHandler("Introduce Constant") {
+class RattleIntroduceConstantHandler : RattleIntroduceHandler(RattleBundle.message("introduce.introduce.constant")) {
     override fun introduce(project: Project, editor: Editor, file: RtFile, expression: PsiElement) {
         constantProblem(expression)?.let { return Refactor.fail(project, editor, title, it) }
         val type = Refactor.written(Refactor.typeOf(expression), allowParameters = false)
             ?: return Refactor.fail(project, editor, title, typeProblem(expression))
-        val item = topItem(expression) ?: return Refactor.fail(project, editor, title, "The expression is in no item")
+        val item = topItem(expression) ?: return Refactor.fail(project, editor, title, RattleBundle.message("introduce.the.expression.is.in.no.item"))
         val container = item.parent
         val candidates = Refactor.occurrences(expression, container).filter { it === expression || constantProblem(it) == null }
         Refactor.chooseOccurrences(editor, expression, candidates) { chosen ->
@@ -551,9 +552,9 @@ class RattleIntroduceConstantHandler : RattleIntroduceHandler("Introduce Constan
     private fun typeProblem(expression: PsiElement): String {
         val type = RtTyping.typeOf(expression)
         return if (type === RtTy.Integer || type === RtTy.Float) {
-            "A constant needs a type, and this number's is not written: give it a suffix, as in '1u32'"
+            RattleBundle.message("introduce.a.constant.needs.a.type.and.this.numbers")
         } else {
-            "A constant needs a type, and this expression's is not known"
+            RattleBundle.message("introduce.a.constant.needs.a.type.and.this.expressions")
         }
     }
 
@@ -576,31 +577,35 @@ class RattleIntroduceConstantHandler : RattleIntroduceHandler("Introduce Constan
         )
 
         /** Why an expression is not the same whenever it is computed, if it isn't. */
-        internal fun constantProblem(expression: PsiElement): String? {
-            Refactor.locals(expression).firstOrNull()?.let { return "The expression uses '${it.path.text}', which no constant can see" }
-            if (Refactor.looseNames(expression).isNotEmpty()) return "The expression may use a variable, which no constant can see"
+        internal fun constantProblem(expression: PsiElement, forCaller: Boolean = false): String? {
+            Refactor.locals(expression).firstOrNull()?.let {
+                return RattleBundle.message(if (forCaller) "introduce.the.expression.uses.which.no.caller.can" else "introduce.the.expression.uses.which.no.constant.can", it.path.text)
+            }
+            if (Refactor.looseNames(expression).isNotEmpty()) {
+                return RattleBundle.message(if (forCaller) "introduce.the.expression.may.use.a.variable.which.caller" else "introduce.the.expression.may.use.a.variable.which")
+            }
             val nodes = SyntaxTraverser.astTraverser(expression.node)
-            if (nodes.any { it.elementType in NOT_CONSTANT }) return "The expression can't be computed when the program is built"
-            if (nodes.any { it.elementType === RtTokens.SELF_TYPE }) return "The expression uses 'Self', which a constant of the module can't see"
+            if (nodes.any { it.elementType in NOT_CONSTANT }) return RattleBundle.message("introduce.the.expression.cant.be.computed.when.the")
+            if (nodes.any { it.elementType === RtTokens.SELF_TYPE }) {
+                return RattleBundle.message(if (forCaller) "introduce.the.expression.uses.self.which.a.caller" else "introduce.the.expression.uses.self.which.a.constant")
+            }
             return null
         }
     }
 }
 
 /** A new parameter in place of an expression, which each call then passes. */
-class RattleIntroduceParameterHandler : RattleIntroduceHandler("Introduce Parameter") {
+class RattleIntroduceParameterHandler : RattleIntroduceHandler(RattleBundle.message("introduce.introduce.parameter")) {
     override fun introduce(project: Project, editor: Editor, file: RtFile, expression: PsiElement) {
         val function = Refactor.functionOf(expression)?.takeIf { it.block != null && PsiTreeUtil.isAncestor(it.block, expression, true) }
-            ?: return Refactor.fail(project, editor, title, "The expression is in no function's body")
+            ?: return Refactor.fail(project, editor, title, RattleBundle.message("introduce.the.expression.is.in.no.functions.body"))
         val owner = function.owner
         if (owner is RtTraitItem || owner is RtImplItem && owner.traitRef != null) {
-            return Refactor.fail(project, editor, title, "A trait sets the parameters of '${function.name}'")
+            return Refactor.fail(project, editor, title, RattleBundle.message("introduce.a.trait.sets.the.parameters.of", function.name))
         }
-        RattleIntroduceConstantHandler.constantProblem(expression)?.let {
-            return Refactor.fail(project, editor, title, it.replace("no constant", "no caller").replace("a constant of the module", "a caller"))
-        }
+        RattleIntroduceConstantHandler.constantProblem(expression, forCaller = true)?.let { return Refactor.fail(project, editor, title, it) }
         val type = Refactor.written(Refactor.typeOf(expression))
-            ?: return Refactor.fail(project, editor, title, "A parameter needs a type, and this expression's is not known")
+            ?: return Refactor.fail(project, editor, title, RattleBundle.message("introduce.a.parameter.needs.a.type.and.this"))
         val list = function.parameterList ?: return
         val calls = ArrayList<PsiElement>()
         for (reference in ReferencesSearch.search(function).findAll()) {
@@ -608,7 +613,7 @@ class RattleIntroduceParameterHandler : RattleIntroduceHandler("Introduce Parame
             if (element.containingFile !is RtFile || PsiTreeUtil.getParentOfType(element, RtUseItem::class.java) != null) continue
             val call = callOf(element) ?: return Refactor.fail(
                 project, editor, title,
-                "'${function.name}' is used without being called in ${element.containingFile.name}, and nothing would pass it the value",
+                RattleBundle.message("introduce.is.used.without.being.called.in.and", function.name, element.containingFile.name),
             )
             calls += call
         }

@@ -7,6 +7,7 @@ import ai.dev.tools.rattle.antt.psi.AnttElementTypes
 import ai.dev.tools.rattle.antt.psi.AnttFile
 import ai.dev.tools.rattle.antt.psi.AnttNamedDecl
 import ai.dev.tools.rattle.antt.resolve.AnttScope
+import ai.dev.tools.rattle.ide.RattleBundle
 import com.intellij.lang.documentation.AbstractDocumentationProvider
 import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.openapi.util.text.StringUtil
@@ -100,7 +101,7 @@ object AnttDocs {
             if (members.isNotEmpty()) {
                 html.append(DocumentationMarkup.SECTIONS_START)
                 html.append(DocumentationMarkup.SECTION_HEADER_START)
-                    .append(if (kind === AnttElementTypes.DATA_DECL) "Constructors:" else "Fields:")
+                    .append(if (kind === AnttElementTypes.DATA_DECL) RattleBundle.message("antt.documentation.provider.constructors") else RattleBundle.message("antt.documentation.provider.fields"))
                     .append(DocumentationMarkup.SECTION_SEPARATOR)
                     .append(members.joinToString("<br>") { "<code>${StringUtil.escapeXmlEntities(it.text)}</code>" })
                     .append(DocumentationMarkup.SECTION_END)

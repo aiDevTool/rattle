@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.parser
 
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import com.intellij.lang.PsiBuilder
@@ -99,7 +100,7 @@ class RtParsing(val b: PsiBuilder) {
 
     fun expect(type: IElementType, what: String = "'$type'".replace("Rt:", "")): Boolean {
         if (eat(type)) return true
-        error("Expected $what")
+        error(RattleSharedBundle.message("parser.expected.what", what))
         return false
     }
 
@@ -124,7 +125,7 @@ class RtParsing(val b: PsiBuilder) {
             advance()
             return true
         }
-        error("Expected $what")
+        error(RattleSharedBundle.message("parser.expected.what", what))
         return false
     }
 
@@ -135,11 +136,11 @@ class RtParsing(val b: PsiBuilder) {
         while (!at(closer) && !eof()) {
             if (!element()) {
                 if (atAny(LIST_STOPS)) break
-                errorAdvance("Expected $what")
+                errorAdvance(RattleSharedBundle.message("parser.expected.what", what))
                 continue
             }
             if (!eat(RtTokens.COMMA) && !at(closer)) {
-                error("Expected ',' or '${closer.toString().removePrefix("Rt:")}'")
+                error(RattleSharedBundle.message("parser.expected.comma.or.closer", closer.toString().removePrefix("Rt:")))
                 if (atAny(LIST_STOPS)) break
             }
         }
@@ -150,7 +151,7 @@ class RtParsing(val b: PsiBuilder) {
 
     fun file() {
         while (!eof()) {
-            if (!item()) errorAdvance("Expected an item")
+            if (!item()) errorAdvance(RattleSharedBundle.message("parser.expected.an.item"))
         }
     }
 
@@ -233,7 +234,7 @@ class RtParsing(val b: PsiBuilder) {
             start.drop()
             return false
         }
-        error("Expected an item")
+        error(RattleSharedBundle.message("parser.expected.an.item"))
         start.drop()
         return true
     }
@@ -269,7 +270,7 @@ class RtParsing(val b: PsiBuilder) {
                     list(RtTokens.RBRACE, "a variant") { variant() }
                     body.done(RtElementTypes.ENUM_BODY)
                 } else {
-                    error("Expected '{'")
+                    error(RattleSharedBundle.message("parser.expected.brace"))
                 }
                 return RtElementTypes.ENUM_ITEM
             }
@@ -336,7 +337,7 @@ class RtParsing(val b: PsiBuilder) {
             }
             RtTokens.USE -> {
                 advance()
-                if (!useTree()) error("Expected a path")
+                if (!useTree()) error(RattleSharedBundle.message("parser.expected.a.path"))
                 expect(RtTokens.SEMICOLON)
                 return RtElementTypes.USE_ITEM
             }
@@ -344,7 +345,7 @@ class RtParsing(val b: PsiBuilder) {
                 if (nth(1) === RtTokens.CRATE) {
                     advance()
                     advance()
-                    if (atName()) advance() else error("Expected a crate's name")
+                    if (atName()) advance() else error(RattleSharedBundle.message("parser.expected.a.crates.name"))
                     if (at(RtTokens.AS)) {
                         val alias = mark()
                         advance()
@@ -369,7 +370,7 @@ class RtParsing(val b: PsiBuilder) {
                 if (!atMacroRules()) return null
                 keyword(RtTokens.MACRO_RULES)
                 advance()
-                identifier("the macro's name")
+                identifier(RattleSharedBundle.message("parser.the.macros.name"))
                 itemGroup()
                 return RtElementTypes.MACRO_RULES
             }
@@ -387,7 +388,7 @@ class RtParsing(val b: PsiBuilder) {
         } else if (tokenTree()) {
             expect(RtTokens.SEMICOLON)
         } else {
-            error("Expected the macro's arguments")
+            error(RattleSharedBundle.message("parser.expected.the.macros.arguments"))
         }
     }
 
@@ -404,7 +405,7 @@ class RtParsing(val b: PsiBuilder) {
         while (!eof() && !at(closer)) {
             when (b.tokenType) {
                 RtTokens.LPAREN, RtTokens.LBRACKET, RtTokens.LBRACE -> tokenTree()
-                RtTokens.RPAREN, RtTokens.RBRACKET, RtTokens.RBRACE -> errorAdvance("Unmatched bracket")
+                RtTokens.RPAREN, RtTokens.RBRACKET, RtTokens.RBRACE -> errorAdvance(RattleSharedBundle.message("parser.unmatched.bracket"))
                 else -> advance()
             }
         }
@@ -416,13 +417,13 @@ class RtParsing(val b: PsiBuilder) {
     /** The `{ .. }` of a trait, an impl, a module or an `extern` block. */
     private fun members() {
         if (!at(RtTokens.LBRACE)) {
-            error("Expected '{'")
+            error(RattleSharedBundle.message("parser.expected.brace"))
             return
         }
         val start = mark()
         advance()
         while (!eof() && !at(RtTokens.RBRACE)) {
-            if (!item()) errorAdvance("Expected an item")
+            if (!item()) errorAdvance(RattleSharedBundle.message("parser.expected.an.item"))
         }
         expect(RtTokens.RBRACE)
         start.done(RtElementTypes.MEMBERS)
@@ -438,7 +439,7 @@ class RtParsing(val b: PsiBuilder) {
             when {
                 at(RtTokens.BANG) -> {
                     advance()
-                    if (!tokenTree()) error("Expected the macro's arguments")
+                    if (!tokenTree()) error(RattleSharedBundle.message("parser.expected.the.macros.arguments"))
                     first.done(RtElementTypes.MACRO_TYPE)
                 }
                 at(RtTokens.FOR) -> {
@@ -454,7 +455,7 @@ class RtParsing(val b: PsiBuilder) {
         if (at(RtTokens.AS)) {
             val name = mark()
             advance()
-            identifier("the impl's name")
+            identifier(RattleSharedBundle.message("parser.the.impls.name"))
             name.done(RtElementTypes.IMPL_NAME)
         }
         predicates()
@@ -463,7 +464,7 @@ class RtParsing(val b: PsiBuilder) {
 
     private fun function() {
         advance()
-        identifier("the function's name")
+        identifier(RattleSharedBundle.message("parser.the.functions.name"))
         generics()
         if (at(RtTokens.LPAREN)) {
             val parameters = mark()
@@ -471,13 +472,13 @@ class RtParsing(val b: PsiBuilder) {
             list(RtTokens.RPAREN, "a parameter") { parameter() }
             parameters.done(RtElementTypes.VALUE_PARAMETER_LIST)
         } else {
-            error("Expected '('")
+            error(RattleSharedBundle.message("parser.expected.paren"))
         }
         returnType()
         predicates()
         clauses()
         if (!eat(RtTokens.SEMICOLON)) {
-            if (at(RtTokens.LBRACE)) block() else error("Expected '{' or ';'")
+            if (at(RtTokens.LBRACE)) block() else error(RattleSharedBundle.message("parser.expected.brace.or.semicolon"))
         }
     }
 
@@ -520,7 +521,7 @@ class RtParsing(val b: PsiBuilder) {
                 start.drop()
                 return false
             }
-            error("Expected a parameter")
+            error(RattleSharedBundle.message("parser.expected.a.parameter"))
         }
         if (eat(RtTokens.COLON)) type()
         start.done(RtElementTypes.VALUE_PARAMETER)
@@ -558,7 +559,7 @@ class RtParsing(val b: PsiBuilder) {
         when (b.tokenType) {
             RtTokens.GHOST -> {
                 advance()
-                identifier("the ghost parameter's name")
+                identifier(RattleSharedBundle.message("parser.the.ghost.parameters.name"))
                 expect(RtTokens.COLON)
             }
             RtTokens.FOR -> {
@@ -587,10 +588,10 @@ class RtParsing(val b: PsiBuilder) {
                 start.done(RtElementTypes.ANTT_BLOCK)
                 return true
             }
-            error("The AnTT text is never closed")
+            error(RattleSharedBundle.message("parser.the.antt.text.is.never.closed"))
             return false
         }
-        error("Expected '{' and AnTT text")
+        error(RattleSharedBundle.message("parser.expected.brace.and.antt.text"))
         return false
     }
 
@@ -619,7 +620,7 @@ class RtParsing(val b: PsiBuilder) {
         } else if (atPlainPath()) {
             path(inType = false)
         } else {
-            error("Expected the attribute's name")
+            error(RattleSharedBundle.message("parser.expected.the.attributes.name"))
         }
         if (eat(RtTokens.EQ)) expression()
         if (at(RtTokens.LPAREN)) {
@@ -681,7 +682,7 @@ class RtParsing(val b: PsiBuilder) {
         attributes()
         visibility()
         if (eat(RtTokens.GHOST)) {
-            identifier("the invariant's name")
+            identifier(RattleSharedBundle.message("parser.the.invariants.name"))
             expect(RtTokens.COLON)
             anttBlock()
             start.done(RtElementTypes.GHOST_FIELD)
@@ -693,7 +694,7 @@ class RtParsing(val b: PsiBuilder) {
                 start.drop()
                 return false
             }
-            error("Expected a field's name")
+            error(RattleSharedBundle.message("parser.expected.a.fields.name"))
             start.drop()
             return true
         }
@@ -741,12 +742,12 @@ class RtParsing(val b: PsiBuilder) {
             at(RtTokens.LBRACE) -> useGroup()
             at(RtTokens.COLON_COLON) -> {
                 advance()
-                if (!useTree()) error("Expected a path")
+                if (!useTree()) error(RattleSharedBundle.message("parser.expected.a.path"))
             }
             atName() -> {
                 advance()
                 if (eat(RtTokens.COLON_COLON)) {
-                    if (!useTree()) error("Expected a name, '*' or '{'")
+                    if (!useTree()) error(RattleSharedBundle.message("parser.expected.a.name.star.or.brace"))
                 } else if (at(RtTokens.AS)) {
                     val alias = mark()
                     advance()

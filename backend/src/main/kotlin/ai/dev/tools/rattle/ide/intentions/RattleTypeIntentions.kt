@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.intentions
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.index.RtNamesIndex
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
@@ -40,7 +41,7 @@ import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 
 /** `let n = make();` becomes `let n: u8 = make();`, with the type that the plugin finds for the value. */
-class SpecifyTypeIntention : RattleIntention("Specify a variable's type") {
+class SpecifyTypeIntention : RattleIntention(RattleBundle.message("type.intentions.specify.a.variables.type")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val binding = leaf.parent as? RtBindingPat ?: return null
         if (binding.nameIdentifier !== leaf || !binding.isDeclaration) return null
@@ -49,7 +50,7 @@ class SpecifyTypeIntention : RattleIntention("Specify a variable's type") {
         val type = RtTyping.typeOfBinding(binding)
         if (!canBeWritten(type)) return null
         val end = binding.textRange.endOffset
-        return Change("Specify the type explicitly", TextRange(end, end), ": ${type.render()}")
+        return Change(RattleBundle.message("type.intentions.specify.the.type.explicitly"), TextRange(end, end), ": ${type.render()}")
     }
 
     /** A closure's type and one that is partly unknown have no spelling. */
@@ -67,7 +68,7 @@ class SpecifyTypeIntention : RattleIntention("Specify a variable's type") {
 }
 
 /** `let n: u8 = make();` becomes `let n = make();`. */
-class RemoveTypeIntention : RattleIntention("Remove a variable's type") {
+class RemoveTypeIntention : RattleIntention(RattleBundle.message("type.intentions.remove.a.variables.type")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val let = PsiTreeUtil.findFirstParent(leaf) { it.node?.elementType === RtElementTypes.LET_STMT } ?: return null
         val type = let.node.getChildren(RtElementTypes.TYPES).firstOrNull() ?: return null
@@ -76,13 +77,13 @@ class RemoveTypeIntention : RattleIntention("Remove a variable's type") {
         if (let.node.getChildren(RtElementTypes.EXPRESSIONS).isEmpty()) return null
         val at = leaf.textRange.startOffset
         if (at < pattern.startOffset || at > type.textRange.endOffset) return null
-        return Change("Remove the explicit type", TextRange(pattern.textRange.endOffset, type.textRange.endOffset), "")
+        return Change(RattleBundle.message("type.intentions.remove.the.explicit.type"), TextRange(pattern.textRange.endOffset, type.textRange.endOffset), "")
     }
 }
 
 /** Adds the `use` line for a name that the file does not know and another module declares. */
 class ImportIntention : BaseIntentionAction() {
-    override fun getFamilyName(): String = "Import a name"
+    override fun getFamilyName(): String = RattleBundle.message("type.intentions.import.a.name")
 
     override fun startInWriteAction(): Boolean = false
 
@@ -109,7 +110,7 @@ class ImportIntention : BaseIntentionAction() {
         val path = pathAt(editor ?: return false, file ?: return false) ?: return false
         val found = candidates(path)
         if (found.isEmpty()) return false
-        text = if (found.size == 1) "Import '${found[0]}'" else "Import '${path.referenceName}'…"
+        text = if (found.size == 1) RattleBundle.message("type.intentions.import.name", found[0]) else RattleBundle.message("type.intentions.import.one.of", path.referenceName)
         return true
     }
 
@@ -121,7 +122,7 @@ class ImportIntention : BaseIntentionAction() {
             found.isEmpty() -> return
             found.size == 1 || ApplicationManager.getApplication().isUnitTestMode -> add(project, file, found[0])
             else -> JBPopupFactory.getInstance().createPopupChooserBuilder(found)
-                .setTitle("Import")
+                .setTitle(RattleBundle.message("type.intentions.import.title"))
                 .setItemChosenCallback { add(project, file, it) }
                 .createPopup()
                 .showInBestPositionFor(editor)
@@ -129,7 +130,7 @@ class ImportIntention : BaseIntentionAction() {
     }
 
     private fun add(project: Project, file: RtFile, path: String) {
-        WriteCommandAction.runWriteCommandAction(project, "Import '$path'", null, {
+        WriteCommandAction.runWriteCommandAction(project, RattleBundle.message("type.intentions.import.name", path), null, {
             val document = PsiDocumentManager.getInstance(project).getDocument(file) ?: return@runWriteCommandAction
             val uses = file.items.filterIsInstance<RtUseItem>()
             val last = uses.lastOrNull()

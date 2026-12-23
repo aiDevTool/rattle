@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.parser
 
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 
@@ -12,7 +13,7 @@ fun RtParsing.type(report: Boolean = true): Boolean {
         atPath() -> {
             path(inType = true)
             if (eat(RtTokens.BANG)) {
-                if (!tokenTree()) error("Expected the macro's arguments")
+                if (!tokenTree()) error(RattleSharedBundle.message("parser.expected.the.macros.arguments"))
                 RtElementTypes.MACRO_TYPE
             } else {
                 RtElementTypes.PATH_TYPE
@@ -25,7 +26,7 @@ fun RtParsing.type(report: Boolean = true): Boolean {
             RtElementTypes.REF_TYPE
         }
         eat(RtTokens.STAR) -> {
-            if (!eat(RtTokens.CONST) && !eat(RtTokens.MUT)) error("Expected 'const' or 'mut'")
+            if (!eat(RtTokens.CONST) && !eat(RtTokens.MUT)) error(RattleSharedBundle.message("parser.expected.const.or.mut"))
             type()
             RtElementTypes.POINTER_TYPE
         }
@@ -75,7 +76,7 @@ fun RtParsing.type(report: Boolean = true): Boolean {
                 list(RtTokens.RPAREN, "a type") { fnInput() }
                 inputs.done(RtElementTypes.VALUE_PARAMETER_LIST)
             } else {
-                error("Expected '('")
+                error(RattleSharedBundle.message("parser.expected.paren"))
             }
             returnType()
             RtElementTypes.FN_POINTER_TYPE
@@ -88,7 +89,7 @@ fun RtParsing.type(report: Boolean = true): Boolean {
         }
         else -> {
             start.drop()
-            if (report) error("Expected a type")
+            if (report) error(RattleSharedBundle.message("parser.expected.a.type"))
             return false
         }
     }
@@ -142,13 +143,13 @@ fun RtParsing.path(inType: Boolean) {
 
 fun RtParsing.traitRef() {
     val start = mark()
-    if (atPlainPath()) path(inType = true) else error("Expected a trait")
+    if (atPlainPath()) path(inType = true) else error(RattleSharedBundle.message("parser.expected.a.trait"))
     start.done(RtElementTypes.TRAIT_REF)
 }
 
 private fun RtParsing.segment(inType: Boolean) {
     if (!atName()) {
-        error("Expected a name")
+        error(RattleSharedBundle.message("parser.expected.a.name"))
         return
     }
     if (RtTokens.CONTEXTUAL_CLAUSE_KEYWORDS.contains(b.tokenType)) b.remapCurrentToken(RtTokens.IDENTIFIER)
@@ -178,7 +179,7 @@ fun RtParsing.typeArguments() {
     advance()
     while (!at(RtTokens.GT) && !eof()) {
         if (!argument()) {
-            error("Expected a generic argument")
+            error(RattleSharedBundle.message("parser.expected.a.generic.argument"))
             break
         }
         if (!eat(RtTokens.COMMA)) break
@@ -243,7 +244,7 @@ fun RtParsing.generics() {
     advance()
     while (!at(RtTokens.GT) && !eof()) {
         if (!generic()) {
-            error("Expected a generic parameter")
+            error(RattleSharedBundle.message("parser.expected.a.generic.parameter"))
             break
         }
         if (!eat(RtTokens.COMMA)) break
@@ -263,7 +264,7 @@ private fun RtParsing.generic(): Boolean {
         eat(RtTokens.CONST) -> {
             identifier()
             if (expect(RtTokens.COLON)) type()
-            if (eat(RtTokens.EQ) && !argument()) error("Expected the default value")
+            if (eat(RtTokens.EQ) && !argument()) error(RattleSharedBundle.message("parser.expected.the.default.value"))
             start.done(RtElementTypes.CONST_PARAMETER)
         }
         atLevel() -> {
@@ -295,12 +296,12 @@ fun RtParsing.predicates() {
     eat(RtTokens.WHERE)
     while (!atWhereEnd()) {
         if (!predicate()) {
-            error("Expected a predicate")
+            error(RattleSharedBundle.message("parser.expected.a.predicate"))
             break
         }
         if (atWhereEnd() || atLogic()) continue
         if (!eat(RtTokens.COMMA)) {
-            error("Expected ','")
+            error(RattleSharedBundle.message("parser.expected.comma"))
             break
         }
     }

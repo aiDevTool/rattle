@@ -6,6 +6,7 @@ import ai.dev.tools.rattle.antt.psi.AnttNamedDecl
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.antt.psi.AnttUseDecl
 import ai.dev.tools.rattle.antt.resolve.AnttScope
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.psi.RtAnttBlock
 import ai.dev.tools.rattle.psi.RtFile
 import ai.dev.tools.rattle.psi.RtModDecl
@@ -87,13 +88,13 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
                     if (item.isGlob) continue
                     val name: AnttNameRef = item.nameRef ?: continue
                     if (modules.all { AnttModules.lacks(it, name.referenceName) } && AnttModules.targets(name.reference).isEmpty()) {
-                        holder.registerProblem(name, "No '${name.referenceName}' in module '$path'", ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
+                        holder.registerProblem(name, RattleBundle.message("unresolved.inspections.no.in.module", name.referenceName, path), ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
                     }
                 }
             }
 
             private fun noModule(at: PsiElement, name: String, outer: String) {
-                holder.registerProblem(at, "No module '$name' in '$outer'", ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
+                holder.registerProblem(at, RattleBundle.message("unresolved.inspections.no.module.in", name, outer), ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
             }
 
             private fun block(block: RtAnttBlock) {
@@ -110,7 +111,7 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
                                 if (reference.index > 0) {
                                     val outer = reference.names.take(reference.index).joinToString(".")
                                     holder.registerProblem(
-                                        block, "No module '${reference.names[reference.index]}' in '$outer'",
+                                        block, RattleBundle.message("unresolved.inspections.no.module.in", reference.names[reference.index], outer),
                                         ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, reference.rangeInElement,
                                     )
                                 }
@@ -122,7 +123,7 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
                             if (AnttModules.targets(reference).isNotEmpty()) continue
                             val path = reference.import.path.joinToString(".") { it.name }
                             holder.registerProblem(
-                                block, "No '${reference.import.item[0].name}' in module '$path'",
+                                block, RattleBundle.message("unresolved.inspections.no.in.module", reference.import.item[0].name, path),
                                 ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, reference.rangeInElement,
                             )
                         }
@@ -133,7 +134,7 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
                             // A name alone may be defined there; one before a dot is a module.
                             val fixes = if (reference.names.size == 2) arrayOf<LocalQuickFix>(CreateSpecFix(reference.names[1])) else emptyArray()
                             holder.registerProblem(
-                                block, "No '${reference.names[1]}' in the crate's specs",
+                                block, RattleBundle.message("unresolved.inspections.no.in.the.crates.specs", reference.names[1]),
                                 ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, reference.rangeInElement, *fixes,
                             )
                         }
@@ -146,9 +147,9 @@ class AnttUnresolvedImportInspection : LocalInspectionTool() {
 
 /** Starts a definition in the crate's `specs/Lib.antt`, with holes for its type and its body. */
 private class CreateSpecFix(private val name: String) : LocalQuickFix {
-    override fun getFamilyName(): String = "Create the definition in the crate's specs"
+    override fun getFamilyName(): String = RattleBundle.message("unresolved.inspections.create.the.definition.in.the.crates.specs")
 
-    override fun getName(): String = "Create '$name' in specs/Lib.antt"
+    override fun getName(): String = RattleBundle.message("unresolved.inspections.create.in.specs.lib.antt", name)
 
     override fun generatePreview(project: Project, previewDescriptor: ProblemDescriptor): com.intellij.codeInsight.intention.preview.IntentionPreviewInfo =
         com.intellij.codeInsight.intention.preview.IntentionPreviewInfo.EMPTY
@@ -183,10 +184,10 @@ class RattleMissingModuleFileInspection : LocalInspectionTool() {
                 val at = element.nameIdentifier ?: return
                 val hasPath = element.attributes.any { it.attributeName == "path" }
                 if (hasPath) {
-                    holder.registerProblem(at, "No file at the path of module '$name'", ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
+                    holder.registerProblem(at, RattleBundle.message("unresolved.inspections.no.file.at.the.path.of.module", name), ProblemHighlightType.LIKE_UNKNOWN_SYMBOL)
                 } else {
                     holder.registerProblem(
-                        at, "No file for module '$name': neither '$name.rt' nor '$name/mod.rt'",
+                        at, RattleBundle.message("unresolved.inspections.no.file.for.module.neither.rt.nor", name),
                         ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, CreateModuleFileFix(name),
                     )
                 }
@@ -195,9 +196,9 @@ class RattleMissingModuleFileInspection : LocalInspectionTool() {
     }
 
     private class CreateModuleFileFix(private val name: String) : LocalQuickFix {
-        override fun getFamilyName(): String = "Create the module's file"
+        override fun getFamilyName(): String = RattleBundle.message("unresolved.inspections.create.the.modules.file")
 
-        override fun getName(): String = "Create file '$name.rt'"
+        override fun getName(): String = RattleBundle.message("unresolved.inspections.create.file.rt", name)
 
         override fun startInWriteAction(): Boolean = true
 
@@ -234,7 +235,7 @@ class AnttMissingModuleFileInspection : LocalInspectionTool() {
                 val name = defined.name
                 if (name == "Lib" || name == "_" || ai.dev.tools.rattle.antt.project.AnttProjects.child(virtual, name) != null) return
                 holder.registerProblem(
-                    defined, "No file for module '$name': neither '$name.antt' nor '$name/Lib.antt'",
+                    defined, RattleBundle.message("unresolved.inspections.no.file.for.module.neither.antt.nor", name),
                     ProblemHighlightType.LIKE_UNKNOWN_SYMBOL, CreateAnttModuleFix(name),
                 )
             }
@@ -242,9 +243,9 @@ class AnttMissingModuleFileInspection : LocalInspectionTool() {
     }
 
     private class CreateAnttModuleFix(private val name: String) : LocalQuickFix {
-        override fun getFamilyName(): String = "Create the module's file"
+        override fun getFamilyName(): String = RattleBundle.message("unresolved.inspections.create.the.modules.file")
 
-        override fun getName(): String = "Create file '$name.antt'"
+        override fun getName(): String = RattleBundle.message("unresolved.inspections.create.file.antt", name)
 
         override fun generatePreview(project: Project, previewDescriptor: ProblemDescriptor): com.intellij.codeInsight.intention.preview.IntentionPreviewInfo =
             com.intellij.codeInsight.intention.preview.IntentionPreviewInfo.EMPTY

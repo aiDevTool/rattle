@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.inspections
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtElementTypes
@@ -86,8 +87,8 @@ class RattleUnusedVariableInspection : LocalInspectionTool() {
                 // Its own word is one.
                 if (uses.count(name) > 1 || uses.isInText(name)) return
                 if (!element.isDeclaration) return
-                val kind = if (isParameter) "Parameter" else "Variable"
-                holder.registerProblem(identifier, "$kind '$name' is never used", ProblemHighlightType.LIKE_UNUSED_SYMBOL, UnderscoreFix(name))
+                val kind = if (isParameter) RattleBundle.message("unused.inspections.parameter") else RattleBundle.message("unused.inspections.variable")
+                holder.registerProblem(identifier, RattleBundle.message("unused.inspections.is.never.used", kind, name), ProblemHighlightType.LIKE_UNUSED_SYMBOL, UnderscoreFix(name))
             }
         }
     }
@@ -122,9 +123,9 @@ class RattleUnusedVariableInspection : LocalInspectionTool() {
     }
 
     private class UnderscoreFix(private val name: String) : LocalQuickFix {
-        override fun getFamilyName(): String = "Start the name with an underscore"
+        override fun getFamilyName(): String = RattleBundle.message("unused.inspections.start.the.name.with.an.underscore")
 
-        override fun getName(): String = "Rename to '_$name'"
+        override fun getName(): String = RattleBundle.message("unused.inspections.rename.to", name)
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val binding = descriptor.psiElement?.parent as? RtBindingPat ?: return
@@ -164,7 +165,7 @@ class RattleUnusedImportInspection : LocalInspectionTool() {
                     // A trait is there for its methods, and what is not found may be anything.
                     if (targets.isEmpty() || targets.any { !isPlain(it) }) continue
                     val at = leaf.alias?.nameIdentifier ?: leaf.nameElement ?: continue
-                    holder.registerProblem(at, "Unused import '$name'", ProblemHighlightType.LIKE_UNUSED_SYMBOL, RemoveImportFix(leaves.size == 1))
+                    holder.registerProblem(at, RattleBundle.message("unused.inspections.unused.import", name), ProblemHighlightType.LIKE_UNUSED_SYMBOL, RemoveImportFix(leaves.size == 1))
                 }
             }
         }
@@ -182,7 +183,7 @@ class RattleUnusedImportInspection : LocalInspectionTool() {
             target is ai.dev.tools.rattle.psi.RtConstant || target is ai.dev.tools.rattle.psi.RtStaticItem
 
     private class RemoveImportFix(private val whole: Boolean) : LocalQuickFix {
-        override fun getFamilyName(): String = "Remove the unused import"
+        override fun getFamilyName(): String = RattleBundle.message("unused.inspections.remove.the.unused.import")
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val at = descriptor.psiElement ?: return
@@ -246,7 +247,7 @@ class RattleNamingInspection : LocalInspectionTool() {
                 val identifier = element.nameIdentifier ?: return
                 val name = identifier.text
                 if (name.startsWith("r#") || RattleNames.fits(name, shape) || RattleNames.isAllowed(element)) return
-                holder.registerProblem(identifier, "${RattleNames.kind(element)} '$name' should be written in ${shape.title}", ProblemHighlightType.WEAK_WARNING)
+                holder.registerProblem(identifier, RattleBundle.message("unused.inspections.should.be.written.in", RattleNames.kind(element), name, shape.title), ProblemHighlightType.WEAK_WARNING)
             }
         }
     }
@@ -256,18 +257,18 @@ internal object RattleNames {
     enum class Shape(val title: String) { CAMEL("CamelCase"), SNAKE("snake_case"), UPPER("UPPER_CASE") }
 
     fun kind(element: RtNamedElement): String = when (element.node.elementType) {
-        RtElementTypes.STRUCT_ITEM -> "Struct"
-        RtElementTypes.ENUM_ITEM -> "Enum"
-        RtElementTypes.ENUM_VARIANT -> "Variant"
-        RtElementTypes.TRAIT_ITEM -> "Trait"
-        RtElementTypes.TYPE_ALIAS -> "Type"
-        RtElementTypes.TYPE_PARAMETER -> "Type parameter"
-        RtElementTypes.FUNCTION -> "Function"
-        RtElementTypes.MOD_ITEM, RtElementTypes.MOD_DECL -> "Module"
-        RtElementTypes.NAMED_FIELD -> "Field"
-        RtElementTypes.CONSTANT, RtElementTypes.CONST_PARAMETER -> "Constant"
-        RtElementTypes.STATIC_ITEM -> "Static"
-        else -> "Variable"
+        RtElementTypes.STRUCT_ITEM -> RattleBundle.message("unused.inspections.struct")
+        RtElementTypes.ENUM_ITEM -> RattleBundle.message("unused.inspections.enum")
+        RtElementTypes.ENUM_VARIANT -> RattleBundle.message("unused.inspections.variant")
+        RtElementTypes.TRAIT_ITEM -> RattleBundle.message("unused.inspections.trait")
+        RtElementTypes.TYPE_ALIAS -> RattleBundle.message("unused.inspections.type")
+        RtElementTypes.TYPE_PARAMETER -> RattleBundle.message("unused.inspections.type.parameter")
+        RtElementTypes.FUNCTION -> RattleBundle.message("unused.inspections.function")
+        RtElementTypes.MOD_ITEM, RtElementTypes.MOD_DECL -> RattleBundle.message("unused.inspections.module")
+        RtElementTypes.NAMED_FIELD -> RattleBundle.message("unused.inspections.field")
+        RtElementTypes.CONSTANT, RtElementTypes.CONST_PARAMETER -> RattleBundle.message("unused.inspections.constant")
+        RtElementTypes.STATIC_ITEM -> RattleBundle.message("unused.inspections.static")
+        else -> RattleBundle.message("unused.inspections.variable")
     }
 
     fun shapeOf(element: RtNamedElement): Shape? = when (element.node.elementType) {

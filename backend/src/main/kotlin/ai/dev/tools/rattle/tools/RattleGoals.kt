@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.tools
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.AnttFileWriter
 import ai.dev.tools.rattle.lang.RattleIcons
 import ai.dev.tools.rattle.resolve.RtCrates
@@ -71,7 +72,7 @@ class RattleGoals(private val project: Project) {
             marks += Mark(file, place.line, place.column, if (goals != null) 0 else diagnostic.width, diagnostic.message, tooltip(diagnostic.message, diagnostic.details.takeIf { goals == null }.orEmpty()), stamp)
             for (goal in goals?.goals.orEmpty()) {
                 val line = goal.line ?: continue
-                marks += Mark(file, line, 0, 0, "Open goal ${goal.name} : ${StringUtil.shortenTextWithEllipsis(goal.claim, 200, 0)}", tooltip("goal ${goal.name} : ${goal.claim}", goal.hints.map { "-- $it" }), stamp)
+                marks += Mark(file, line, 0, 0, RattleBundle.message("goals.open.goal", goal.name, StringUtil.shortenTextWithEllipsis(goal.claim, 200, 0)), tooltip("goal ${goal.name} : ${goal.claim}", goal.hints.map { "-- $it" }), stamp)
             }
         }
         current = Report(title, root, diagnostics, exitCode, marks)
@@ -187,7 +188,7 @@ object RattleGoalsWindow {
         val file = RattlePlaces.file(project, place.path, root) ?: return
         val folder = RtCrates.crateFolder(file) ?: return
         val (head, imports, text) = split(row.paste.text)
-        WriteCommandAction.runWriteCommandAction(project, "Paste Into Proofs", null, {
+        WriteCommandAction.runWriteCommandAction(project, RattleBundle.message("goals.paste.into.proofs"), null, {
             AnttFileWriter.append(project, folder, row.paste.path, head, imports, text)
         })
     }
@@ -256,7 +257,7 @@ object RattleGoalsWindow {
                 root.add(node)
             }
             if (report.diagnostics.isEmpty()) {
-                val words = if (report.exitCode == 0) "No error and no open goal" else "The command ended with status ${report.exitCode}: see its console"
+                val words = if (report.exitCode == 0) RattleBundle.message("goals.no.error.and.no.open.goal") else RattleBundle.message("goals.the.command.ended.with.status.see.its", report.exitCode)
                 root.add(DefaultMutableTreeNode(words))
             }
             tree = Tree(DefaultTreeModel(root))
@@ -273,13 +274,13 @@ object RattleGoalsWindow {
                             icon = AllIcons.Nodes.Function
                             append(item.text, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
                             val count = item.report.goals.size
-                            val why = if (item.report.tacticFailed) "left by the tactic" else "unanswered"
+                            val why = if (item.report.tacticFailed) RattleBundle.message("goals.left.by.the.tactic") else "unanswered"
                             append("  $count ${if (count == 1) "goal" else "goals"} $why", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                         }
                         is GoalRow -> {
                             icon = AllIcons.General.TodoQuestion
                             append(item.text)
-                            item.goal.line?.let { append(", line $it", SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+                            item.goal.line?.let { append(RattleBundle.message("goals.line", it), SimpleTextAttributes.GRAYED_ATTRIBUTES) }
                             append(" : " + StringUtil.shortenTextWithEllipsis(item.goal.claim, 160, 0), SimpleTextAttributes.GRAYED_ATTRIBUTES)
                         }
                         is PasteRow -> {
@@ -309,14 +310,14 @@ object RattleGoalsWindow {
             setContent(splitter)
 
             val group = DefaultActionGroup(
-                action("Jump to Source", AllIcons.Actions.EditSource, { selected()?.place != null }) { selected()?.let(::navigate) },
-                action("Copy", AllIcons.Actions.Copy, { selected() != null }) {
+                action(RattleBundle.message("goals.jump.to.source"), AllIcons.Actions.EditSource, { selected()?.place != null }) { selected()?.let(::navigate) },
+                action(RattleBundle.message("goals.copy"), AllIcons.Actions.Copy, { selected() != null }) {
                     selected()?.let { CopyPasteManager.getInstance().setContents(StringSelection(it.detail)) }
                 },
-                action("Paste Into Proofs", AllIcons.Actions.MenuPaste, { selected() is PasteRow }) {
+                action(RattleBundle.message("goals.paste.into.proofs"), AllIcons.Actions.MenuPaste, { selected() is PasteRow }) {
                     (selected() as? PasteRow)?.let { paste(project, report.root, it) }
                 },
-                action("Clear", AllIcons.Actions.GC, { true }) {
+                action(RattleBundle.message("goals.clear"), AllIcons.Actions.GC, { true }) {
                     RattleGoals.of(project).clear()
                     ToolWindowManager.getInstance(project).getToolWindow(ID)?.contentManager?.removeAllContents(true)
                 },

@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.macros
 
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.lexer.RattleLexer
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.parser.RattleParserDefinition
@@ -419,7 +420,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
             fun reference(argument: String, at: Int): String {
                 val position = when {
                     argument.isEmpty() -> next++
-                    argument.all(Char::isDigit) -> argument.toIntOrNull() ?: throw RtMacroFailure("The format string is malformed")
+                    argument.all(Char::isDigit) -> argument.toIntOrNull() ?: throw RtMacroFailure(RattleSharedBundle.message("macro.engine.the.format.string.is.malformed"))
                     else -> given.indexOfFirst { it.name == argument }.takeIf { it >= 0 } ?: run {
                         // A name in the format string means what it would where that string was written. The compiler
                         // borrows it once however often it is named; here each place has a token that comes from it.
@@ -428,7 +429,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
                         given.size - 1
                     }
                 }
-                if (position >= given.size || ((argument.isEmpty() || argument.all(Char::isDigit)) && position >= positional)) throw RtMacroFailure("The format string has a hole with no argument")
+                if (position >= given.size || ((argument.isEmpty() || argument.all(Char::isDigit)) && position >= positional)) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.the.format.string.has.a.hole.with"))
                 return "__argument_$position"
             }
 
@@ -446,7 +447,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
                     index += 2
                 } else if (c == '{') {
                     val end = content.indexOf('}', index)
-                    if (end < 0) throw RtMacroFailure("The format string is malformed")
+                    if (end < 0) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.the.format.string.is.malformed"))
                     val before = close()
                     if (start == null) start = before else calls.append(pending).append("\"").append(before).append("\")")
                     val hole = content.substring(index + 1, end)
@@ -539,7 +540,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
         private val ends = IdentityHashMap<List<RtTokenTree>, HashMap<Pair<Int, String>, Int>>()
 
         private fun spend() {
-            if (--fuel < 0) throw RtMacroFailure("The macro takes too long to match")
+            if (--fuel < 0) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.the.macro.takes.too.long.to.match"))
         }
 
         private fun cut(size: Int) {
@@ -754,7 +755,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
 
     private class Transcriber(val crate: String, val out: MutableList<RtToken>) {
         private fun emit(token: RtToken) {
-            if (out.size > 400_000) throw RtMacroFailure("The macro writes too much")
+            if (out.size > 400_000) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.the.macro.writes.too.much"))
             out += token
         }
 
@@ -776,7 +777,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
                     is OVariable -> {
                         val bound = bindings[output.name] as? Bound
                         if (bound == null) {
-                            if (bindings[output.name] != null) throw RtMacroFailure("\$${output.name} repeats, and is written outside a repetition")
+                            if (bindings[output.name] != null) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.repeats.and.is.written.outside.a.repetition", output.name))
                             // A `$name` that is no variable is written as it is.
                             emit(output.dollar)
                             emit(RtToken(RtTokens.IDENTIFIER, output.name, RtMacroTokens.NO_GAP, -1))
@@ -786,7 +787,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
                     }
                     is ORepeat -> {
                         val lists = output.names.mapNotNull { name -> (bindings[name] as? Repeated)?.let { name to it } }
-                        if (lists.isEmpty()) throw RtMacroFailure("A repetition names no variable that repeats")
+                        if (lists.isEmpty()) throw RtMacroFailure(RattleSharedBundle.message("macro.engine.a.repetition.names.no.variable.that.repeats"))
                         val count = lists.minOf { it.second.items.size }
                         for (turn in 0 until count) {
                             if (turn > 0 && output.separator != null) emit(output.separator)

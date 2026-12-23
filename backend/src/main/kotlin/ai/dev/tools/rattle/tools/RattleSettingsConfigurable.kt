@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.tools
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.Project
@@ -16,51 +17,51 @@ class RattleSettingsConfigurable(private val project: Project) : BoundConfigurab
         val toolchain = RattleToolchain.of(project)
         val paths = toolchain.settings
 
-        fun found(file: File?): String = file?.path?.let { "Found: $it" } ?: "Not found"
+        fun found(file: File?): String = file?.path?.let { RattleBundle.message("settings.configurable.found", it) } ?: RattleBundle.message("settings.configurable.not.found")
 
         return panel {
-            group("Toolchain") {
-                row("Rattle's repository:") {
-                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleDir().withTitle("Rattle's Repository"), project)
+            group(RattleBundle.message("settings.configurable.toolchain")) {
+                row(RattleBundle.message("settings.configurable.rattles.repository")) {
+                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleDir().withTitle(RattleBundle.message("settings.configurable.rattles.repository.title")), project)
                         .bindText(paths::sources)
                         .align(AlignX.FILL)
-                        .comment("The checkout that holds <code>rattle/</code> and <code>antt/</code>. Empty: the project's folder, or one above or in it. ${found(toolchain.sources())}")
+                        .comment(RattleBundle.message("settings.configurable.the.checkout.that.holds.code.rattle.code", found(toolchain.sources())))
                 }
                 row("bazel:") {
                     textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle("Bazel"), project)
                         .bindText(paths::bazel)
                         .align(AlignX.FILL)
-                        .comment("Empty: <code>bazel</code> or <code>bazelisk</code> on PATH. ${found(toolchain.bazel())}")
+                        .comment(RattleBundle.message("settings.configurable.empty.code.bazel.code.or.code.bazelisk", found(toolchain.bazel())))
                 }
                 row("rattle:") {
-                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle("The Rattle Compiler"), project)
+                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle(RattleBundle.message("settings.configurable.the.rattle.compiler")), project)
                         .bindText(paths::rattle)
                         .align(AlignX.FILL)
-                        .comment("Empty: <code>rattle</code> on PATH, or <code>rattle/build/rattle</code> of the repository. ${found(toolchain.rattle())}")
+                        .comment(RattleBundle.message("settings.configurable.empty.code.rattle.code.on.path.or", found(toolchain.rattle())))
                 }
                 row("antt:") {
                     textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle("AnTT"), project)
                         .bindText(paths::antt)
                         .align(AlignX.FILL)
-                        .comment("Empty: <code>antt</code> on PATH, or <code>antt/target/release/antt</code> of the repository. ${found(toolchain.antt())}")
+                        .comment(RattleBundle.message("settings.configurable.empty.code.antt.code.on.path.or", found(toolchain.antt())))
                 }
                 row("rattle_format:") {
-                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle("Rattle's Formatter"), project)
+                    textFieldWithBrowseButton(FileChooserDescriptorFactory.singleFile().withTitle(RattleBundle.message("settings.configurable.rattles.formatter")), project)
                         .bindText(paths::format)
                         .align(AlignX.FILL)
-                        .comment("Empty: <code>rattle_format</code> on PATH, or what <code>bazel build //tools/format/cli:rattle_format</code> leaves in the repository. ${found(toolchain.format())}")
+                        .comment(RattleBundle.message("settings.configurable.empty.code.rattle.format.code.on.path", found(toolchain.format())))
                 }
             }
-            group("Editor") {
+            group(RattleBundle.message("settings.configurable.editor")) {
                 row {
-                    checkBox("Check AnTT files with antt as they are edited")
+                    checkBox(RattleBundle.message("settings.configurable.check.antt.files.with.antt.as.they"))
                         .bindSelected(paths::checkAntt)
-                        .comment("Runs <code>antt check --allow-holes</code> on a saved file of a library that has an <code>antt-project.json</code>, and shows its errors and the goals of its holes.")
+                        .comment(RattleBundle.message("settings.configurable.runs.code.antt.check.allow.holes.code"))
                 }
                 row {
-                    checkBox("Reformat Code uses rattle_format and antt fmt")
+                    checkBox(RattleBundle.message("settings.configurable.reformat.code.uses.rattle.format.and.antt"))
                         .bindSelected(paths::formatWithTools)
-                        .comment("For a whole file, where the tool is found. Otherwise the plugin's own formatter lays out the code.")
+                        .comment(RattleBundle.message("settings.configurable.for.a.whole.file.where.the.tool"))
                 }
             }
         }

@@ -1,6 +1,7 @@
 package ai.dev.tools.rattle.tools
 
 import ai.dev.tools.rattle.antt.psi.AnttFile
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.psi.RtFile
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.CapturingProcessHandler
@@ -26,7 +27,7 @@ class RattleExternalFormattingService : AsyncDocumentFormattingService() {
 
     override fun getNotificationGroupId(): String = GROUP
 
-    override fun getName(): String = "Rattle's formatters"
+    override fun getName(): String = RattleBundle.message("external.format.rattles.formatters")
 
     override fun createFormattingTask(request: AsyncFormattingRequest): FormattingTask? {
         val file = request.context.containingFile
@@ -40,7 +41,7 @@ class RattleExternalFormattingService : AsyncDocumentFormattingService() {
             override fun run() {
                 when (val result = format(words, name, text) { handler = it }) {
                     is Formatted.Text -> request.onTextReady(result.text)
-                    is Formatted.Refused -> request.onError("${words.first().substringAfterLast('/')} left the file as it is", result.words)
+                    is Formatted.Refused -> request.onError(RattleBundle.message("external.format.left.the.file.as.it.is", words.first().substringAfterLast('/')), result.words)
                 }
             }
 
@@ -85,14 +86,14 @@ class RattleExternalFormattingService : AsyncDocumentFormattingService() {
                 val handler = CapturingProcessHandler(line)
                 started(handler)
                 val output = handler.runProcess(60_000)
-                if (output.isTimeout) return Formatted.Refused("It didn't end in a minute.")
+                if (output.isTimeout) return Formatted.Refused(RattleBundle.message("external.format.it.didnt.end.in.a.minute"))
                 if (output.exitCode != 0) {
                     val said = (output.stderr.trim() + "\n" + output.stdout.trim()).trim().replace(copy.path, name)
-                    return Formatted.Refused(said.ifEmpty { "It ended with status ${output.exitCode}." })
+                    return Formatted.Refused(said.ifEmpty { RattleBundle.message("external.format.it.ended.with.status", output.exitCode) })
                 }
                 return Formatted.Text(if (STDOUT in words) output.stdout else copy.readText(Charsets.UTF_8))
             } catch (error: com.intellij.execution.ExecutionException) {
-                return Formatted.Refused(error.message ?: "It can't be started.")
+                return Formatted.Refused(error.message ?: RattleBundle.message("external.format.it.cant.be.started"))
             } finally {
                 FileUtil.delete(folder)
             }

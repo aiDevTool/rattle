@@ -6,7 +6,7 @@ import javax.swing.Icon
 object RattleFileType : LanguageFileType(RattleLanguage) {
     override fun getName(): String = "Rattle"
 
-    override fun getDescription(): String = "Rattle source file"
+    override fun getDescription(): String = RattleSharedBundle.message("file.type.rattle.source.file")
 
     override fun getDefaultExtension(): String = "rt"
 
@@ -16,7 +16,7 @@ object RattleFileType : LanguageFileType(RattleLanguage) {
 object AnttFileType : LanguageFileType(AnttLanguage) {
     override fun getName(): String = "AnTT"
 
-    override fun getDescription(): String = "AnTT specifications and proofs"
+    override fun getDescription(): String = RattleSharedBundle.message("file.type.antt.specifications.and.proofs")
 
     override fun getDefaultExtension(): String = "antt"
 

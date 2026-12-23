@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.antt.parser
 
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.psi.AnttElementTypes
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import com.intellij.lang.PsiBuilder
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
@@ -57,7 +58,7 @@ class AnttParsing(private val b: PsiBuilder) {
         while (!b.eof()) {
             val stray = b.mark()
             advance()
-            stray.error("Unexpected token")
+            stray.error(RattleSharedBundle.message("antt.parser.unexpected.token"))
         }
     }
 
@@ -277,7 +278,7 @@ class AnttParsing(private val b: PsiBuilder) {
             AnttTokens.RPAREN, AnttTokens.RBRACE, AnttTokens.RBRACK, AnttTokens.RINSTANCE, AnttTokens.HOLE_CLOSE -> {
                 val stray = b.mark()
                 advance()
-                stray.error("Unmatched '${(type as? ai.dev.tools.rattle.antt.lexer.AnttTokenType)?.spelling}'")
+                stray.error(RattleSharedBundle.message("antt.parser.unmatched", (type as? ai.dev.tools.rattle.antt.lexer.AnttTokenType)?.spelling))
             }
             else -> advance()
         }
@@ -296,7 +297,7 @@ class AnttParsing(private val b: PsiBuilder) {
             item(indent, start)
         }
         if (!eat(closer) && !(kind === AnttElementTypes.HOLE_BRACES && eat(AnttTokens.RBRACE))) {
-            b.error("Expected '${(closer as ai.dev.tools.rattle.antt.lexer.AnttTokenType).spelling}'")
+            b.error(RattleSharedBundle.message("antt.parser.expected", (closer as ai.dev.tools.rattle.antt.lexer.AnttTokenType).spelling))
         }
         whole.done(kind)
     }

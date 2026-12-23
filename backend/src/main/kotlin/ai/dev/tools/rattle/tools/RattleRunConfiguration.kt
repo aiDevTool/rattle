@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.tools
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lang.RattleIcons
 import ai.dev.tools.rattle.project.RtBuildFile
 import com.intellij.execution.ExecutionException
@@ -54,7 +55,7 @@ enum class RattleCommand(val title: String) {
 class RattleRunConfigurationType : SimpleConfigurationType(
     ID,
     "Rattle",
-    "Build, prove, run or test a crate of Rattle",
+    RattleBundle.message("run.configuration.build.prove.run.or.test.a.crate"),
     NotNullLazyValue.createValue { RattleIcons.RATTLE_FILE },
 ) {
     override fun createTemplateConfiguration(project: Project): RunConfiguration = RattleRunConfiguration(project, this, "Rattle")
@@ -109,11 +110,11 @@ class RattleRunConfiguration(project: Project, factory: ConfigurationFactory, na
         if (target.isBlank()) return null
         val label = RattleLabels.short(target)
         return when (command) {
-            RattleCommand.BUILD -> "Build $label"
-            RattleCommand.RUN -> "Run $label"
-            RattleCommand.TEST -> "Test $label"
-            RattleCommand.DEV -> if (only.isBlank()) "Check $label" else "Check $only"
-            RattleCommand.UNPROVED -> "Build $label unproved"
+            RattleCommand.BUILD -> RattleBundle.message("run.configuration.build", label)
+            RattleCommand.RUN -> RattleBundle.message("run.configuration.run", label)
+            RattleCommand.TEST -> RattleBundle.message("run.configuration.test", label)
+            RattleCommand.DEV -> if (only.isBlank()) RattleBundle.message("run.configuration.check", label) else RattleBundle.message("run.configuration.check", only)
+            RattleCommand.UNPROVED -> RattleBundle.message("run.configuration.build.unproved", label)
         }
     }
 
@@ -123,16 +124,16 @@ class RattleRunConfiguration(project: Project, factory: ConfigurationFactory, na
     }
 
     override fun checkConfiguration() {
-        if (target.isBlank()) throw RuntimeConfigurationError("No target is given, such as //tests/programs/cat")
-        if (RtBuildFile.label(target) == null) throw RuntimeConfigurationError("'$target' is no label like //PACKAGE:NAME")
+        if (target.isBlank()) throw RuntimeConfigurationError(RattleBundle.message("run.configuration.no.target.is.given.such.as.tests"))
+        if (RtBuildFile.label(target) == null) throw RuntimeConfigurationError(RattleBundle.message("run.configuration.is.no.label.like.package.name", target))
         val toolchain = RattleToolchain.of(project)
         if (command == RattleCommand.UNPROVED) {
-            if (toolchain.rattle() == null) throw RuntimeConfigurationError("The compiler isn't found: give its path in Settings | Languages & Frameworks | Rattle")
+            if (toolchain.rattle() == null) throw RuntimeConfigurationError(RattleBundle.message("run.configuration.the.compiler.isnt.found.give.its.path"))
         } else if (toolchain.bazel() == null) {
-            throw RuntimeConfigurationError("Bazel isn't found: give its path in Settings | Languages & Frameworks | Rattle")
+            throw RuntimeConfigurationError(RattleBundle.message("run.configuration.bazel.isnt.found.give.its.path.in"))
         }
-        val root = root() ?: throw RuntimeConfigurationError("No folder above the project's has a MODULE.bazel: give the working directory")
-        if (!root.isDirectory) throw RuntimeConfigurationError("The working directory '$root' isn't a folder")
+        val root = root() ?: throw RuntimeConfigurationError(RattleBundle.message("run.configuration.no.folder.above.the.projects.has.a.module.give"))
+        if (!root.isDirectory) throw RuntimeConfigurationError(RattleBundle.message("run.configuration.the.working.directory.isnt.a.folder", root))
     }
 
     /** The words of the command, with the tool's own name first. */
@@ -187,8 +188,8 @@ class RattleRunConfiguration(project: Project, factory: ConfigurationFactory, na
         override fun startProcess(): ProcessHandler {
             val toolchain = RattleToolchain.of(project)
             val tool = if (command == RattleCommand.UNPROVED) toolchain.rattle() else toolchain.bazel()
-            tool ?: throw ExecutionException("The tool for '${command.title}' isn't found: give its path in Settings | Languages & Frameworks | Rattle")
-            val root = root() ?: throw ExecutionException("No folder above the project's has a MODULE.bazel")
+            tool ?: throw ExecutionException(RattleBundle.message("run.configuration.the.tool.for.isnt.found.give.its", command.title))
+            val root = root() ?: throw ExecutionException(RattleBundle.message("run.configuration.no.folder.above.the.projects.has.a.module"))
             val line = GeneralCommandLine(words(tool.path))
                 .withWorkingDirectory(root.toPath())
                 .withCharset(Charsets.UTF_8)
@@ -305,8 +306,8 @@ private class RattleRunConfigurationEditor : SettingsEditor<RattleRunConfigurati
 
     init {
         target.emptyText.text = "//PACKAGE:NAME"
-        only.emptyText.text = "For .dev: a function's name in proofs, or how it starts"
-        workingDirectory.emptyText.text = "The folder of MODULE.bazel"
+        only.emptyText.text = RattleBundle.message("run.configuration.for.dev.a.functions.name.in.proofs")
+        workingDirectory.emptyText.text = RattleBundle.message("run.configuration.the.folder.of.module.bazel")
         command.addActionListener { only.isEnabled = command.selectedItem == RattleCommand.DEV }
     }
 
@@ -330,11 +331,11 @@ private class RattleRunConfigurationEditor : SettingsEditor<RattleRunConfigurati
     }
 
     override fun createEditor(): JComponent = FormBuilder.createFormBuilder()
-        .addLabeledComponent("Command:", command)
-        .addLabeledComponent("Target:", target)
-        .addLabeledComponent("Only:", only)
-        .addLabeledComponent("Options:", options)
-        .addLabeledComponent("Arguments:", arguments)
-        .addLabeledComponent("Working directory:", workingDirectory)
+        .addLabeledComponent(RattleBundle.message("run.configuration.command"), command)
+        .addLabeledComponent(RattleBundle.message("run.configuration.target"), target)
+        .addLabeledComponent(RattleBundle.message("run.configuration.only"), only)
+        .addLabeledComponent(RattleBundle.message("run.configuration.options"), options)
+        .addLabeledComponent(RattleBundle.message("run.configuration.arguments"), arguments)
+        .addLabeledComponent(RattleBundle.message("run.configuration.working.directory"), workingDirectory)
         .panel
 }

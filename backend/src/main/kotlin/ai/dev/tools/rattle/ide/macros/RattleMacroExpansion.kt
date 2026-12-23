@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.macros
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.Change
 import ai.dev.tools.rattle.ide.intentions.RattleIntention
 import ai.dev.tools.rattle.lang.RattleFileType
@@ -106,7 +107,7 @@ class RattleShowMacroExpansionAction : AnAction() {
         val call = RattleMacroText.callAt(file, editor.caretModel.offset) ?: return
         val expansion = RtMacroExpansions.of(call) ?: return
         val text = RattleMacroText.indented(project, expansion.kind, RattleMacroText.of(call, recursive = true) ?: return)
-        show(project, editor, "Expansion of ${expansion.definition.name}!", text)
+        show(project, editor, RattleBundle.message("macro.expansion.expansion.of", expansion.definition.name), text)
     }
 
     private fun show(project: Project, editor: Editor, title: String, text: String) {
@@ -133,7 +134,7 @@ class RattleShowMacroExpansionAction : AnAction() {
 }
 
 /** `twice!(a)` becomes `a + a`: the call is replaced by what the macro writes for it. */
-class ExpandMacroIntention : RattleIntention("Replace a macro's call with its expansion") {
+class ExpandMacroIntention : RattleIntention(RattleBundle.message("macro.expansion.replace.a.macros.call.with.its.expansion")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         // Only at the macro's name or its `!`, since the arguments have intentions of their own.
         var call: PsiElement? = leaf.parent
@@ -148,6 +149,6 @@ class ExpandMacroIntention : RattleIntention("Replace a macro's call with its ex
         val expansion = RtMacroExpansions.of(call) ?: return null
         val text = RattleMacroText.inPlace(expansion, expansion.text)
         if (text.isBlank()) return null
-        return Change("Expand ${expansion.definition.name}!", call.textRange, text, reindent = true)
+        return Change(RattleBundle.message("macro.expansion.expand", expansion.definition.name), call.textRange, text, reindent = true)
     }
 }

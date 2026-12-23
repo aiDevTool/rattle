@@ -1,6 +1,7 @@
 package ai.dev.tools.rattle.ide.intentions
 
 import ai.dev.tools.rattle.antt.resolve.AnttNames
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFile
@@ -146,12 +147,12 @@ abstract class RattleAnttFileIntention(private val family: String) : BaseIntenti
 }
 
 /** The start of a function's answer in `proofs/Lib.antt`. */
-class CreateProofIntention : RattleAnttFileIntention("Create a proof for a function") {
+class CreateProofIntention : RattleAnttFileIntention(RattleBundle.message("proof.intentions.create.a.proof.for.a.function")) {
     override fun isAvailable(project: Project, editor: Editor?, file: PsiFile?): Boolean {
         val generated = Generated.at(editor ?: return false, file ?: return false) ?: return false
         // What answers for it already has the goals in its type.
         if (RtProofs.of(generated.function).any { it.parent?.text?.contains("-needs") == true }) return false
-        text = "Create a proof of '${generated.function.name}' in proofs/Lib.antt"
+        text = RattleBundle.message("proof.intentions.create.a.proof.of.in.proofs.lib", generated.function.name)
         return true
     }
 
@@ -177,7 +178,7 @@ class CreateProofIntention : RattleAnttFileIntention("Create a proof for a funct
 }
 
 /** The invariants of a function's loops in `proofs/Invariants.antt`, each to fill in. */
-class CreateInvariantsIntention : RattleAnttFileIntention("Create the invariants of a function's loops") {
+class CreateInvariantsIntention : RattleAnttFileIntention(RattleBundle.message("proof.intentions.create.the.invariants.of.a.functions.loops")) {
     private fun loops(function: RtFunction): List<String> {
         val found = LinkedHashSet<String>()
         PsiTreeUtil.processElements(function) { element: PsiElement ->
@@ -193,7 +194,7 @@ class CreateInvariantsIntention : RattleAnttFileIntention("Create the invariants
         val generated = Generated.at(editor ?: return false, file ?: return false) ?: return false
         if (loops(generated.function).isEmpty()) return false
         if (RtProofs.of(generated.function).any { it.parent?.text?.contains("-given") == true }) return false
-        text = "Create the invariants of '${generated.function.name}' in proofs/Invariants.antt"
+        text = RattleBundle.message("proof.intentions.create.the.invariants.of.in.proofs.invariants", generated.function.name)
         return true
     }
 

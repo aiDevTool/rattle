@@ -49,6 +49,10 @@
   that one branch of an `if` or one arm of a `match` uses up and another leaves, and one that is only
   borrowed before its scope ends. It says nothing where it can't tell, as in a loop, a closure or a
   macro's tokens.
+- The plugin's messages can be translated: the texts of inspections, intentions, refactorings, the
+  parsers, the run configurations and the settings are in `messages/RattleBundle.properties` and
+  `messages/RattleSharedBundle.properties`, and the XML names inspections and actions by their keys.
+  The English texts are as they were.
 - Move (F6) takes a `macro_rules!` and a module. A macro goes above its calls in the file that it goes
   to; one without `#[macro_export]` is refused if a call elsewhere would no longer see it. For
   `mod name;` the line goes to the other file, the module's file and the folder of its own modules go

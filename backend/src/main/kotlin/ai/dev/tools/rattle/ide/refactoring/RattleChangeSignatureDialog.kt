@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.psi.RtFunction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
@@ -28,7 +29,7 @@ class RattleChangeSignatureDialog(private val project: Project, private val func
     private val preview = JBLabel()
 
     private val model = object : AbstractTableModel(), EditableModel {
-        private val titles = listOf("Name", "Type", "Value for the callers")
+        private val titles = listOf(RattleBundle.message("change.signature.dialog.name"), RattleBundle.message("change.signature.dialog.type"), RattleBundle.message("change.signature.dialog.value.for.the.callers"))
 
         override fun getRowCount(): Int = rows.size
 
@@ -112,7 +113,7 @@ class RattleChangeSignatureDialog(private val project: Project, private val func
         val parameters = ToolbarDecorator.createDecorator(table).createPanel()
         parameters.preferredSize = JBUI.size(520, 180)
         val panel = JPanel(BorderLayout(0, JBUI.scale(8)))
-        panel.add(FormBuilder.createFormBuilder().addLabeledComponent("Name:", name).addLabeledComponent("Returns:", returned).panel, BorderLayout.NORTH)
+        panel.add(FormBuilder.createFormBuilder().addLabeledComponent(RattleBundle.message("change.signature.dialog.name.label"), name).addLabeledComponent(RattleBundle.message("change.signature.dialog.returns"), returned).panel, BorderLayout.NORTH)
         panel.add(parameters, BorderLayout.CENTER)
         panel.add(preview, BorderLayout.SOUTH)
         return panel
@@ -122,6 +123,6 @@ class RattleChangeSignatureDialog(private val project: Project, private val func
 
     override fun doValidate(): ValidationInfo? {
         val problem = RattleSignatureChanger.problem(project, function, current()) ?: return null
-        return ValidationInfo(problem, if (problem.contains("for a function")) name else table)
+        return ValidationInfo(problem, if (problem == RattleBundle.message("change.signature.is.no.name.for.a.function", current().name)) name else table)
     }
 }

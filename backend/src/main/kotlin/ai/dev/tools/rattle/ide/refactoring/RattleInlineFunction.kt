@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.Tree
 import ai.dev.tools.rattle.lang.RattleLanguage
 import ai.dev.tools.rattle.lexer.RtTokens
@@ -35,7 +36,7 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
  * at another time or more than once.
  */
 class RattleInlineFunctionHandler : InlineActionHandler() {
-    private val title = "Inline Function"
+    private val title = RattleBundle.message("inline.function.inline.function")
 
     override fun isEnabledForLanguage(language: Language): Boolean = language === RattleLanguage
 
@@ -58,18 +59,18 @@ class RattleInlineFunctionHandler : InlineActionHandler() {
             val atCaret = editor?.let { TargetElementUtil.findReference(it, it.caretModel.offset) }?.element
             val only = references.map { it.element }.firstOrNull { it === atCaret }
             val uses = if (only != null) listOf(only) else references.map { it.element }
-            if (uses.isEmpty()) refuse("'$name' is never called")
+            if (uses.isEmpty()) refuse(RattleBundle.message("inline.function.is.never.called", name))
             val calls = uses.map { callOf(it, function, name) }
             for (call in calls) {
-                if (call.whole.containingFile !== file) refuse("'$name' is called from another file, where the names of its body may mean other things")
+                if (call.whole.containingFile !== file) refuse(RattleBundle.message("inline.function.is.called.from.another.file.where.the", name))
                 if (RtModules.containing(call.whole) !== RtModules.containing(function)) {
-                    refuse("'$name' is called from another module, where the names of its body may mean other things")
+                    refuse(RattleBundle.message("inline.function.is.called.from.another.module.where.the", name))
                 }
-                if (PsiTreeUtil.isAncestor(function, call.whole, false)) refuse("'$name' calls itself")
+                if (PsiTreeUtil.isAncestor(function, call.whole, false)) refuse(RattleBundle.message("inline.function.calls.itself", name))
             }
             for (first in calls) {
                 for (second in calls) {
-                    if (first !== second && PsiTreeUtil.isAncestor(first.whole, second.whole, true)) refuse("'$name' is called inside an argument of its own call")
+                    if (first !== second && PsiTreeUtil.isAncestor(first.whole, second.whole, true)) refuse(RattleBundle.message("inline.function.is.called.inside.an.argument.of.its", name))
                 }
             }
             val edits = calls.map { it.whole.textRange to written(function, it) }.toMutableList()
@@ -98,48 +99,48 @@ class RattleInlineFunctionHandler : InlineActionHandler() {
     }
 
     private fun checkFunction(function: RtFunction, name: String) {
-        val block = function.block ?: refuse("'$name' has no body")
-        if (function.clauses.isNotEmpty()) refuse("'$name' has a contract, which its callers would lose")
-        if (function.isUnsafe) refuse("'$name' is unsafe, and its body would need an 'unsafe' block at each call")
-        if (function.isAsync) refuse("'$name' is async")
-        if (function.isAsm) refuse("'$name' is machine code")
-        if (function.isTest) refuse("'$name' is a test")
-        if (function.typeParameterList != null) refuse("'$name' has generic parameters")
+        val block = function.block ?: refuse(RattleBundle.message("inline.function.has.no.body", name))
+        if (function.clauses.isNotEmpty()) refuse(RattleBundle.message("inline.function.has.a.contract.which.its.callers.would", name))
+        if (function.isUnsafe) refuse(RattleBundle.message("inline.function.is.unsafe.and.its.body.would.need", name))
+        if (function.isAsync) refuse(RattleBundle.message("inline.function.is.async", name))
+        if (function.isAsm) refuse(RattleBundle.message("inline.function.is.machine.code", name))
+        if (function.isTest) refuse(RattleBundle.message("inline.function.is.a.test", name))
+        if (function.typeParameterList != null) refuse(RattleBundle.message("inline.function.has.generic.parameters", name))
         val owner = function.owner
-        if (owner is RtTraitItem || (owner is RtImplItem && owner.traitRef != null)) refuse("'$name' is a trait's method, which a call may reach through the trait")
+        if (owner is RtTraitItem || (owner is RtImplItem && owner.traitRef != null)) refuse(RattleBundle.message("inline.function.is.a.traits.method.which.a.call", name))
         for (leaf in SyntaxTraverser.astTraverser(block.node).filter { it.firstChildNode == null }) {
             when (leaf.elementType) {
-                RtTokens.RETURN -> refuse("'$name' has a 'return', which would leave the caller")
-                RtTokens.QUESTION -> refuse("'$name' has a '?', which would leave the caller")
-                RtTokens.SELF_TYPE -> refuse("'$name' names 'Self', which is another type at a call")
+                RtTokens.RETURN -> refuse(RattleBundle.message("inline.function.has.a.return.which.would.leave.the", name))
+                RtTokens.QUESTION -> refuse(RattleBundle.message("inline.function.has.a.which.would.leave.the.caller", name))
+                RtTokens.SELF_TYPE -> refuse(RattleBundle.message("inline.function.names.self.which.is.another.type.at", name))
             }
         }
-        if (PsiTreeUtil.findChildrenOfType(block, RtFunction::class.java).isNotEmpty()) refuse("'$name' declares a function in its body")
+        if (PsiTreeUtil.findChildrenOfType(block, RtFunction::class.java).isNotEmpty()) refuse(RattleBundle.message("inline.function.declares.a.function.in.its.body", name))
         for (parameter in function.valueParameters) {
             val pattern = parameter.pattern
             if (pattern !is RtBindingPat || pattern.node.getChildren(RtElementTypes.PATTERNS).isNotEmpty() || pattern.node.findChildByType(RtTokens.REF) != null) {
-                refuse("A parameter of '$name' is a pattern, and no plain name")
+                refuse(RattleBundle.message("inline.function.a.parameter.of.is.a.pattern.and", name))
             }
         }
         val loose = Refactor.looseNames(block)
         val parameters = function.valueParameters.mapNotNull { (it.pattern as? RtBindingPat)?.name }
         (parameters + listOfNotNull("self".takeIf { function.isMethod })).firstOrNull { it in loose }?.let {
-            refuse("'$it' is used in a macro or in a text, which an argument can't be written into")
+            refuse(RattleBundle.message("inline.function.is.used.in.a.macro.or.in", it))
         }
     }
 
     private fun callOf(use: PsiElement, function: RtFunction, name: String): Call {
         if (use.node.elementType === RtElementTypes.METHOD_CALL_EXPR) {
-            val receiver = Refactor.firstExpression(use) ?: refuse("A call of '$name' has no receiver")
+            val receiver = Refactor.firstExpression(use) ?: refuse(RattleBundle.message("inline.function.a.call.of.has.no.receiver", name))
             return Call(use, receiver, arguments(use).filter { it !== receiver })
         }
         val expression = (use as? RtPath)?.parent?.takeIf { it.node.elementType === RtElementTypes.PATH_EXPR }
         val call = expression?.parent?.takeIf { it.node.elementType === RtElementTypes.CALL_EXPR && Refactor.firstExpression(it) === expression }
-            ?: refuse("'$name' is used as a value, imported or named in a clause, and not only called")
-        if (Refactor.inMacroText(call)) refuse("'$name' is called in the text of a macro")
+            ?: refuse(RattleBundle.message("inline.function.is.used.as.a.value.imported.or", name))
+        if (Refactor.inMacroText(call)) refuse(RattleBundle.message("inline.function.is.called.in.the.text.of.a", name))
         val all = arguments(call)
         // `Type::method(value, ..)` gives `self` as the first argument.
-        return if (function.isMethod) Call(call, all.firstOrNull() ?: refuse("A call of '$name' gives no 'self'"), all.drop(1)) else Call(call, null, all)
+        return if (function.isMethod) Call(call, all.firstOrNull() ?: refuse(RattleBundle.message("inline.function.a.call.of.gives.no.self", name)), all.drop(1)) else Call(call, null, all)
     }
 
     private fun arguments(call: PsiElement): List<PsiElement> {
@@ -169,7 +170,7 @@ class RattleInlineFunctionHandler : InlineActionHandler() {
         val name = function.name.orEmpty()
         val block = function.block!!
         val parameters = function.valueParameters.map { it.pattern as RtBindingPat }
-        if (parameters.size != call.arguments.size) refuse("A call of '$name' gives ${call.arguments.size} arguments, and it takes ${parameters.size}")
+        if (parameters.size != call.arguments.size) refuse(RattleBundle.message("inline.function.a.call.of.gives.arguments.and.it", name, call.arguments.size, parameters.size))
         val uses = Refactor.locals(block)
         val bodyNames = declared(block)
         val edits = ArrayList<Pair<TextRange, String>>()
@@ -181,15 +182,15 @@ class RattleInlineFunctionHandler : InlineActionHandler() {
         if (self != null) {
             val receiver = call.receiver!!
             val selfUses = uses.filter { it.target === self }
-            if (selfUses.size > 1 && !isPlain(receiver)) refuse("The receiver '${receiver.text}' would be computed more than once")
-            if (selfUses.isNotEmpty() && namesRead(receiver).any { it in bodyNames }) refuse("The receiver '${receiver.text}' names a variable that the body of '$name' declares too")
+            if (selfUses.size > 1 && !isPlain(receiver)) refuse(RattleBundle.message("inline.function.the.receiver.would.be.computed.more.than", receiver.text))
+            if (selfUses.isNotEmpty() && namesRead(receiver).any { it in bodyNames }) refuse(RattleBundle.message("inline.function.the.receiver.names.a.variable.that.the", receiver.text, name))
             for (use in selfUses) {
                 val expression = use.path.parent
                 val holder = expression.parent
                 val isMember = holder != null && Refactor.firstExpression(holder) === expression &&
                     (holder.node.elementType === RtElementTypes.FIELD_EXPR || holder.node.elementType === RtElementTypes.METHOD_CALL_EXPR)
                 // `*self` and `self` as a value are a reference in the body, and the receiver may be none.
-                if (!isMember && self.isReference) refuse("'self' is used as a reference in '$name', which the receiver '${receiver.text}' may not be")
+                if (!isMember && self.isReference) refuse(RattleBundle.message("inline.function.self.is.used.as.a.reference.in", name, receiver.text))
                 edits += expression.textRange to if (Inlining.needsBrackets(receiver, expression)) "(${receiver.text})" else receiver.text
             }
         }
@@ -200,7 +201,7 @@ class RattleInlineFunctionHandler : InlineActionHandler() {
             val own = uses.filter { it.target === parameter }
             val read = namesRead(argument)
             read.firstOrNull { it in letNames }?.let {
-                refuse("The argument '${argument.text}' names '$it', which is a parameter of '$name' too")
+                refuse(RattleBundle.message("inline.function.the.argument.names.which.is.a.parameter", argument.text, it, name))
             }
             val isSame = argument.node.elementType === RtElementTypes.PATH_EXPR && argument.text == parameterName
             val direct = isSame || (isPlain(argument) && !parameter.isMutable && read.none { it in bodyNames })

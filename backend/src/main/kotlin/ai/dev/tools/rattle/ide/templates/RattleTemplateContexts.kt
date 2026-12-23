@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.ide.templates
 
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.psi.AnttFile
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFile
@@ -74,11 +75,11 @@ open class RattleTemplateContext(name: String = "Rattle") : TemplateContextType(
     protected open fun accepts(place: RattlePlace): Boolean = true
 }
 
-class RattleItemTemplateContext : RattleTemplateContext("Item") {
+class RattleItemTemplateContext : RattleTemplateContext(RattleBundle.message("template.contexts.item")) {
     override fun accepts(place: RattlePlace): Boolean = place == RattlePlace.ITEM
 }
 
-class RattleStatementTemplateContext : RattleTemplateContext("Statement") {
+class RattleStatementTemplateContext : RattleTemplateContext(RattleBundle.message("template.contexts.statement")) {
     override fun accepts(place: RattlePlace): Boolean = place == RattlePlace.STATEMENT
 }
 

@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.navigation
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtImplItem
 import ai.dev.tools.rattle.psi.RtMembers
@@ -68,7 +69,7 @@ class RattleGotoSuperHandler : CodeInsightActionHandler {
 
 /** The arrows in the gutter between a trait and its impls. */
 class RattleLineMarkerProvider : RelatedItemLineMarkerProvider() {
-    override fun getName(): String = "Rattle traits and impls"
+    override fun getName(): String = RattleBundle.message("implementations.rattle.traits.and.impls")
 
     override fun collectNavigationMarkers(element: PsiElement, result: MutableCollection<in RelatedItemLineMarkerInfo<*>>) {
         // A marker belongs to a leaf: here, a declaration's name.
@@ -80,15 +81,15 @@ class RattleLineMarkerProvider : RelatedItemLineMarkerProvider() {
             declaration is RtTraitItem || holder is RtTraitItem -> {
                 val found = RattleHierarchy.implementations(declaration)
                 if (found.isEmpty()) return
-                val what = if (declaration is RtTraitItem) "Has impls" else "Is implemented"
+                val what = if (declaration is RtTraitItem) RattleBundle.message("implementations.has.impls") else RattleBundle.message("implementations.is.implemented")
                 result += NavigationGutterIconBuilder.create(AllIcons.Gutter.ImplementedMethod)
-                    .setTargets(found).setTooltipText(what).setPopupTitle("Impls of ${declaration.name}").createLineMarkerInfo(element)
+                    .setTargets(found).setTooltipText(what).setPopupTitle(RattleBundle.message("implementations.impls.of", declaration.name)).createLineMarkerInfo(element)
             }
             holder is RtImplItem -> {
                 val above = RattleHierarchy.superOf(declaration) ?: return
                 val trait = ((above.parent as? RtMembers)?.parent as? RtTraitItem)?.name.orEmpty()
                 result += NavigationGutterIconBuilder.create(AllIcons.Gutter.ImplementingMethod)
-                    .setTargets(listOf(above)).setTooltipText("Implements a member of '$trait'").createLineMarkerInfo(element)
+                    .setTargets(listOf(above)).setTooltipText(RattleBundle.message("implementations.implements.a.member.of", trait)).createLineMarkerInfo(element)
             }
         }
     }

@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.hints
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtEnumVariant
@@ -33,7 +34,7 @@ class RattleParameters(val parameters: List<String>) {
     }
 
     companion object {
-        const val NONE = "<no parameters>"
+        val NONE: String get() = RattleBundle.message("parameter.info.handler.no.parameters")
 
         private val SPACES = Regex("\\s+")
 

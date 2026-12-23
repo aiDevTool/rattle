@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.Tree
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtAttribute
@@ -43,7 +44,7 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
  * changes nothing, as it does for code that returns, leaves a loop outside it, awaits or uses `?`.
  */
 class RattleExtractFunctionHandler : RefactoringActionHandler {
-    private val title = "Extract Function"
+    private val title = RattleBundle.message("extract.function.extract.function")
 
     private class Refused(message: String) : Exception(message)
 
@@ -74,7 +75,7 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
     override fun invoke(project: Project, editor: Editor?, file: PsiFile?, dataContext: DataContext?) {
         if (editor == null || file !is RtFile) return
         PsiDocumentManager.getInstance(project).commitAllDocuments()
-        if (!editor.selectionModel.hasSelection()) return Refactor.fail(project, editor, title, "Select the expression or the statements to extract")
+        if (!editor.selectionModel.hasSelection()) return Refactor.fail(project, editor, title, RattleBundle.message("extract.function.select.the.expression.or.the.statements.to"))
         val plan = try {
             plan(file, editor)
         } catch (refused: Refused) {
@@ -85,7 +86,7 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
         val name = Refactor.nameInTests ?: if (Refactor.isTest) {
             Refactor.unique("extracted", taken)
         } else {
-            Messages.showInputDialog(project, "Name of the function:", title, null, Refactor.unique("extracted", taken), NameValidator(taken))
+            Messages.showInputDialog(project, RattleBundle.message("extract.function.name.of.the.function"), title, null, Refactor.unique("extracted", taken), NameValidator(taken))
                 ?: return
         }
         perform(project, editor, file, plan, name)
@@ -108,13 +109,13 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
             return listOf(expression) to true
         }
         val (start, end) = Refactor.trimmed(editor.document, editor.selectionModel.selectionStart, editor.selectionModel.selectionEnd)
-        if (start >= end) refuse("Nothing is selected")
+        if (start >= end) refuse(RattleBundle.message("extract.function.nothing.is.selected"))
         val first = file.findElementAt(start)?.let(Refactor::statementOf)
         val last = file.findElementAt(end - 1)?.let(Refactor::statementOf)
         if (first == null || last == null || first.parent !== last.parent ||
             first.textRange.startOffset != start || last.textRange.endOffset != end
         ) {
-            refuse("Select one expression, or whole statements of one block")
+            refuse(RattleBundle.message("extract.function.select.one.expression.or.whole.statements.of"))
         }
         val statements = ArrayList<PsiElement>()
         var element: PsiElement? = first
@@ -131,11 +132,11 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
     private fun inside(range: TextRange, element: PsiElement): Boolean = range.contains(element.textRange)
 
     private fun checkFlow(elements: List<PsiElement>, range: TextRange, function: RtFunction) {
-        if (function.isUnsafe) refuse("The code is in an unsafe function, whose promises the new function would not have")
+        if (function.isUnsafe) refuse(RattleBundle.message("extract.function.the.code.is.in.an.unsafe.function"))
         var parent: PsiElement? = elements.first().parent
         while (parent != null && parent !== function) {
             if (parent.node.elementType === RtElementTypes.BLOCK_EXPR && parent.node.findChildByType(RtTokens.UNSAFE) != null) {
-                refuse("The code is in an unsafe block")
+                refuse(RattleBundle.message("extract.function.the.code.is.in.an.unsafe.block"))
             }
             parent = parent.parent
         }
@@ -148,17 +149,17 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
                     it.node?.elementType === RtElementTypes.LAMBDA_EXPR || it is RtFunction
                 }?.takeIf { inside(range, it) }
                 when (node.elementType) {
-                    RtElementTypes.RETURN_EXPR -> if (nested == null) refuse("The code returns from '${function.name}'")
-                    RtElementTypes.TRY_EXPR -> if (nested == null) refuse("The code uses '?', which returns from '${function.name}'")
-                    RtElementTypes.AWAIT_EXPR -> if (nested == null) refuse("The code awaits")
-                    RtElementTypes.PROVE_EXPR -> refuse("The code states a fact of '${function.name}' with 'prove!'")
+                    RtElementTypes.RETURN_EXPR -> if (nested == null) refuse(RattleBundle.message("extract.function.the.code.returns.from", function.name))
+                    RtElementTypes.TRY_EXPR -> if (nested == null) refuse(RattleBundle.message("extract.function.the.code.uses.which.returns.from", function.name))
+                    RtElementTypes.AWAIT_EXPR -> if (nested == null) refuse(RattleBundle.message("extract.function.the.code.awaits"))
+                    RtElementTypes.PROVE_EXPR -> refuse(RattleBundle.message("extract.function.the.code.states.a.fact.of.with", function.name))
                     RtElementTypes.BREAK_EXPR, RtElementTypes.CONTINUE_EXPR -> if (nested == null) {
                         val label = node.findChildByType(RtTokens.LIFETIME)?.text
                         val loop = PsiTreeUtil.findFirstParent(psi, true) { candidate ->
                             candidate.node?.elementType in LOOPS &&
                                 (label == null || PsiTreeUtil.getChildOfType(candidate, RtLabelDecl::class.java)?.name == label)
                         }
-                        if (loop == null || !inside(range, loop)) refuse("The code leaves a loop that is outside it")
+                        if (loop == null || !inside(range, loop)) refuse(RattleBundle.message("extract.function.the.code.leaves.a.loop.that.is"))
                     }
                 }
             }
@@ -228,8 +229,8 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
         val (elements, isExpression) = selected(file, editor)
         val range = TextRange(elements.first().textRange.startOffset, elements.last().textRange.endOffset)
         val function = Refactor.functionOf(elements.first())?.takeIf { it.block != null && inside(it.block!!.textRange, elements.first()) }
-            ?: refuse("The code is in no function's body")
-        if (function.owner is RtTraitItem) refuse("A trait's own methods are set by the trait")
+            ?: refuse(RattleBundle.message("extract.function.the.code.is.in.no.functions.body"))
+        if (function.owner is RtTraitItem) refuse(RattleBundle.message("extract.function.a.traits.own.methods.are.set.by"))
         checkFlow(elements, range, function)
         val context = RtResolveContext()
         val body = function.block!!
@@ -269,14 +270,14 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
             val isSelf = variable is RtSelfParameter
             val name = if (isSelf) "self" else (variable as RtBindingPat).name ?: continue
             val type = RtTyping.typeOfDeclaration(variable, context)
-            val written = Refactor.written(type) ?: refuse("The type of '$name' is not known, and a parameter needs one: write it where '$name' is declared")
+            val written = Refactor.written(type) ?: refuse(RattleBundle.message("extract.function.the.type.of.is.not.known.and", name))
             type.visit { part ->
                 if (part is RtTy.Param && impl != null && PsiTreeUtil.isAncestor(impl, part.parameter, true) &&
                     !PsiTreeUtil.isAncestor(function, part.parameter, true)
                 ) {
                     needsImpl = true
                 } else if (part is RtTy.Param || part is RtTy.SelfOf) {
-                    refuse("The type of '$name' names a generic parameter of '${function.name}', which the new function would not have")
+                    refuse(RattleBundle.message("extract.function.the.type.of.names.a.generic.parameter", name, function.name))
                 }
             }
             val readings = own.map { reading(it, context) }
@@ -289,17 +290,17 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
                 // A reference is passed on as it is.
                 type is RtTy.Ref -> {
                     if (later && own.any { placeOf(it) === it.path.parent && reading(it, context) == Reading.CHANGED }) {
-                        refuse("'$name' is set by the code and used after it")
+                        refuse(RattleBundle.message("extract.function.is.set.by.the.code.and.used", name))
                     }
                     references++
                     Mode.AS_IT_IS
                 }
                 !later -> if (changed && mayChange) Mode.CHANGING_VALUE else Mode.VALUE
                 isCopy(type) && !changed -> Mode.VALUE
-                isCopy(type) -> refuse("'$name' is changed by the code and used after it: declare it in the code, or give its new value back by hand")
+                isCopy(type) -> refuse(RattleBundle.message("extract.function.is.changed.by.the.code.and.used", name))
                 isLoose || Reading.WHOLE in readings ->
-                    refuse("'$name' is used after the code, so it can only be lent, and the code uses it in a way that a reference doesn't allow")
-                changed && !mayChange -> refuse("'$name' is changed by the code, but is not declared 'mut'")
+                    refuse(RattleBundle.message("extract.function.is.used.after.the.code.so.it", name))
+                changed && !mayChange -> refuse(RattleBundle.message("extract.function.is.changed.by.the.code.but.is", name))
                 else -> {
                     references++
                     // `&x` in the code is the parameter itself.
@@ -334,7 +335,7 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
         val usesSelfType = elements.any { element -> SyntaxTraverser.astTraverser(element.node).any { it.elementType === RtTokens.SELF_TYPE } }
         if (impl != null && impl.traitRef != null) {
             // An impl of a trait holds the trait's members alone, so the function goes after it.
-            if (receiver != null || needsImpl || usesSelfType) refuse("The code uses 'self' or 'Self', and an impl of a trait can hold only the trait's members")
+            if (receiver != null || needsImpl || usesSelfType) refuse(RattleBundle.message("extract.function.the.code.uses.self.or.self.and"))
         } else if (impl != null && receiver == null) {
             receiver = ""
         }
@@ -364,7 +365,7 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
                 val types = outputs.map { binding ->
                     val type = RtTyping.typeOfBinding(binding, context)
                     Refactor.written(type, allowParameters = receiver != null)
-                        ?: refuse("The type of '${binding.name}' is not known, and the function has to say what it returns: write it where '${binding.name}' is declared")
+                        ?: refuse(RattleBundle.message("extract.function.the.type.of.is.not.known.for.the.result", binding.name))
                     type
                 }
                 val names = outputs.map { it.name.orEmpty() }
@@ -376,10 +377,10 @@ class RattleExtractFunctionHandler : RefactoringActionHandler {
         }
         if (resultType != null && resultType != RtTy.UNIT) {
             result = if (resultType === RtTy.Never) "!" else Refactor.written(resultType, allowParameters = receiver != null)
-                ?: refuse("The type of what the code gives is not known, and the function has to say what it returns")
+                ?: refuse(RattleBundle.message("extract.function.the.type.of.what.the.code.gives"))
             var lends = false
             resultType.visit { if (it is RtTy.Ref) lends = true }
-            if (lends && references != 1) refuse("The code gives a reference, and with $references references passed in nothing says which one it comes from")
+            if (lends && references != 1) refuse(RattleBundle.message("extract.function.the.code.gives.a.reference.and.with", references))
         }
         val anchor: PsiElement = impl?.takeIf { it.traitRef != null } ?: function
         return Plan(range, function, anchor, inputs, receiver, result, returned, pattern, isExpression, endsWithValue)

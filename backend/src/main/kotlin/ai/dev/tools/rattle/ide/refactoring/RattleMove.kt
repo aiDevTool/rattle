@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lang.RattleFileType
 import ai.dev.tools.rattle.lang.RattleLanguage
 import ai.dev.tools.rattle.lexer.RtTokens
@@ -92,14 +93,14 @@ class RattleMoveItemsHandler : MoveHandlerDelegate() {
     private fun choose(project: Project, source: RtFile): RtFile? {
         val root = RtCrates.rootOf(source)
         val chooser = TreeFileChooserFactory.getInstance(project).createFileChooser(
-            "Move to a File of the Crate", source, RattleFileType,
+            RattleBundle.message("move.move.to.a.file.of.the.crate"), source, RattleFileType,
         ) { it is RtFile && it != source && RtCrates.rootOf(it) == root }
         chooser.showDialog()
         return chooser.selectedFile as? RtFile
     }
 
     companion object {
-        const val TITLE = "Move"
+        val TITLE: String get() = RattleBundle.message("move.title")
 
         /** Where a test moves things to, given where they are. */
         @JvmField var targetInTests: ((RtFile) -> RtFile?)? = null
@@ -180,17 +181,17 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
     private fun isWithin(module: PsiElement?, root: List<String>): Boolean = segments(module)?.let { it.size >= root.size && it.subList(0, root.size) == root } == true
 
     fun run() {
-        if (target == source) refuse("They are in ${target.name} already")
-        if (moved.any { !RattleMoveItemsHandler.isMovable(it) }) refuse("Only what a file holds at its top can be moved")
-        sourcePath = segments(source) ?: refuse("${source.name} is in no crate")
-        targetPath = segments(target) ?: refuse("${target.name} is in no crate")
+        if (target == source) refuse(RattleBundle.message("move.they.are.in.already", target.name))
+        if (moved.any { !RattleMoveItemsHandler.isMovable(it) }) refuse(RattleBundle.message("move.only.what.a.file.holds.at.its"))
+        sourcePath = segments(source) ?: refuse(RattleBundle.message("move.is.in.no.crate", source.name))
+        targetPath = segments(target) ?: refuse(RattleBundle.message("move.is.in.no.crate", target.name))
         if (RtCrates.rootOf(source) != RtCrates.rootOf(target) || sourcePath.first() != targetPath.first()) {
-            refuse("${target.name} is in another crate")
+            refuse(RattleBundle.message("move.is.in.another.crate", target.name))
         }
         val named = moved.filterIsInstance<RtNamedElement>()
         for (item in named) {
             val twin = target.items.firstOrNull { it is RtNamedElement && it.name == item.name && it.node.elementType === item.node.elementType }
-            if (twin != null) refuse("${target.name} already has a ${item.kind} '${item.name}'")
+            if (twin != null) refuse(RattleBundle.message("move.already.has.a", target.name, item.kind, item.name))
         }
         for (module in moved.filterIsInstance<RtModDecl>()) fromModule(module)
         // A macro's rules name things where the macro is called, and its calls name it with no module.
@@ -229,29 +230,29 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
      * module. What its code names by `super` is named in full, since that meant the module that is left.
      */
     private fun fromModule(module: RtModDecl) {
-        val name = module.name ?: refuse("The module has no name")
-        if (module.attributes.any { it.attributeName == "path" }) refuse("'#[path]' names the file of '$name', which would stay where it is")
-        val file = RtCrates.fileOf(module) ?: refuse("The module '$name' has no file")
+        val name = module.name ?: refuse(RattleBundle.message("move.the.module.has.no.name"))
+        if (module.attributes.any { it.attributeName == "path" }) refuse(RattleBundle.message("move.path.names.the.file.of.which.would", name))
+        val file = RtCrates.fileOf(module) ?: refuse(RattleBundle.message("move.the.module.has.no.file", name))
         val first = relocated.size
         below(file, 0)
-        if (target in relocated) refuse("${target.name} is in the module '$name' itself")
+        if (target in relocated) refuse(RattleBundle.message("move.is.in.the.module.itself", target.name, name))
 
         // Where the files of a module's own modules are: beside a root or a `mod.rt`, and else in a folder of its name.
-        val targetFile = target.virtualFile ?: refuse("${target.name} is not on disk")
+        val targetFile = target.virtualFile ?: refuse(RattleBundle.message("move.is.not.on.disk", target.name))
         val isAtTop = RtCrates.rootOf(target) == target || target.name == "mod.rt"
         val folder = if (isAtTop) targetFile.parent else targetFile.parent.findChild(targetFile.nameWithoutExtension)
-        val own = file.virtualFile ?: refuse("${file.name} is not on disk")
+        val own = file.virtualFile ?: refuse(RattleBundle.message("move.is.not.on.disk", file.name))
         val pieces = if (own.name == "mod.rt") listOf(own.parent) else listOfNotNull(own, own.parent.findChild(own.nameWithoutExtension)?.takeIf { it.isDirectory })
         for (piece in pieces) {
-            if (folder?.findChild(piece.name) != null) refuse("${folder.path.substringAfterLast("/src/")} already has '${piece.name}'")
+            if (folder?.findChild(piece.name) != null) refuse(RattleBundle.message("move.already.has", folder.path.substringAfterLast("/src/"), piece.name))
             carried += piece to folder
         }
 
         for ((moving, depth) in relocated.entries.drop(first)) {
-            if (PsiTreeUtil.findChildOfType(moving, com.intellij.psi.PsiErrorElement::class.java) != null) refuse("${moving.name} has a syntax error")
+            if (PsiTreeUtil.findChildOfType(moving, com.intellij.psi.PsiErrorElement::class.java) != null) refuse(RattleBundle.message("move.has.a.syntax.error", moving.name))
             for (visibility in SyntaxTraverser.psiTraverser(moving).filter { it.node.elementType === RtElementTypes.VISIBILITY }) {
                 val text = visibility.text
-                if ("in " in text || ("super" in text && depth == 0)) refuse("'$text' in ${moving.name} names a module by where '$name' is now")
+                if ("in " in text || ("super" in text && depth == 0)) refuse(RattleBundle.message("move.in.names.a.module.by.where.is", text, moving.name, name))
             }
             for (path in PsiTreeUtil.findChildrenOfType(moving, RtPath::class.java)) {
                 if (Refactor.inMacroText(path)) continue
@@ -297,7 +298,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         if (supers == depth + 1 && next == moving) return
         var module: PsiElement? = source
         repeat(supers - depth - 1) { module = module?.let(RtModules::parent) }
-        val whole = module?.let(::segments) ?: refuse("'${file.text.substring(range.startOffset, range.endOffset)}' in ${file.name} names no module")
+        val whole = module?.let(::segments) ?: refuse(RattleBundle.message("move.in.names.no.module", file.text.substring(range.startOffset, range.endOffset), file.name))
         edit(file, range, written(whole, file))
     }
 
@@ -306,7 +307,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         val home = meant.containingFile as? RtFile ?: return
         if (home in relocated || !meant.isPhysical) return
         if (meant is RtMacroRules) {
-            if (!meant.hasAttribute("macro_export")) refuse("The module '$module' calls the macro '$name!' of ${home.name}, which is seen only below where it is written")
+            if (!meant.hasAttribute("macro_export")) refuse(RattleBundle.message("move.the.module.calls.the.macro.of.which", module, name, home.name))
             return
         }
         if (meant is RtItem && isModuleLevel(meant) || meant is RtNamedField || meant is RtFunction) checkVisible(meant, name)
@@ -323,7 +324,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             if (!element.isPhysical || isMoved(element)) continue
             val file = element.containingFile
             if (file != target) {
-                refuse("${file.name} calls '${macro.name}!', and would not see it in ${target.name}: a macro without '#[macro_export]' is seen only below where it is written")
+                refuse(RattleBundle.message("move.calls.and.would.not.see.it.in", file.name, macro.name, target.name))
             }
         }
     }
@@ -341,7 +342,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val prefix = (sourcePath.drop(1) + item.name.orEmpty()).joinToString("-")
             val pattern = Regex("(?<![\\w-])" + Regex.escape(prefix) + if (item is RtFunction) "-" else "(?![\\w])")
             val (file, _) = texts.firstOrNull { pattern.containsMatchIn(it.second) } ?: continue
-            refuse("${file.parent.name}/${file.name} names '$prefix', which the build calls so after the module of '${item.name}'")
+            refuse(RattleBundle.message("move.names.which.the.build.calls.so.after", file.parent.name, file.name, prefix, item.name))
         }
     }
 
@@ -355,7 +356,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             if (path.qualifier != null || path.typeQualifier != null || path.isAbsolute || Refactor.inMacroText(path)) continue
             val holder = path.parent?.node?.elementType
             if (holder === RtElementTypes.MACRO_EXPR || holder === RtElementTypes.MACRO_CALL) {
-                if (path.referenceName in localMacros) refuse("'${(item as? RtNamedElement)?.name ?: "impl"}' calls the macro '${path.referenceName}!' of ${source.name}")
+                if (path.referenceName in localMacros) refuse(RattleBundle.message("move.calls.the.macro.of", (item as? RtNamedElement)?.name ?: "impl", path.referenceName, source.name))
                 continue
             }
             if (path.node.findChildByType(RtTokens.CRATE) != null || path.node.findChildByType(RtTokens.SELF_TYPE) != null) continue
@@ -382,7 +383,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val whole = absolute(meant) ?: continue
             val there = RtLexicalScope.resolve(place, name, RtPathResolver.namespaces(path), context)
             if (there.any { manager.areElementsEquivalent(it, meant) }) continue
-            if (there.isNotEmpty()) refuse("'$name' means another thing in ${target.name}")
+            if (there.isNotEmpty()) refuse(RattleBundle.message("move.means.another.thing.in", name, target.name))
             checkVisible(meant, name)
             val line = imported(name, meant) ?: (written(whole, target) + if (whole.last() != name) " as $name" else "")
             imports.getOrPut(target) { LinkedHashSet() } += "use $line;"
@@ -404,7 +405,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         }
         val root = segments(home) ?: return
         if (targetPath.size >= root.size && targetPath.subList(0, root.size) == root) return
-        refuse("What is moved uses '$name', which is private to ${root.joinToString("::")}")
+        refuse(RattleBundle.message("move.what.is.moved.uses.which.is.private", name, root.joinToString("::")))
     }
 
     /** The path by which the file that is left imports a name, if that path can be read from anywhere. */
@@ -464,7 +465,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             else edit(item, TextRange(root.textRange.startOffset, nameEnd), path)
             return
         }
-        if (!tree.isLeaf) refuse("The import '${item.text}' in ${item.containingFile.name} has to be untangled first")
+        if (!tree.isLeaf) refuse(RattleBundle.message("move.the.import.in.has.to.be.untangled", item.text, item.containingFile.name))
         grouped.getOrPut(item) { ArrayList() } += Triple(tree, path + tree.alias?.name?.let { " as $it" }.orEmpty(), remove)
     }
 
@@ -529,7 +530,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val user = ReferencesSearch.search(member, member.useScope).findAll().map { it.element }
                 .firstOrNull { it.isPhysical && !isMoved(it) && !isWithin(RtModules.containing(it), targetPath) } ?: continue
             val where = Refactor.functionOf(user)?.name?.let { "'$it'" } ?: user.containingFile.name
-            refuse("'${(member as RtNamedElement).name}' is private, and $where would no longer reach it")
+            refuse(RattleBundle.message("move.is.private.and.would.no.longer.reach", (member as RtNamedElement).name, where))
         }
     }
 

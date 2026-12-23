@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.inspections
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.project.RtBuildFile
 import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtElementTypes
@@ -46,7 +47,7 @@ class RattleRustFileContractInspection : LocalInspectionTool() {
 
     /** Renames the file to `.rt` and says at its top that it stays in the Rust dialect. */
     private class RenameToRattleFix : LocalQuickFix {
-        override fun getFamilyName(): String = "Rename to '.rt' and add '#![dialect(Rust)]'"
+        override fun getFamilyName(): String = RattleBundle.message("rust.file.inspections.rename.to.rt.and.add.dialect.rust")
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val file = descriptor.psiElement?.containingFile ?: return
@@ -60,8 +61,8 @@ class RattleRustFileContractInspection : LocalInspectionTool() {
     }
 
     companion object {
-        const val MESSAGE: String = "A '.rs' file can't have a contract or ghost code"
-        const val DIALECT_MESSAGE: String = "A '.rs' file's name already picks its dialect"
+        val MESSAGE: String get() = RattleBundle.message("rust.file.inspections.a.rs.file.cant.have.a.contract")
+        val DIALECT_MESSAGE: String get() = RattleBundle.message("rust.file.inspections.a.rs.files.name.already.picks.its")
         const val ATTRIBUTE: String = "#![dialect(Rust)]"
 
         private val WORDS = listOf(

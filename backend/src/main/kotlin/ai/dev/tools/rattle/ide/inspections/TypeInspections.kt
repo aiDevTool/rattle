@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.inspections
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtElementTypes
@@ -48,7 +49,7 @@ class RattleArgumentCountInspection : LocalInspectionTool() {
                     val counts = methods.map { it.valueParameters.size }.distinct()
                     // Two traits may each have a method of the name, and the plugin can't choose between them.
                     if (counts.size != 1) return
-                    counts[0] to "method '${methods[0].name}'"
+                    counts[0] to RattleBundle.message("type.inspections.method", methods[0].name)
                 } else {
                     val callee = firstExpression(element)?.takeIf { it.node.elementType === RtElementTypes.PATH_EXPR } ?: return
                     val path = PsiTreeUtil.getChildOfType(callee, RtPath::class.java) ?: return
@@ -57,17 +58,17 @@ class RattleArgumentCountInspection : LocalInspectionTool() {
                     when (val target = targets[0]) {
                         is RtFunction -> {
                             if (isOpen(target)) return
-                            target.valueParameters.size + (if (target.isMethod) 1 else 0) to "function '${target.name}'"
+                            target.valueParameters.size + (if (target.isMethod) 1 else 0) to RattleBundle.message("type.inspections.function", target.name)
                         }
-                        is RtStructItem -> (fields(target) ?: return) to "struct '${target.name}'"
-                        is RtEnumVariant -> (fields(target) ?: return) to "variant '${target.name}'"
+                        is RtStructItem -> (fields(target) ?: return) to RattleBundle.message("type.inspections.struct", target.name)
+                        is RtEnumVariant -> (fields(target) ?: return) to RattleBundle.message("type.inspections.variant", target.name)
                         else -> return
                     }
                 }
                 if (taken == given) return
-                val arguments = if (taken == 1) "1 argument" else "$taken arguments"
-                val are = if (given == 1) "1 is given" else "$given are given"
-                holder.registerProblem(list.psi, "The $what takes $arguments, and $are")
+                val arguments = if (taken == 1) RattleBundle.message("type.inspections.1.argument") else RattleBundle.message("type.inspections.arguments", taken)
+                val are = if (given == 1) RattleBundle.message("type.inspections.1.is.given") else RattleBundle.message("type.inspections.are.given", given)
+                holder.registerProblem(list.psi, RattleBundle.message("type.inspections.the.takes.and", what, arguments, are))
             }
         }
     }
@@ -102,8 +103,8 @@ class RattleUnknownFieldInspection : LocalInspectionTool() {
                 }
                 if (types.any { it is RtTy.Param || it is RtTy.Projection || it is RtTy.Bounded }) return
                 if (RtTyping.fields(receiver, element, context).any { it.name == name.text.removePrefix("r#") }) return
-                val owner = if (struct != null) "The struct '${struct.name}'" else "The tuple '${last.render()}'"
-                holder.registerProblem(name.psi, "$owner has no field '${name.text}'")
+                val owner = if (struct != null) RattleBundle.message("type.inspections.the.struct", struct.name) else RattleBundle.message("type.inspections.the.tuple", last.render())
+                holder.registerProblem(name.psi, RattleBundle.message("type.inspections.has.no.field", owner, name.text))
             }
         }
     }
@@ -137,12 +138,12 @@ class RattleLinearValueInspection : LocalInspectionTool() {
                 if (isNamedOnce) {
                     holder.registerProblem(
                         identifier,
-                        "The value of '$name' is never used up: its type '${type.item.name}' is linear, since it has no 'Drop'",
+                        RattleBundle.message("type.inspections.the.value.of.is.never.used.up", name, type.item.name),
                     )
                 } else if (RattleLinearFlow(element, name).leavesIt(scope)) {
                     holder.registerProblem(
                         identifier,
-                        "The value of '$name' is not used up on every path: its type '${type.item.name}' is linear, since it has no 'Drop'",
+                        RattleBundle.message("type.inspections.the.value.of.is.not.used.up", name, type.item.name),
                     )
                 }
             }

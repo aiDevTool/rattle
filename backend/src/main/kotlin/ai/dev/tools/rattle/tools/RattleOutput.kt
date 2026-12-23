@@ -1,5 +1,7 @@
 package ai.dev.tools.rattle.tools
 
+import ai.dev.tools.rattle.ide.RattleBundle
+
 /**
  * What `rattle` prints for a crate that it refuses, read back into data.
  *
@@ -79,7 +81,7 @@ object RattleOutput {
                         val at = placeIn(next)!!.first
                         // The first arrow is the error's own place: in a macro's text, and then at each call.
                         val isOwn = arrow != null && place == null
-                        if (isOwn) place = at else notes += Note(note?.groupValues?.get(1) ?: "in the macro call", at)
+                        if (isOwn) place = at else notes += Note(note?.groupValues?.get(1) ?: RattleBundle.message("output.in.the.macro.call"), at)
                         i++
                         // The excerpt: a bare margin, the line of source, and its underline.
                         var taken = 0

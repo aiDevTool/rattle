@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lang.RattleLanguage
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
@@ -22,7 +23,7 @@ import com.intellij.refactoring.util.CommonRefactoringUtil
 
 /** Puts the value of `let name = value;` where the name is used, and removes the declaration. */
 class RattleInlineVariableHandler : InlineActionHandler() {
-    private val title = "Inline Variable"
+    private val title = RattleBundle.message("inline.inline.variable")
 
     override fun isEnabledForLanguage(language: Language): Boolean = language === RattleLanguage
 
@@ -37,27 +38,27 @@ class RattleInlineVariableHandler : InlineActionHandler() {
         fun fail(message: String) {
             if (editor != null) Refactor.fail(project, editor, title, message)
         }
-        val value = Refactor.firstExpression(let) ?: return fail("'$name' is declared with no value")
-        if (let.node.findChildByType(RtElementTypes.LET_ELSE) != null) return fail("'$name' is declared with an 'else'")
-        if (variable.node.findChildByType(RtTokens.REF) != null) return fail("'$name' borrows its value")
+        val value = Refactor.firstExpression(let) ?: return fail(RattleBundle.message("inline.is.declared.with.no.value", name))
+        if (let.node.findChildByType(RtElementTypes.LET_ELSE) != null) return fail(RattleBundle.message("inline.is.declared.with.an.else", name))
+        if (variable.node.findChildByType(RtTokens.REF) != null) return fail(RattleBundle.message("inline.borrows.its.value", name))
         val block = let.parent
         val scope = Refactor.functionOf(let) ?: block
         val uses = ReferencesSearch.search(variable, LocalSearchScope(scope)).findAll().map { it.element }
-        if (uses.isEmpty()) return fail("'$name' is never used")
+        if (uses.isEmpty()) return fail(RattleBundle.message("inline.is.never.used", name))
         val expressions = ArrayList<PsiElement>()
         for (use in uses) {
             val expression = (use as? RtPath)?.parent?.takeIf { it.node.elementType === RtElementTypes.PATH_EXPR }
-                ?: return fail("'$name' is used in a clause or a macro, which the value can't be written into")
-            Refactor.refusal(expression)?.let { return fail("'$name' is changed after it is declared") }
+                ?: return fail(RattleBundle.message("inline.is.used.in.a.clause.or.a", name))
+            Refactor.refusal(expression)?.let { return fail(RattleBundle.message("inline.is.changed.after.it.is.declared", name)) }
             val parent = expression.parent
             if (parent?.node?.elementType === RtElementTypes.METHOD_CALL_EXPR && Refactor.firstExpression(parent) === expression && variable.isMutable) {
-                return fail("'$name' is declared 'mut', and a method may change it")
+                return fail(RattleBundle.message("inline.is.declared.mut.and.a.method.may", name))
             }
             expressions += expression
         }
         // A name that only a macro's text or a quoted `{name}` holds has no path to rewrite.
         if (name in Refactor.looseNames(block, let.textRange.endOffset) && Refactor.variableNamed(block.lastChild, name) === variable) {
-            return fail("'$name' may be used in a macro or in a text, which the value can't be written into")
+            return fail(RattleBundle.message("inline.may.be.used.in.a.macro.or", name))
         }
         // What the value names must mean the same where it goes.
         val context = RtResolveContext()
@@ -66,7 +67,7 @@ class RattleInlineVariableHandler : InlineActionHandler() {
             for (expression in expressions) {
                 val there = RtLexicalScope.resolve(expression, word, RtNamespace.VALUES_ONLY, context).firstOrNull()
                 if (read.target is RtBindingPat && there !== read.target) {
-                    return fail("The value uses '$word', which is another variable where '$name' is used")
+                    return fail(RattleBundle.message("inline.the.value.uses.which.is.another.variable", word, name))
                 }
             }
         }

@@ -3,6 +3,7 @@ package ai.dev.tools.rattle.ide.inspections
 import ai.dev.tools.rattle.antt.lexer.AnttLexer
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.psi.AnttFile
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtAnttBlock
 import ai.dev.tools.rattle.psi.RtAttribute
@@ -96,9 +97,9 @@ class AnttAsciiSignInspection : LocalInspectionTool() {
         }
     }
 
-    private fun message(written: String, sign: String): String = "AnTT reads '$written' as a name; its sign is '$sign'"
+    private fun message(written: String, sign: String): String = RattleBundle.message("inspections.antt.reads.as.a.name.its.sign", written, sign)
 
-    private fun fix(sign: String): LocalQuickFix = ReplaceTextFix(sign, "Replace with '$sign'")
+    private fun fix(sign: String): LocalQuickFix = ReplaceTextFix(sign, RattleBundle.message("inspections.replace.with", sign))
 
     companion object {
         val SIGNS: Map<String, String> = mapOf(
@@ -117,13 +118,13 @@ class RattleClauseLayoutInspection : LocalInspectionTool() {
                 if (element !is RtAnttBlock || element.parent !is RtClause) return
                 val code = element.code ?: return
                 val range = firstLine(code.text) ?: return
-                holder.registerProblem(code, range, "A clause of several lines has to start below its '{'", MoveBelowBraceFix())
+                holder.registerProblem(code, range, RattleBundle.message("inspections.a.clause.of.several.lines.has.to"), MoveBelowBraceFix())
             }
         }
     }
 
     private class MoveBelowBraceFix : LocalQuickFix {
-        override fun getFamilyName(): String = "Move the text below the brace"
+        override fun getFamilyName(): String = RattleBundle.message("inspections.move.the.text.below.the.brace")
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val code = descriptor.psiElement ?: return
@@ -159,19 +160,19 @@ class RattleMissingFeatureInspection : LocalInspectionTool() {
                         val inExtern = PsiTreeUtil.getParentOfType(element, RtExternBlock::class.java) != null
                         val keyword = element.node.findChildByType(RtTokens.STATIC)?.psi ?: element
                         if (inExtern) {
-                            holder.registerProblem(keyword, "Rattle refuses a static in an 'extern' block")
+                            holder.registerProblem(keyword, RattleBundle.message("inspections.rattle.refuses.a.static.in.an.extern"))
                         } else if (element.isMutable) {
                             val mut = element.node.findChildByType(RtTokens.MUT)?.psi ?: keyword
-                            holder.registerProblem(mut, "Rattle has no 'static mut'")
+                            holder.registerProblem(mut, RattleBundle.message("inspections.rattle.has.no.static.mut"))
                         }
                     }
                     element is RtPath && isMacroName(element) -> {
                         val name = element.referenceName
-                        if (name in MACROS) holder.registerProblem(element, "Rattle has no '$name!'")
+                        if (name in MACROS) holder.registerProblem(element, RattleBundle.message("inspections.rattle.has.no", name))
                     }
                     element.node?.elementType === RtElementTypes.EXTERN_ABI -> {
                         val abi = element.node.findChildByType(RtTokens.STRING_LITERALS)?.psi
-                        if (abi != null && abi.text.trim('"') == "system") holder.registerProblem(abi, "Rattle refuses 'extern \"system\"'")
+                        if (abi != null && abi.text.trim('"') == "system") holder.registerProblem(abi, RattleBundle.message("inspections.rattle.refuses.extern.system"))
                     }
                     element is RtAttribute -> attribute(element)
                 }
@@ -180,16 +181,16 @@ class RattleMissingFeatureInspection : LocalInspectionTool() {
             private fun attribute(attribute: RtAttribute) {
                 val name = attribute.attributeName ?: return
                 if (name == "link") {
-                    holder.registerProblem(attribute, "Rattle refuses '#[link]'")
+                    holder.registerProblem(attribute, RattleBundle.message("inspections.rattle.refuses.link"))
                     return
                 }
                 if (name != "repr") return
                 val arguments = (attribute.meta as? ai.dev.tools.rattle.psi.RtMeta)?.arguments ?: return
                 val words = WORD.findAll(arguments.text).map { it.value }.toList()
-                if ("packed" in words) holder.registerProblem(attribute, "Rattle has no 'repr(packed)'")
+                if ("packed" in words) holder.registerProblem(attribute, RattleBundle.message("inspections.rattle.has.no.repr.packed"))
                 if (attribute.parent is RtEnumItem) {
                     val refused = words.firstOrNull { it == "C" || it == "u128" || it == "i128" } ?: return
-                    holder.registerProblem(attribute, "Rattle has no 'repr($refused)' on an enum")
+                    holder.registerProblem(attribute, RattleBundle.message("inspections.rattle.has.no.repr.on.an.enum", refused))
                 }
             }
         }
@@ -218,7 +219,7 @@ class RattleImplClauseInspection : LocalInspectionTool() {
                 val impl = function.owner as? RtImplItem ?: return
                 if (impl.traitRef == null || element.keyword !in CONTRACT) return
                 val keyword = element.node.firstChildNode.psi
-                holder.registerProblem(keyword, "An impl can't add clauses: put '${element.keyword}' on the trait's method")
+                holder.registerProblem(keyword, RattleBundle.message("inspections.an.impl.cant.add.clauses.put.on", element.keyword))
             }
         }
     }
@@ -286,7 +287,7 @@ class RattleDuplicateNameInspection : LocalInspectionTool() {
                     val name = element.name?.takeIf { it != "_" } ?: continue
                     if (seen.add(name)) continue
                     val at = element.nameIdentifier ?: continue
-                    holder.registerProblem(at, "A second $what named '$name'", ProblemHighlightType.GENERIC_ERROR)
+                    holder.registerProblem(at, RattleBundle.message("inspections.a.second.named", what, name), ProblemHighlightType.GENERIC_ERROR)
                 }
             }
         }
@@ -314,7 +315,7 @@ class RattleForbiddenCharacterInspection : LocalInspectionTool() {
             val list = found ?: ArrayList<ProblemDescriptor>().also { found = it }
             val code = "U+%04X".format(c.code)
             list += manager.createProblemDescriptor(
-                file, TextRange(index, index + 1), "The character $code (${name(c)}) may not be in a file of Rattle",
+                file, TextRange(index, index + 1), RattleBundle.message("inspections.the.character.may.not.be.in.a", code, name(c)),
                 ProblemHighlightType.GENERIC_ERROR, isOnTheFly, RemoveCharactersFix(),
             )
             if (list.size >= 100) break
@@ -323,7 +324,7 @@ class RattleForbiddenCharacterInspection : LocalInspectionTool() {
     }
 
     private class RemoveCharactersFix : LocalQuickFix {
-        override fun getFamilyName(): String = "Remove the forbidden characters of the file"
+        override fun getFamilyName(): String = RattleBundle.message("inspections.remove.the.forbidden.characters.of.the.file")
 
         override fun applyFix(project: Project, descriptor: ProblemDescriptor) {
             val file = descriptor.psiElement?.containingFile ?: return
@@ -352,11 +353,11 @@ class RattleForbiddenCharacterInspection : LocalInspectionTool() {
         }
 
         fun name(c: Char): String = when (c.code) {
-            in 0x00..0x1f, in 0x7f..0x9f -> "a control"
-            0x200b -> "a space with no width"
-            0x200c, 0x200d -> "a joiner with no width"
-            0x2028, 0x2029 -> "a line break"
-            else -> "a mark that turns the text's direction"
+            in 0x00..0x1f, in 0x7f..0x9f -> RattleBundle.message("inspections.a.control")
+            0x200b -> RattleBundle.message("inspections.a.space.with.no.width")
+            0x200c, 0x200d -> RattleBundle.message("inspections.a.joiner.with.no.width")
+            0x2028, 0x2029 -> RattleBundle.message("inspections.a.line.break")
+            else -> RattleBundle.message("inspections.a.mark.that.turns.the.texts.direction")
         }
     }
 }

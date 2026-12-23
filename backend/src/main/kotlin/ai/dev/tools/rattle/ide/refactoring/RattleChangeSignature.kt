@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtElementTypes
@@ -79,7 +80,7 @@ class RattleChangeSignatureHandler : ChangeSignatureHandler {
         return null
     }
 
-    override fun getTargetNotFoundMessage(): String = "The caret is at no function, and at no call of one"
+    override fun getTargetNotFoundMessage(): String = RattleBundle.message("change.signature.the.caret.is.at.no.function.and")
 
     override fun invoke(project: Project, editor: Editor, file: PsiFile, dataContext: DataContext?) {
         val element = file.findElementAt(editor.caretModel.offset) ?: file.findElementAt((editor.caretModel.offset - 1).coerceAtLeast(0))
@@ -109,7 +110,7 @@ class RattleChangeSignatureHandler : ChangeSignatureHandler {
     }
 
     companion object {
-        const val TITLE = "Change Signature"
+        val TITLE: String get() = RattleBundle.message("change.signature.change.signature")
 
         /** What a test asks for in place of the dialog. */
         @JvmField var changeInTests: ((RattleSignature) -> RattleSignature?)? = null
@@ -210,7 +211,7 @@ class RattleSignatureChanger(private val project: Project, private val function:
         check()
         val family = family()
         for (member in family) {
-            if (member.containingFile !is RtFile || !member.isPhysical) refuse("'${member.name}' is written by a macro, and can't be changed there")
+            if (member.containingFile !is RtFile || !member.isPhysical) refuse(RattleBundle.message("change.signature.is.written.by.a.macro.and.cant", member.name))
         }
         val reordered = after.parameters.map { it.old } != before.parameters.indices.toList()
         val members = ArrayList<Member>()
@@ -221,11 +222,11 @@ class RattleSignatureChanger(private val project: Project, private val function:
             val member = Member(pointers.createSmartPsiElementPointer(function))
             members += member
             val own = function.valueParameters
-            if (own.size != before.parameters.size) refuse("'${function.name}' in ${function.containingFile.name} takes ${own.size} parameters, and not ${before.parameters.size}")
+            if (own.size != before.parameters.size) refuse(RattleBundle.message("change.signature.in.takes.parameters.and.not", function.name, function.containingFile.name, own.size, before.parameters.size))
             val taken = Refactor.identifiers(function) - before.parameters.map { it.name }.toSet()
             for (parameter in after.parameters) {
                 if (parameter.isNew) {
-                    if (parameter.name in taken) refuse("'${parameter.name}' is a name that '${function.name}' already uses")
+                    if (parameter.name in taken) refuse(RattleBundle.message("change.signature.is.a.name.that.already.uses", parameter.name, function.name))
                     member.parameters += Triple(-1, null, "${RtPsiFactory.spell(parameter.name)}: ${parameter.type.trim()}")
                     member.changesList = true
                     continue
@@ -234,11 +235,11 @@ class RattleSignatureChanger(private val project: Project, private val function:
                 val oldName = before.parameters[parameter.old].name
                 val binding = (old.pattern as? RtBindingPat)?.takeIf { it.name == oldName }
                 if (parameter.name != oldName && binding != null) {
-                    if (parameter.name in taken) refuse("'${parameter.name}' is a name that '${function.name}' already uses")
+                    if (parameter.name in taken) refuse(RattleBundle.message("change.signature.is.a.name.that.already.uses", parameter.name, function.name))
                     member.renames += pointers.createSmartPsiElementPointer(binding) to parameter.name
                     for (reference in ReferencesSearch.search(binding, LocalSearchScope(function)).findAll()) parameterReferences += reference to parameter.name
                 } else if (parameter.name != oldName && function === this.function) {
-                    refuse("The parameter '${old.pattern?.text}' is a pattern, and can't be given a name")
+                    refuse(RattleBundle.message("change.signature.the.parameter.is.a.pattern.and.cant", old.pattern?.text))
                 }
                 val isRetyped = spaceless(parameter.type) != spaceless(beforeTypes[parameter.old]) &&
                     spaceless(old.typeElement?.text.orEmpty()) == spaceless(beforeTypes[parameter.old])
@@ -252,7 +253,10 @@ class RattleSignatureChanger(private val project: Project, private val function:
                 val bindings = PsiTreeUtil.findChildrenOfType(parameter, RtBindingPat::class.java) + listOfNotNull(parameter.pattern as? RtBindingPat)
                 for (binding in bindings.distinct()) {
                     if (ReferencesSearch.search(binding, LocalSearchScope(function)).findFirst() != null) {
-                        refuse("The parameter '${binding.name}' is still used in '${function.name}'" + if (family.size > 1) " in ${function.containingFile.name}" else "")
+                        refuse(
+                            if (family.size > 1) RattleBundle.message("change.signature.the.parameter.is.still.used.in.of", binding.name, function.name, function.containingFile.name)
+                            else RattleBundle.message("change.signature.the.parameter.is.still.used.in", binding.name, function.name),
+                        )
                     }
                 }
             }
@@ -268,20 +272,20 @@ class RattleSignatureChanger(private val project: Project, private val function:
                 if (!reordered) continue
                 if (PsiTreeUtil.getParentOfType(element, RtUseItem::class.java) != null) continue
                 val call = callOf(element) ?: refuse(
-                    "'${function.name}' is used without being called in ${element.containingFile.name}, and its parameters can't be followed there",
+                    RattleBundle.message("change.signature.is.used.without.being.called.in.and", function.name, element.containingFile.name),
                 )
-                if (Refactor.inMacroText(call)) refuse("'${function.name}' is called in the text of a macro in ${call.containingFile.name}")
+                if (Refactor.inMacroText(call)) refuse(RattleBundle.message("change.signature.is.called.in.the.text.of.a", function.name, call.containingFile.name))
                 val arguments = call.node.findChildByType(RtElementTypes.VALUE_ARGUMENT_LIST)?.psi ?: continue
                 // `Type::method(value, ..)` gives `self` first.
                 val fixed = if (function.isMethod && call.node.elementType === RtElementTypes.CALL_EXPR) 1 else 0
                 val given = RattleEntries(arguments).entries.size - fixed
                 if (given != before.parameters.size) {
-                    refuse("A call of '${function.name}' in ${call.containingFile.name} gives $given arguments, and not ${before.parameters.size}")
+                    refuse(RattleBundle.message("change.signature.a.call.of.in.gives.arguments.and", function.name, call.containingFile.name, given, before.parameters.size))
                 }
                 val inFamily = family.any { PsiTreeUtil.isAncestor(it, call, true) }
                 if (!inFamily) {
                     after.parameters.firstOrNull { it.isNew && it.default.isBlank() }?.let {
-                        refuse("'${function.name}' is called, and the new parameter '${it.name}' has no value for its callers")
+                        refuse(RattleBundle.message("change.signature.is.called.and.the.new.parameter.has", function.name, it.name))
                     }
                 }
                 calls += Call(pointers.createSmartPsiElementPointer(arguments), fixed, inFamily, arguments.textRange.startOffset)
@@ -359,10 +363,10 @@ class RattleSignatureChanger(private val project: Project, private val function:
     private fun check() {
         problem(project, function, after)?.let(::refuse)
         for (parameter in after.parameters) {
-            if (!parameter.isNew && parameter.old !in before.parameters.indices) refuse("'${function.name}' has no parameter ${parameter.old + 1}")
+            if (!parameter.isNew && parameter.old !in before.parameters.indices) refuse(RattleBundle.message("change.signature.has.no.parameter", function.name, parameter.old + 1))
         }
         val kept = after.parameters.filter { !it.isNew }.map { it.old }
-        if (kept.size != kept.toSet().size) refuse("A parameter of '${function.name}' is given two places")
+        if (kept.size != kept.toSet().size) refuse(RattleBundle.message("change.signature.a.parameter.of.is.given.two.places", function.name))
     }
 
     /** The call that a name of the function stands in, as what is called. */
@@ -380,25 +384,25 @@ class RattleSignatureChanger(private val project: Project, private val function:
         fun problem(project: Project, function: RtFunction, signature: RattleSignature): String? {
             val names = RattleNamesValidator()
             fun isName(name: String) = names.isIdentifier(name, project) && !names.isKeyword(name, project) && !name.startsWith("'")
-            if (!isName(signature.name)) return "'${signature.name}' is no name for a function"
+            if (!isName(signature.name)) return RattleBundle.message("change.signature.is.no.name.for.a.function", signature.name)
             val before = RattleSignature.of(function)
             val seen = HashSet<String>()
             for (parameter in signature.parameters) {
                 val isKept = !parameter.isNew && before.parameters.getOrNull(parameter.old)?.name == parameter.name
-                if (!isKept && (!isName(parameter.name) || parameter.name == "self")) return "'${parameter.name}' is no name for a parameter"
-                if (!seen.add(parameter.name)) return "Two parameters are named '${parameter.name}'"
-                if (parameter.type.isBlank()) return "The parameter '${parameter.name}' has no type"
+                if (!isKept && (!isName(parameter.name) || parameter.name == "self")) return RattleBundle.message("change.signature.is.no.name.for.a.parameter", parameter.name)
+                if (!seen.add(parameter.name)) return RattleBundle.message("change.signature.two.parameters.are.named", parameter.name)
+                if (parameter.type.isBlank()) return RattleBundle.message("change.signature.the.parameter.has.no.type", parameter.name)
             }
             fun isType(text: String) =
                 PsiTreeUtil.findChildOfType(RtPsiFactory.createFile(project, "type T = $text;"), PsiErrorElement::class.java) == null
-            signature.parameters.firstOrNull { !isType(it.type) }?.let { return "'${it.type}' is no type" }
-            if (signature.returnType.isNotBlank() && !isType(signature.returnType)) return "'${signature.returnType}' is no type"
+            signature.parameters.firstOrNull { !isType(it.type) }?.let { return RattleBundle.message("change.signature.is.no.type", it.type) }
+            if (signature.returnType.isNotBlank() && !isType(signature.returnType)) return RattleBundle.message("change.signature.is.no.type", signature.returnType)
             for (parameter in signature.parameters) {
                 if (parameter.default.isBlank()) continue
                 val value = RtPsiFactory.createFile(project, "fn f() { g(${parameter.default}); }")
                 val arguments = PsiTreeUtil.findChildrenOfType(value, PsiElement::class.java).firstOrNull { it.node.elementType === RtElementTypes.VALUE_ARGUMENT_LIST }
                 val count = arguments?.node?.getChildren(RtElementTypes.EXPRESSIONS)?.size
-                if (PsiTreeUtil.findChildOfType(value, PsiErrorElement::class.java) != null || count != 1) return "'${parameter.default}' is no value"
+                if (PsiTreeUtil.findChildOfType(value, PsiErrorElement::class.java) != null || count != 1) return RattleBundle.message("change.signature.is.no.value", parameter.default)
             }
             return null
         }

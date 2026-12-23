@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.parser
 
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import com.intellij.lang.PsiBuilder
@@ -12,12 +13,12 @@ fun RtParsing.pattern(report: Boolean = true): Boolean {
     val hasLeadingBar = eat(RtTokens.OR)
     if (!alternative()) {
         if (hasLeadingBar) {
-            error("Expected a pattern")
+            error(RattleSharedBundle.message("parser.expected.a.pattern"))
             start.drop()
             return true
         }
         start.drop()
-        if (report) error("Expected a pattern")
+        if (report) error(RattleSharedBundle.message("parser.expected.a.pattern"))
         return false
     }
     if (!at(RtTokens.OR) && !hasLeadingBar) {
@@ -25,7 +26,7 @@ fun RtParsing.pattern(report: Boolean = true): Boolean {
         return true
     }
     while (eat(RtTokens.OR)) {
-        if (!alternative()) error("Expected a pattern")
+        if (!alternative()) error(RattleSharedBundle.message("parser.expected.a.pattern"))
     }
     start.done(RtElementTypes.OR_PAT)
     return true
@@ -49,8 +50,8 @@ fun RtParsing.alternative(): Boolean {
         at(RtTokens.REF) || at(RtTokens.MUT) || atPin() -> {
             eat(RtTokens.REF)
             access()
-            if (atName()) advance() else error("Expected a name")
-            if (eat(RtTokens.AT) && !alternative()) error("Expected a pattern")
+            if (atName()) advance() else error(RattleSharedBundle.message("parser.expected.a.name"))
+            if (eat(RtTokens.AT) && !alternative()) error(RattleSharedBundle.message("parser.expected.a.pattern"))
             start.done(RtElementTypes.BINDING_PAT)
         }
         atPath() -> pathPattern(start)
@@ -81,7 +82,7 @@ fun RtParsing.alternative(): Boolean {
         }
         eat(RtTokens.AND) -> {
             eat(RtTokens.MUT)
-            if (!alternative()) error("Expected a pattern")
+            if (!alternative()) error(RattleSharedBundle.message("parser.expected.a.pattern"))
             start.done(RtElementTypes.REF_PAT)
         }
         atLiteral() || (at(RtTokens.MINUS) && RtTokens.NUMBERS.contains(nth(1))) -> {
@@ -112,7 +113,7 @@ private fun RtParsing.constantPattern() {
         start.done(RtElementTypes.PATH_PAT)
     } else {
         eat(RtTokens.MINUS)
-        if (atLiteral()) advance() else error("Expected a literal")
+        if (atLiteral()) advance() else error(RattleSharedBundle.message("parser.expected.a.literal"))
         start.done(RtElementTypes.LITERAL_PAT)
     }
 }
@@ -123,7 +124,7 @@ private fun RtParsing.pathPattern(start: PsiBuilder.Marker) {
         if (second === RtTokens.AT) {
             identifier()
             advance()
-            if (!alternative()) error("Expected a pattern")
+            if (!alternative()) error(RattleSharedBundle.message("parser.expected.a.pattern"))
             start.done(RtElementTypes.BINDING_PAT)
             return
         }
@@ -147,7 +148,7 @@ private fun RtParsing.pathPattern(start: PsiBuilder.Marker) {
             advance()
             while (!at(RtTokens.RBRACE) && !at(RtTokens.DOT_DOT) && !eof()) {
                 if (!fieldPattern()) {
-                    error("Expected a field")
+                    error(RattleSharedBundle.message("parser.expected.a.field"))
                     break
                 }
                 if (!eat(RtTokens.COMMA)) break
@@ -157,7 +158,7 @@ private fun RtParsing.pathPattern(start: PsiBuilder.Marker) {
             start.done(RtElementTypes.STRUCT_PAT)
         }
         eat(RtTokens.BANG) -> {
-            if (!tokenTree()) error("Expected the macro's arguments")
+            if (!tokenTree()) error(RattleSharedBundle.message("parser.expected.the.macros.arguments"))
             start.done(RtElementTypes.MACRO_PAT)
         }
         else -> {

@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.parser
 
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtElementTypes
 import com.intellij.lang.PsiBuilder
@@ -68,7 +69,7 @@ private fun RtParsing.readOperator(operator: Pair<IElementType, Int>) {
 fun RtParsing.expression(structs: Boolean = true): Boolean = operand(ASSIGNMENT, structs) != null
 
 private fun RtParsing.expressionOrError(lowest: Int, structs: Boolean) {
-    if (operand(lowest, structs) == null) error("Expected an expression")
+    if (operand(lowest, structs) == null) error(RattleSharedBundle.message("parser.expected.an.expression"))
 }
 
 /** An expression whose operators have at least this precedence. */
@@ -101,7 +102,7 @@ private fun RtParsing.operators(first: PsiBuilder.Marker, lowest: Int, structs: 
                 expressionOrError(if (tightness == ASSIGNMENT) tightness else tightness + 1, structs)
                 whole.done(RtElementTypes.BINARY_EXPR)
                 if (tightness == COMPARISON && precedence(operatorHere()?.first) == COMPARISON) {
-                    error("Comparison operators can't be chained: add parentheses")
+                    error(RattleSharedBundle.message("parser.comparison.operators.cant.be.chained.add.parentheses"))
                 }
             }
         }
@@ -122,7 +123,7 @@ private fun RtParsing.unary(structs: Boolean): PsiBuilder.Marker? {
         RtTokens.MINUS, RtTokens.BANG, RtTokens.STAR -> {
             val start = mark()
             advance()
-            if (unary(structs) == null) error("Expected an expression")
+            if (unary(structs) == null) error(RattleSharedBundle.message("parser.expected.an.expression"))
             start.done(RtElementTypes.UNARY_EXPR)
             return start
         }
@@ -135,7 +136,7 @@ private fun RtParsing.unary(structs: Boolean): PsiBuilder.Marker? {
             } else {
                 borrowAccess()
             }
-            if (unary(structs) == null) error("Expected an expression")
+            if (unary(structs) == null) error(RattleSharedBundle.message("parser.expected.an.expression"))
             start.done(RtElementTypes.REF_EXPR)
             return start
         }
@@ -169,7 +170,7 @@ private fun RtParsing.suffixes(first: PsiBuilder.Marker): PsiBuilder.Marker {
                     atName() && (second === RtTokens.LPAREN || (second === RtTokens.COLON_COLON && nth(2) === RtTokens.LT)) -> {
                         identifierOrKeywordName()
                         if (eat(RtTokens.COLON_COLON)) typeArguments()
-                        if (at(RtTokens.LPAREN)) arguments() else error("Expected '('")
+                        if (at(RtTokens.LPAREN)) arguments() else error(RattleSharedBundle.message("parser.expected.paren"))
                         whole.done(RtElementTypes.METHOD_CALL_EXPR)
                     }
                     atIdentifier() -> {
@@ -178,7 +179,7 @@ private fun RtParsing.suffixes(first: PsiBuilder.Marker): PsiBuilder.Marker {
                     }
                     else -> {
                         // Left open as it is typed: `value.` is a field's access that has no name yet.
-                        error("Expected a field or a method")
+                        error(RattleSharedBundle.message("parser.expected.a.field.or.a.method"))
                         whole.done(RtElementTypes.FIELD_EXPR)
                     }
                 }
@@ -295,7 +296,7 @@ private fun RtParsing.primary(structs: Boolean): PsiBuilder.Marker? {
             } else {
                 eat(RtTokens.MOVE)
                 clauses()
-                if (at(RtTokens.LBRACE)) block() else error("Expected '{'")
+                if (at(RtTokens.LBRACE)) block() else error(RattleSharedBundle.message("parser.expected.brace"))
                 start.done(RtElementTypes.BLOCK_EXPR)
             }
         }
@@ -304,7 +305,7 @@ private fun RtParsing.primary(structs: Boolean): PsiBuilder.Marker? {
             if (at(RtTokens.OR) || at(RtTokens.OR_OR) || at(RtTokens.MOVE)) {
                 closure(start, structs)
             } else {
-                error("Expected a closure")
+                error(RattleSharedBundle.message("parser.expected.a.closure"))
                 start.drop()
                 return null
             }
@@ -337,7 +338,7 @@ private fun RtParsing.pathExpression(structs: Boolean): PsiBuilder.Marker {
     path(inType = false)
     when {
         eat(RtTokens.BANG) -> {
-            if (!macroArguments()) error("Expected the macro's arguments")
+            if (!macroArguments()) error(RattleSharedBundle.message("parser.expected.the.macros.arguments"))
             start.done(RtElementTypes.MACRO_EXPR)
         }
         structs && at(RtTokens.LBRACE) -> {
@@ -390,7 +391,7 @@ private fun RtParsing.structLiteralBody() {
             if (eat(RtTokens.COLON)) expressionOrError(ASSIGNMENT, true)
         } else {
             field.drop()
-            error("Expected a field")
+            error(RattleSharedBundle.message("parser.expected.a.field"))
             break
         }
         field.done(RtElementTypes.STRUCT_LITERAL_FIELD)
@@ -412,7 +413,7 @@ private fun RtParsing.closure(start: PsiBuilder.Marker, structs: Boolean) {
     if (at(RtTokens.ARROW) || atClause()) {
         returnType()
         clauses()
-        if (at(RtTokens.LBRACE)) blockExpression() else error("Expected '{'")
+        if (at(RtTokens.LBRACE)) blockExpression() else error(RattleSharedBundle.message("parser.expected.brace"))
     } else {
         expressionOrError(ASSIGNMENT, structs)
     }
@@ -428,7 +429,7 @@ private fun RtParsing.closureParameter(): Boolean {
             start.drop()
             return false
         }
-        error("Expected a parameter")
+        error(RattleSharedBundle.message("parser.expected.a.parameter"))
     }
     if (eat(RtTokens.COLON)) type()
     start.done(RtElementTypes.VALUE_PARAMETER)
@@ -449,14 +450,14 @@ fun RtParsing.block() {
     val start = mark()
     advance()
     while (!at(RtTokens.RBRACE) && !eof()) {
-        if (!statement()) errorAdvance("Expected a statement")
+        if (!statement()) errorAdvance(RattleSharedBundle.message("parser.expected.a.statement"))
     }
     expect(RtTokens.RBRACE)
     start.done(RtElementTypes.BLOCK)
 }
 
 private fun RtParsing.blockOrError() {
-    if (at(RtTokens.LBRACE)) block() else error("Expected '{'")
+    if (at(RtTokens.LBRACE)) block() else error(RattleSharedBundle.message("parser.expected.brace"))
 }
 
 private fun RtParsing.condition() = expressionOrError(ASSIGNMENT, false)
@@ -475,7 +476,7 @@ private fun RtParsing.blockLike(): PsiBuilder.Marker {
             if (at(RtTokens.ELSE)) {
                 val branch = mark()
                 advance()
-                if (at(RtTokens.IF) || at(RtTokens.LBRACE)) blockLike() else error("Expected 'if' or '{'")
+                if (at(RtTokens.IF) || at(RtTokens.LBRACE)) blockLike() else error(RattleSharedBundle.message("parser.expected.if.or.brace"))
                 branch.done(RtElementTypes.ELSE_BRANCH)
             }
             start.done(RtElementTypes.IF_EXPR)
@@ -487,12 +488,12 @@ private fun RtParsing.blockLike(): PsiBuilder.Marker {
                 val body = mark()
                 advance()
                 while (!at(RtTokens.RBRACE) && !eof()) {
-                    if (!arm()) errorAdvance("Expected a pattern")
+                    if (!arm()) errorAdvance(RattleSharedBundle.message("parser.expected.a.pattern"))
                 }
                 expect(RtTokens.RBRACE)
                 body.done(RtElementTypes.MATCH_BODY)
             } else {
-                error("Expected '{'")
+                error(RattleSharedBundle.message("parser.expected.brace"))
             }
             start.done(RtElementTypes.MATCH_EXPR)
         }
@@ -504,7 +505,7 @@ private fun RtParsing.blockLike(): PsiBuilder.Marker {
         RtTokens.DO -> {
             advance()
             blockOrError()
-            if (atWord("finally")) keyword(RtTokens.FINALLY) else error("Expected 'finally'")
+            if (atWord("finally")) keyword(RtTokens.FINALLY) else error(RattleSharedBundle.message("parser.expected.finally"))
             blockOrError()
             start.done(RtElementTypes.DO_FINALLY_EXPR)
         }
@@ -559,7 +560,7 @@ private fun RtParsing.arm(): Boolean {
             start.drop()
             return false
         }
-        error("Expected a pattern")
+        error(RattleSharedBundle.message("parser.expected.a.pattern"))
     }
     if (at(RtTokens.IF)) {
         val guard = mark()
@@ -575,7 +576,7 @@ private fun RtParsing.arm(): Boolean {
         expressionOrError(ASSIGNMENT, true)
         false
     }
-    if (!eat(RtTokens.COMMA) && !endsWithBlock && !at(RtTokens.RBRACE)) error("Expected ','")
+    if (!eat(RtTokens.COMMA) && !endsWithBlock && !at(RtTokens.RBRACE)) error(RattleSharedBundle.message("parser.expected.comma"))
     start.done(RtElementTypes.MATCH_ARM)
     return true
 }
@@ -634,7 +635,7 @@ fun RtParsing.statement(): Boolean {
                 start.drop()
                 return false
             }
-            if (!eat(RtTokens.SEMICOLON) && !at(RtTokens.RBRACE)) error("Expected ';'")
+            if (!eat(RtTokens.SEMICOLON) && !at(RtTokens.RBRACE)) error(RattleSharedBundle.message("parser.expected.semicolon"))
             start.done(RtElementTypes.EXPR_STMT)
         }
     }

@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.docs
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtAlias
 import ai.dev.tools.rattle.psi.RtAttribute
@@ -242,7 +243,7 @@ object RattleDocs {
         if (element is RtItem) {
             val marks = element.attributes.mapNotNull(RtAttribute::attributeName).filter { it in CONTRACT_MARKS }
             if (marks.isNotEmpty()) {
-                section(sections, "Marks:", marks.joinToString("<br>") { "<code>#[$it]</code> — ${CONTRACT_MARKS.getValue(it)}" })
+                section(sections, RattleBundle.message("documentation.provider.marks"), marks.joinToString("<br>") { "<code>#[$it]</code> — ${CONTRACT_MARKS.getValue(it)}" })
             }
         }
         if (element is RtBindingPat) {
@@ -252,14 +253,14 @@ object RattleDocs {
         }
         if (element is RtFunction && element.clauses.isNotEmpty()) {
             section(
-                sections, "Contract:",
+                sections, RattleBundle.message("documentation.provider.contract"),
                 element.clauses.joinToString("") { "<pre>${StringUtil.escapeXmlEntities(it.text.trimIndent())}</pre>" },
             )
         }
         if (element is RtStructItem) {
             val invariants = element.namedFields.filterIsInstance<RtGhostField>()
             if (invariants.isNotEmpty()) {
-                section(sections, "Invariants:", invariants.joinToString("") { "<pre>${StringUtil.escapeXmlEntities(oneLine(it.text))}</pre>" })
+                section(sections, RattleBundle.message("documentation.provider.invariants"), invariants.joinToString("") { "<pre>${StringUtil.escapeXmlEntities(oneLine(it.text))}</pre>" })
             }
         }
         if (sections.isNotEmpty()) {
@@ -280,9 +281,9 @@ object RattleDocs {
 
     /** What each of the attributes of a contract promises, after the language's reference. */
     val CONTRACT_MARKS: Map<String, String> = linkedMapOf(
-        "total" to "it doesn't panic, and it ends",
-        "never_panics" to "it doesn't panic",
-        "unconfined" to "it may exit and do any IO",
-        "partial" to "it may panic or never return, whatever its crate's default is",
+        "total" to RattleBundle.message("documentation.provider.it.doesnt.panic.and.it.ends"),
+        "never_panics" to RattleBundle.message("documentation.provider.it.doesnt.panic"),
+        "unconfined" to RattleBundle.message("documentation.provider.it.may.exit.and.do.any.io"),
+        "partial" to RattleBundle.message("documentation.provider.it.may.panic.or.never.return.whatever"),
     )
 }

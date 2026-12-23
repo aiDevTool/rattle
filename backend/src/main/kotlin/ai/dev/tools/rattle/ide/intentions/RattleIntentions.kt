@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.intentions
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtElementTypes
@@ -175,7 +176,7 @@ internal object Tree {
 }
 
 /** `a + b` to `b + a`, and `a < b` to `b > a`. */
-class FlipBinaryIntention : RattleIntention("Flip a binary expression") {
+class FlipBinaryIntention : RattleIntention(RattleBundle.message("intentions.flip.a.binary.expression")) {
     private val flipped = mapOf(
         RtTokens.PLUS to "+", RtTokens.STAR to "*", RtTokens.AND to "&", RtTokens.OR to "|", RtTokens.CARET to "^",
         RtTokens.EQ_EQ to "==", RtTokens.NE to "!=", RtTokens.AND_AND to "&&", RtTokens.OR_OR to "||",
@@ -199,13 +200,13 @@ class FlipBinaryIntention : RattleIntention("Flip a binary expression") {
         val moved = if (leftBinds in 1..mine) "(" + left.text + ")" else left.text
         // `x as usize < y` would start a list of type arguments.
         val first = if (right.elementType === RtElementTypes.CAST_EXPR && other == "<") "(" + right.text + ")" else right.text
-        val title = if (other == operator.text) "Flip '${operator.text}'" else "Flip '${operator.text}' to '$other'"
+        val title = if (other == operator.text) RattleBundle.message("intentions.flip", operator.text) else RattleBundle.message("intentions.flip.to", operator.text, other)
         return Change(title, binary.textRange, "$first $other $moved")
     }
 }
 
 /** `if c { a } else { b }` to `if !c { b } else { a }`. */
-class InvertIfIntention : RattleIntention("Invert an if") {
+class InvertIfIntention : RattleIntention(RattleBundle.message("intentions.invert.an.if")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         if (leaf.node.elementType !== RtTokens.IF) return null
         val expression = leaf.node.treeParent?.takeIf { it.elementType === RtElementTypes.IF_EXPR } ?: return null
@@ -215,12 +216,12 @@ class InvertIfIntention : RattleIntention("Invert an if") {
         val other = Tree.kids(kids[3]).getOrNull(1)?.takeIf { it.elementType === RtElementTypes.BLOCK_EXPR } ?: return null
         if (Tree.kids(other).size != 1) return null
         val text = "if " + Tree.negate(kids[1]) + " " + other.text + " else " + kids[2].text
-        return Change("Invert 'if'", expression.textRange, text, caret = 0)
+        return Change(RattleBundle.message("intentions.invert.if"), expression.textRange, text, caret = 0)
     }
 }
 
 /** `a && b` to `!(!a || !b)`, and `!(a && b)` to `!a || !b`. */
-class DeMorganIntention : RattleIntention("Apply De Morgan's law") {
+class DeMorganIntention : RattleIntention(RattleBundle.message("intentions.apply.de.morgans.law")) {
     private val tight = setOf(
         RtElementTypes.BINARY_EXPR, RtElementTypes.UNARY_EXPR, RtElementTypes.CAST_EXPR, RtElementTypes.METHOD_CALL_EXPR,
         RtElementTypes.FIELD_EXPR, RtElementTypes.TRY_EXPR, RtElementTypes.REF_EXPR, RtElementTypes.INDEX_EXPR,
@@ -250,7 +251,7 @@ class DeMorganIntention : RattleIntention("Apply De Morgan's law") {
         if (operands.any(Tree::holdsLet)) return null
         val other = if (type === RtTokens.AND_AND) "||" else "&&"
         val joined = operands.joinToString(" $other ") { Tree.negate(it, operand = true) }
-        val title = "Apply De Morgan's law to '${leaf.text}'"
+        val title = RattleBundle.message("intentions.apply.de.morgans.law.to", leaf.text)
         val brackets = top.treeParent?.takeIf { it.elementType === RtElementTypes.PAREN_EXPR }
         val not = brackets?.treeParent?.takeIf {
             it.elementType === RtElementTypes.UNARY_EXPR && Tree.kids(it).firstOrNull()?.elementType === RtTokens.BANG
@@ -282,28 +283,28 @@ private fun soleExpression(body: ASTNode): ASTNode? {
 }
 
 /** `P => e,` to `P => { e }`. */
-class AddArmBracesIntention : RattleIntention("Add braces to a match arm") {
+class AddArmBracesIntention : RattleIntention(RattleBundle.message("intentions.add.braces.to.a.match.arm")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val rest = arm(leaf) ?: return null
         val body = rest[0]
         if (body.elementType === RtElementTypes.BLOCK_EXPR) return null
         val indent = Tree.indentAt(file, leaf.textOffset)
         val text = "{\n" + indent + Tree.STEP + body.text + "\n" + indent + "}"
-        return Change("Add braces to the arm", TextRange(body.startOffset, rest.last().textRange.endOffset), text, reindent = true)
+        return Change(RattleBundle.message("intentions.add.braces.to.the.arm"), TextRange(body.startOffset, rest.last().textRange.endOffset), text, reindent = true)
     }
 }
 
 /** `P => { e }` to `P => e,`. */
-class RemoveArmBracesIntention : RattleIntention("Remove braces from a match arm") {
+class RemoveArmBracesIntention : RattleIntention(RattleBundle.message("intentions.remove.braces.from.a.match.arm")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val rest = arm(leaf) ?: return null
         val inner = soleExpression(rest[0]) ?: return null
-        return Change("Remove braces from the arm", TextRange(rest[0].startOffset, rest.last().textRange.endOffset), inner.text + ",", reindent = true)
+        return Change(RattleBundle.message("intentions.remove.braces.from.the.arm"), TextRange(rest[0].startOffset, rest.last().textRange.endOffset), inner.text + ",", reindent = true)
     }
 }
 
 /** `if let P = e { a } else { b }` to a `match`. */
-class IfLetToMatchIntention : RattleIntention("Replace if let with match") {
+class IfLetToMatchIntention : RattleIntention(RattleBundle.message("intentions.replace.if.let.with.match")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         if (leaf.node.elementType !== RtTokens.IF) return null
         val expression = leaf.node.treeParent?.takeIf { it.elementType === RtElementTypes.IF_EXPR } ?: return null
@@ -323,12 +324,12 @@ class IfLetToMatchIntention : RattleIntention("Replace if let with match") {
         val text = "match " + let[3].text + " {\n" +
             indent + Tree.STEP + let[1].text + " => " + kids[2].text + "\n" +
             indent + Tree.STEP + "_ => " + otherwise + "\n" + indent + "}"
-        return Change("Replace 'if let' with 'match'", expression.textRange, text, caret = 0, reindent = true)
+        return Change(RattleBundle.message("intentions.replace.if.let.with.match.quoted"), expression.textRange, text, caret = 0, reindent = true)
     }
 }
 
 /** A `match` of a pattern and `_` to an `if let`. */
-class MatchToIfLetIntention : RattleIntention("Replace match with if let") {
+class MatchToIfLetIntention : RattleIntention(RattleBundle.message("intentions.replace.match.with.if.let")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         if (leaf.node.elementType !== RtTokens.MATCH) return null
         val expression = leaf.node.treeParent?.takeIf { it.elementType === RtElementTypes.MATCH_EXPR } ?: return null
@@ -352,12 +353,12 @@ class MatchToIfLetIntention : RattleIntention("Replace match with if let") {
         val empty = last.elementType === RtElementTypes.UNIT_EXPR ||
             last.elementType === RtElementTypes.BLOCK_EXPR && Tree.kids(last).singleOrNull()?.let { Tree.kids(it).size == 2 && !Tree.hasComment(it) } == true
         val text = "if let " + parts[0][0].text + " = " + kids[1].text + " " + block(parts[0][2]) + if (empty) "" else " else " + block(last)
-        return Change("Replace 'match' with 'if let'", expression.textRange, text, caret = 0, reindent = true)
+        return Change(RattleBundle.message("intentions.replace.match.with.if.let.quoted"), expression.textRange, text, caret = 0, reindent = true)
     }
 }
 
 /** The arms for the variants of an enum that a `match` has none for. */
-class AddRemainingArmsIntention : RattleIntention("Add the remaining match arms") {
+class AddRemainingArmsIntention : RattleIntention(RattleBundle.message("intentions.add.the.remaining.match.arms")) {
     private class Seen(val names: MutableSet<String> = HashSet(), var prefix: String? = null, var enum: RtEnumItem? = null, var all: Boolean = false)
 
     private fun see(pattern: ASTNode, seen: Seen, guarded: Boolean) {
@@ -419,7 +420,7 @@ class AddRemainingArmsIntention : RattleIntention("Add the remaining match arms"
             text.append('\n').append(indent).append(Tree.STEP).append(prefix).append(variant.name).append(fields).append(" => todo!(),")
         }
         text.append('\n').append(indent)
-        return Change("Add remaining arms", TextRange(before.textRange.endOffset, body.last().startOffset), text.toString(), reindent = true)
+        return Change(RattleBundle.message("intentions.add.remaining.arms"), TextRange(before.textRange.endOffset, body.last().startOffset), text.toString(), reindent = true)
     }
 }
 
@@ -460,24 +461,24 @@ private fun withVisibility(leaf: PsiElement): ASTNode? {
 /** The first token of an item after its attributes. */
 private fun head(item: ASTNode): ASTNode? = Tree.kids(item).firstOrNull { it.elementType !== RtElementTypes.OUTER_ATTR }
 
-class MakePublicIntention : RattleIntention("Make public") {
+class MakePublicIntention : RattleIntention(RattleBundle.message("intentions.make.public")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val item = withVisibility(leaf) ?: return null
         val head = head(item) ?: return null
         if (head.elementType === RtElementTypes.VISIBILITY) {
-            return if (head.text == "pub") null else Change("Make public", head.textRange, "pub")
+            return if (head.text == "pub") null else Change(RattleBundle.message("intentions.make.public"), head.textRange, "pub")
         }
-        return Change("Make public", TextRange(head.startOffset, head.startOffset), "pub ")
+        return Change(RattleBundle.message("intentions.make.public"), TextRange(head.startOffset, head.startOffset), "pub ")
     }
 }
 
-class MakePrivateIntention : RattleIntention("Make private") {
+class MakePrivateIntention : RattleIntention(RattleBundle.message("intentions.make.private")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val item = withVisibility(leaf) ?: return null
         val kids = Tree.kids(item)
         val at = kids.indexOfFirst { it.elementType === RtElementTypes.VISIBILITY }
         if (at < 0 || at + 1 >= kids.size) return null
-        return Change("Make private", TextRange(kids[at].startOffset, kids[at + 1].startOffset), "")
+        return Change(RattleBundle.message("intentions.make.private"), TextRange(kids[at].startOffset, kids[at + 1].startOffset), "")
     }
 }
 
@@ -521,7 +522,7 @@ private fun listAt(file: RtFile, leaf: PsiElement): ListAt? {
 }
 
 /** `f(a, b)` to a line for each argument. */
-class ChopListIntention : RattleIntention("Put the elements of a list on separate lines") {
+class ChopListIntention : RattleIntention(RattleBundle.message("intentions.put.the.elements.of.a.list.on.separate.lines")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val list = listAt(file, leaf) ?: return null
         if (list.node.textContains('\n')) return null
@@ -533,18 +534,18 @@ class ChopListIntention : RattleIntention("Put the elements of a list on separat
             if (!(element.startsWith("..") && list.node.elementType === RtElementTypes.STRUCT_LITERAL_BODY)) text.append(',')
         }
         text.append('\n').append(indent).append(list.node.lastChildNode.text)
-        return Change("Put elements on separate lines", list.node.textRange, text.toString(), reindent = true)
+        return Change(RattleBundle.message("intentions.put.elements.on.separate.lines"), list.node.textRange, text.toString(), reindent = true)
     }
 }
 
 /** A list of several lines to one line. */
-class JoinListIntention : RattleIntention("Put the elements of a list on one line") {
+class JoinListIntention : RattleIntention(RattleBundle.message("intentions.put.the.elements.of.a.list.on.one.line")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val list = listAt(file, leaf) ?: return null
         if (!list.node.textContains('\n') || list.elements.any { '\n' in it }) return null
         val pad = if (list.node.elementType === RtElementTypes.STRUCT_LITERAL_BODY) " " else ""
         val text = list.node.firstChildNode.text + pad + list.elements.joinToString(", ") + pad + list.node.lastChildNode.text
-        return Change("Put elements on one line", list.node.textRange, text)
+        return Change(RattleBundle.message("intentions.put.elements.on.one.line"), list.node.textRange, text)
     }
 }
 
@@ -554,7 +555,7 @@ private fun functionAt(leaf: PsiElement): ASTNode? {
     return if (leaf.node.elementType === RtTokens.FN || leaf.node.elementType === RtTokens.IDENTIFIER) function else null
 }
 
-abstract class AddClauseIntention(private val word: String, private val keyword: IElementType) : RattleIntention("Add a clause to a function") {
+abstract class AddClauseIntention(private val word: String, private val keyword: IElementType) : RattleIntention(RattleBundle.message("intentions.add.a.clause.to.a.function")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val function = functionAt(leaf) ?: return null
         // A method of a trait's impl has the trait's contract.
@@ -575,7 +576,7 @@ abstract class AddClauseIntention(private val word: String, private val keyword:
         val indent = Tree.indentAt(file, (head(function) ?: return null).startOffset)
         val clause = "\n" + indent + Tree.STEP + word + " {  }"
         val caret = clause.length - 2
-        val title = "Add '$word'"
+        val title = RattleBundle.message("intentions.add", word)
         if (after !== last) return Change(title, TextRange(after.textRange.endOffset, after.textRange.endOffset), clause, caret)
         // The body's brace goes below the clauses.
         val tail = if (end.elementType === RtElementTypes.BLOCK) "\n" + indent else ""
@@ -588,7 +589,7 @@ class AddRequiresIntention : AddClauseIntention("requires", RtTokens.REQUIRES)
 class AddEnsuresIntention : AddClauseIntention("ensures", RtTokens.ENSURES)
 
 /** `ensures { .. }` to `ensures name { .. }`, with the name to type over. */
-class NameClauseIntention : RattleIntention("Name a clause") {
+class NameClauseIntention : RattleIntention(RattleBundle.message("intentions.name.a.clause")) {
     override fun change(file: RtFile, leaf: PsiElement): Change? {
         val type = leaf.node.elementType
         if (type !== RtTokens.REQUIRES && type !== RtTokens.ENSURES) return null
@@ -596,12 +597,12 @@ class NameClauseIntention : RattleIntention("Name a clause") {
         val kids = Tree.kids(clause)
         if (kids.size != 2 || kids[0] !== leaf.node || kids[1].elementType !== RtElementTypes.ANTT_BLOCK) return null
         val end = leaf.textRange.endOffset
-        return Change("Name the clause", TextRange(end, end), " name", caret = 1, selected = 4)
+        return Change(RattleBundle.message("intentions.name.the.clause"), TextRange(end, end), " name", caret = 1, selected = 4)
     }
 }
 
 /** `#[derive(Drop)]` for a type that has to be used up without it. */
-class AddDeriveDropIntention : RattleIntention("Add #[derive(Drop)]") {
+class AddDeriveDropIntention : RattleIntention(RattleBundle.message("intentions.add.derive.drop")) {
     private val word = Regex("""[A-Za-z_][A-Za-z_0-9]*""")
 
     override fun change(file: RtFile, leaf: PsiElement): Change? {
@@ -625,7 +626,7 @@ class AddDeriveDropIntention : RattleIntention("Add #[derive(Drop)]") {
             impl.traitPath?.referenceName == "Drop" && word.find(impl.selfType?.text.orEmpty())?.value == name
         }
         if (written) return null
-        val title = "Add '#[derive(Drop)]'"
+        val title = RattleBundle.message("intentions.add.derive.drop.quoted")
         val arguments = derive?.arguments
         if (arguments != null) {
             val kids = Tree.kids(arguments.node)

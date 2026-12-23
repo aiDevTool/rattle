@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.tools
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.Generated
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.project.RtBuildFile
@@ -163,6 +164,6 @@ class RattleRunLineMarkerContributor : RunLineMarkerContributor() {
             RattleRunTargets.program(function) != null -> AllIcons.RunConfigurations.TestState.Run
             else -> return null
         }
-        return Info(icon, ExecutorAction.getActions(0)) { "Run '${function.name}'" }
+        return Info(icon, ExecutorAction.getActions(0)) { RattleBundle.message("run.producers.run", function.name) }
     }
 }

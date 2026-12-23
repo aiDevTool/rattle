@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.ide.completion
 
 import ai.dev.tools.rattle.antt.resolve.AnttResolveContext
 import ai.dev.tools.rattle.antt.resolve.AnttResolver
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.antt.AnttLookups
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtAnttBlock
@@ -106,12 +107,12 @@ class RattleClauseCompletionContributor : CompletionContributor() {
                 add(name, element, seen ?: "parameter".takeIf { element.kind == "parameter" } ?: "variable", 5.0)
             }
             val function = PsiTreeUtil.getParentOfType(block, RtFunction::class.java)
-            if (function?.selfParameter != null) add("self", null, "the receiver", 5.0)
+            if (function?.selfParameter != null) add("self", null, RattleBundle.message("clause.completion.contributor.the.receiver"), 5.0)
             if (type === RtElementTypes.CLAUSE) {
                 for (ghost in PsiTreeUtil.getChildrenOfTypeAsList(holder.parent, RtClause::class.java)) {
                     if (ghost !== holder && ghost.keyword == "ghost") ghost.name?.let { add(it, ghost, "ghost", 5.0) }
                 }
-                if (function?.returnType != null && (holder as? RtClause)?.keyword != "requires") add("result", null, "what the function returns", 4.0)
+                if (function?.returnType != null && (holder as? RtClause)?.keyword != "requires") add("result", null, RattleBundle.message("clause.completion.contributor.what.the.function.returns"), 4.0)
             }
         }
         for (use in PsiTreeUtil.findChildrenOfType(block.containingFile, RtGhostUse::class.java)) {
@@ -119,8 +120,8 @@ class RattleClauseCompletionContributor : CompletionContributor() {
                 add(import.importedName, RtClauseReferences.ghostTargets(use, import, import.item.size - 1).firstOrNull(), "ghost", 3.0)
             }
         }
-        if (RtAnttBridge.specs(block) != null) add(RtAnttBridge.SPECS, null, "the crate's specs", 2.0, ".")
-        add(RtAnttBridge.TYPES, null, "the crate's types", 2.0, ".")
+        if (RtAnttBridge.specs(block) != null) add(RtAnttBridge.SPECS, null, RattleBundle.message("clause.completion.contributor.the.crates.specs"), 2.0, ".")
+        add(RtAnttBridge.TYPES, null, RattleBundle.message("clause.completion.contributor.the.crates.types"), 2.0, ".")
     }
 
     private fun isNamePart(c: Char): Boolean = !c.isWhitespace() && c !in "\"(),.;@{}«»⦃⦄"

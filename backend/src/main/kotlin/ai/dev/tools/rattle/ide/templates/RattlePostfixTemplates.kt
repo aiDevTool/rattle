@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.templates
 
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFile
 import com.intellij.codeInsight.template.Template
@@ -25,18 +26,18 @@ import com.intellij.util.Function
  */
 class RattlePostfixTemplateProvider : PostfixTemplateProvider {
     private val templates: Set<PostfixTemplate> = linkedSetOf(
-        RattlePostfixTemplate("if", "if expr { }", "Checks the expression", "if \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
-        RattlePostfixTemplate("while", "while expr { }", "Loops while the expression holds", "while \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
-        RattlePostfixTemplate("match", "match expr { }", "Matches the expression", "match \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
-        RattlePostfixTemplate("let", "let x = expr;", "Names the expression's value", "let \$NAME\$ = \$expr\$;\$END\$", Take.WHOLE, this),
-        RattlePostfixTemplate("ret", "return expr;", "Returns the expression's value", "return \$expr\$;\$END\$", Take.WHOLE, this),
-        RattlePostfixTemplate("not", "!expr", "Negates the expression", "!\$expr\$\$END\$", Take.OPERAND, this),
-        RattlePostfixTemplate("ref", "&expr", "Borrows the expression's value", "&\$expr\$\$END\$", Take.OPERAND, this),
-        RattlePostfixTemplate("refm", "&mut expr", "Borrows the expression's value to change it", "&mut \$expr\$\$END\$", Take.OPERAND, this),
-        RattlePostfixTemplate("par", "(expr)", "Puts the expression into brackets", "(\$expr\$)\$END\$", Take.ANY, this),
-        RattlePostfixTemplate("some", "Some(expr)", "Puts the expression into Some", "Some(\$expr\$)\$END\$", Take.ANY, this),
-        RattlePostfixTemplate("ok", "Ok(expr)", "Puts the expression into Ok", "Ok(\$expr\$)\$END\$", Take.ANY, this),
-        RattlePostfixTemplate("err", "Err(expr)", "Puts the expression into Err", "Err(\$expr\$)\$END\$", Take.ANY, this),
+        RattlePostfixTemplate("if", "if expr { }", RattleBundle.message("postfix.templates.checks.the.expression"), "if \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
+        RattlePostfixTemplate("while", "while expr { }", RattleBundle.message("postfix.templates.loops.while.the.expression.holds"), "while \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
+        RattlePostfixTemplate("match", "match expr { }", RattleBundle.message("postfix.templates.matches.the.expression"), "match \$expr\$ {\n    \$END\$\n}", Take.WHOLE, this),
+        RattlePostfixTemplate("let", "let x = expr;", RattleBundle.message("postfix.templates.names.the.expressions.value"), "let \$NAME\$ = \$expr\$;\$END\$", Take.WHOLE, this),
+        RattlePostfixTemplate("ret", "return expr;", RattleBundle.message("postfix.templates.returns.the.expressions.value"), "return \$expr\$;\$END\$", Take.WHOLE, this),
+        RattlePostfixTemplate("not", "!expr", RattleBundle.message("postfix.templates.negates.the.expression"), "!\$expr\$\$END\$", Take.OPERAND, this),
+        RattlePostfixTemplate("ref", "&expr", RattleBundle.message("postfix.templates.borrows.the.expressions.value"), "&\$expr\$\$END\$", Take.OPERAND, this),
+        RattlePostfixTemplate("refm", "&mut expr", RattleBundle.message("postfix.templates.borrows.the.expressions.value.to.change.it"), "&mut \$expr\$\$END\$", Take.OPERAND, this),
+        RattlePostfixTemplate("par", "(expr)", RattleBundle.message("postfix.templates.puts.the.expression.into.brackets"), "(\$expr\$)\$END\$", Take.ANY, this),
+        RattlePostfixTemplate("some", "Some(expr)", RattleBundle.message("postfix.templates.puts.the.expression.into.some"), "Some(\$expr\$)\$END\$", Take.ANY, this),
+        RattlePostfixTemplate("ok", "Ok(expr)", RattleBundle.message("postfix.templates.puts.the.expression.into.ok"), "Ok(\$expr\$)\$END\$", Take.ANY, this),
+        RattlePostfixTemplate("err", "Err(expr)", RattleBundle.message("postfix.templates.puts.the.expression.into.err"), "Err(\$expr\$)\$END\$", Take.ANY, this),
     )
 
     override fun getTemplates(): Set<PostfixTemplate> = templates

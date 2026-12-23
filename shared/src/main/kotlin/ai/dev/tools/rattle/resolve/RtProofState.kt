@@ -3,6 +3,7 @@ package ai.dev.tools.rattle.resolve
 import ai.dev.tools.rattle.antt.psi.AnttElementTypes
 import ai.dev.tools.rattle.antt.psi.AnttNameRef
 import ai.dev.tools.rattle.antt.resolve.AnttBinders
+import ai.dev.tools.rattle.lang.RattleSharedBundle
 import ai.dev.tools.rattle.psi.RtBindingPat
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFunction
@@ -164,7 +165,7 @@ object RtProofState {
         val function = record.function
         return Point(emptyList(), null) {
             val found = ArrayList<Member>()
-            found += Member(ARGS, function.parameterList, "the arguments at the call")
+            found += Member(ARGS, function.parameterList, RattleSharedBundle.message("proof.state.the.arguments.at.the.call"))
             for ((name, elements) in variables(record, context)) {
                 val variable = elements.first()
                 val type = RtTyping.typeOfDeclaration(variable, context)

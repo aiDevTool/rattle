@@ -15,6 +15,7 @@ import ai.dev.tools.rattle.antt.resolve.AnttNames
 import ai.dev.tools.rattle.antt.resolve.AnttResolveContext
 import ai.dev.tools.rattle.antt.resolve.AnttResolver
 import ai.dev.tools.rattle.antt.resolve.AnttScope
+import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.resolve.RtProofState
 import ai.dev.tools.rattle.tools.RattleKnownFacts
 import com.intellij.codeInsight.completion.CompletionContributor
@@ -84,7 +85,7 @@ class AnttCompletionContributor : CompletionContributor() {
         }
         val library = AnttProjects.virtualFile(path)?.let(AnttProjects::libraryOf)
         if (library != null) {
-            collector.add(library.name, null, 1.0, "this library")
+            collector.add(library.name, null, 1.0, RattleBundle.message("antt.completion.contributor.this.library"))
             for (mount in library.mounts.keys) collector.add(mount.first(), null, 1.0, "library")
         }
         collector.add("Prim", null, 0.0, "prelude")

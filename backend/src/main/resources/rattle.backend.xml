@@ -96,52 +96,52 @@
                              implementation="ai.dev.tools.rattle.ide.templates.AnttTemplateContext"/>
         <codeInsight.template.postfixTemplateProvider language="Rattle"
                                                       implementationClass="ai.dev.tools.rattle.ide.templates.RattlePostfixTemplateProvider"/>
-        <localInspection shortName="AnttAsciiSign" displayName="ASCII spelling of a sign" groupName="AnTT"
+        <localInspection shortName="AnttAsciiSign" bundle="messages.RattleBundle" key="inspection.AnttAsciiSign.name" groupName="AnTT"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.AnttAsciiSignInspection"/>
-        <localInspection language="Rattle" shortName="RattleClauseLayout" displayName="Clause of several lines starts beside its brace" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleClauseLayout" bundle="messages.RattleBundle" key="inspection.RattleClauseLayout.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleClauseLayoutInspection"/>
-        <localInspection language="Rattle" shortName="RattleMissingFeature" displayName="Not in Rattle" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleMissingFeature" bundle="messages.RattleBundle" key="inspection.RattleMissingFeature.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingFeatureInspection"/>
-        <localInspection language="Rattle" shortName="RattleImplClause" displayName="Impl adds clauses" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleImplClause" bundle="messages.RattleBundle" key="inspection.RattleImplClause.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleImplClauseInspection"/>
-        <localInspection language="Rattle" shortName="RattleDuplicateName" displayName="Second declaration of a name" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleDuplicateName" bundle="messages.RattleBundle" key="inspection.RattleDuplicateName.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleDuplicateNameInspection"/>
-        <localInspection shortName="AnttUnresolvedImport" displayName="Unknown module or name in an import" groupName="AnTT"
+        <localInspection shortName="AnttUnresolvedImport" bundle="messages.RattleBundle" key="inspection.AnttUnresolvedImport.name" groupName="AnTT"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.AnttUnresolvedImportInspection"/>
-        <localInspection language="Rattle" shortName="RattleMissingModuleFile" displayName="Module without its file" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleMissingModuleFile" bundle="messages.RattleBundle" key="inspection.RattleMissingModuleFile.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleMissingModuleFileInspection"/>
-        <localInspection language="AnTT" shortName="AnttMissingModuleFile" displayName="Module without its file" groupName="AnTT"
+        <localInspection language="AnTT" shortName="AnttMissingModuleFile" bundle="messages.RattleBundle" key="inspection.AnttMissingModuleFile.name" groupName="AnTT"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.AnttMissingModuleFileInspection"/>
-        <localInspection language="Rattle" shortName="RattleUnusedVariable" displayName="Unused variable or parameter" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleUnusedVariable" bundle="messages.RattleBundle" key="inspection.RattleUnusedVariable.name" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedVariableInspection"/>
-        <localInspection language="Rattle" shortName="RattleUnusedImport" displayName="Unused import" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleUnusedImport" bundle="messages.RattleBundle" key="inspection.RattleUnusedImport.name" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnusedImportInspection"/>
-        <localInspection language="Rattle" shortName="RattleNaming" displayName="Name not in its usual shape" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleNaming" bundle="messages.RattleBundle" key="inspection.RattleNaming.name" groupName="Rattle"
                          enabledByDefault="true" level="WEAK WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleNamingInspection"/>
-        <localInspection language="Rattle" shortName="RattleForbiddenCharacter" displayName="Forbidden character" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleForbiddenCharacter" bundle="messages.RattleBundle" key="inspection.RattleForbiddenCharacter.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleForbiddenCharacterInspection"/>
-        <localInspection language="Rattle" shortName="RattleArgumentCount" displayName="Wrong number of arguments" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleArgumentCount" bundle="messages.RattleBundle" key="inspection.RattleArgumentCount.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleArgumentCountInspection"/>
-        <localInspection language="Rattle" shortName="RattleUnknownField" displayName="Unknown field" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleUnknownField" bundle="messages.RattleBundle" key="inspection.RattleUnknownField.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleUnknownFieldInspection"/>
-        <localInspection language="Rattle" shortName="RattleLinearValue" displayName="Linear value that is never used up" groupName="Rattle"
+        <localInspection language="Rattle" shortName="RattleLinearValue" bundle="messages.RattleBundle" key="inspection.RattleLinearValue.name" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
-        <localInspection shortName="RattleRustFileContract" displayName="Contract or ghost code in a '.rs' file" groupName="Rattle"
+        <localInspection shortName="RattleRustFileContract" bundle="messages.RattleBundle" key="inspection.RattleRustFileContract.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleRustFileContractInspection"/>
         <intentionAction>
@@ -277,16 +277,12 @@
                     factoryClass="ai.dev.tools.rattle.tools.RattleGoalsWindowFactory"/>
     </extensions>
 
-    <actions>
-        <action id="ai.dev.tools.rattle.ShowMacroExpansion" class="ai.dev.tools.rattle.ide.macros.RattleShowMacroExpansionAction"
-                text="Show Macro Expansion"
-                description="Shows what the call of a macro_rules! macro at the caret turns into">
+    <actions resource-bundle="messages.RattleBundle">
+        <action id="ai.dev.tools.rattle.ShowMacroExpansion" class="ai.dev.tools.rattle.ide.macros.RattleShowMacroExpansionAction">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="control alt shift M"/>
         </action>
-        <action id="ai.dev.tools.rattle.AnttInfo" class="ai.dev.tools.rattle.tools.AnttInfoAction"
-                text="Type or Goal by AnTT"
-                description="Asks antt for the type of the term at the caret or in the selection, or for the goal of the hole there">
+        <action id="ai.dev.tools.rattle.AnttInfo" class="ai.dev.tools.rattle.tools.AnttInfoAction">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="control alt shift T"/>
         </action>

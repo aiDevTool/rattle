@@ -2,6 +2,7 @@ package ai.dev.tools.rattle.tools
 
 import ai.dev.tools.rattle.antt.project.AnttProjects
 import ai.dev.tools.rattle.antt.psi.AnttFile
+import ai.dev.tools.rattle.ide.RattleBundle
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -66,7 +67,7 @@ object AnttReport {
             for (item in declaration.array("notes")) {
                 val note = item as? JsonObject ?: continue
                 val message = note.string("message") ?: note.string("summary") ?: continue
-                finding(Kind.NOTE, note.string("kind") ?: "Note", message, message, note, fileName)?.let(found::add)
+                finding(Kind.NOTE, note.string("kind") ?: RattleBundle.message("antt.check.note"), message, message, note, fileName)?.let(found::add)
             }
         }
         return found
@@ -74,7 +75,7 @@ object AnttReport {
 
     private fun error(error: JsonObject, fileName: String): Finding? {
         val message = error.string("message") ?: error.string("summary") ?: return null
-        return finding(Kind.ERROR, error.string("kind") ?: "Error", message, message, error, fileName)
+        return finding(Kind.ERROR, error.string("kind") ?: RattleBundle.message("antt.check.error"), message, message, error, fileName)
     }
 
     private fun goal(goal: JsonObject, fileName: String): Finding? {
@@ -92,10 +93,10 @@ object AnttReport {
         goal.text("computed")?.let { detail.append("\n  (computed: ").append(it).append(")") }
         val probe = goal.get("probe") as? JsonObject
         val refusal = probe?.string("error")
-        if (refusal != null) detail.append("\nthe term in the hole does not fit: ").append(refusal)
-        if (probe?.get("fits")?.takeIf { it.isJsonPrimitive }?.asBoolean == true) detail.append("\nthe term in the hole fits")
+        if (refusal != null) detail.append(RattleBundle.message("antt.check.the.term.in.the.hole.does.not")).append(refusal)
+        if (probe?.get("fits")?.takeIf { it.isJsonPrimitive }?.asBoolean == true) detail.append(RattleBundle.message("antt.check.the.term.in.the.hole.fits"))
         val name = goal.string("name")?.let { "?$it" } ?: "?"
-        return finding(Kind.GOAL, "Goal", "$name : $claim", detail.toString(), goal, fileName)
+        return finding(Kind.GOAL, RattleBundle.message("antt.check.goal"), "$name : $claim", detail.toString(), goal, fileName)
     }
 
     private fun finding(kind: Kind, label: String, message: String, detail: String, item: JsonObject, fileName: String): Finding? {
@@ -191,8 +192,8 @@ class AnttCheckAnnotator : ExternalAnnotator<AnttCheckAnnotator.Asked, List<Antt
                 AnttReport.Kind.GOAL -> HighlightSeverity.WEAK_WARNING
                 AnttReport.Kind.NOTE -> HighlightSeverity.WEAK_WARNING
             }
-            val message = if (finding.kind == AnttReport.Kind.GOAL) "Goal ${finding.message}" else "${finding.label}: ${finding.message}"
-            val tooltip = "<html><b>" + StringUtil.escapeXmlEntities(if (finding.kind == AnttReport.Kind.GOAL) "Goal" else finding.label) +
+            val message = if (finding.kind == AnttReport.Kind.GOAL) RattleBundle.message("antt.check.goal.with.claim", finding.message) else "${finding.label}: ${finding.message}"
+            val tooltip = "<html><b>" + StringUtil.escapeXmlEntities(if (finding.kind == AnttReport.Kind.GOAL) RattleBundle.message("antt.check.goal") else finding.label) +
                 "</b><pre>" + StringUtil.escapeXmlEntities(finding.detail) + "</pre></html>"
             holder.newAnnotation(severity, message).range(range).tooltip(tooltip).create()
         }
@@ -259,14 +260,14 @@ class AnttInfoAction : AnAction() {
         val selection = editor.selectionModel
         val place = AnttInfo.place(editor.document, if (selection.hasSelection()) selection.selectionStart else editor.caretModel.offset, if (selection.hasSelection()) selection.selectionEnd else 0)
         val stamp = editor.document.modificationStamp
-        ProgressManager.getInstance().run(object : Task.Backgroundable(project, "Asking AnTT", true) {
+        ProgressManager.getInstance().run(object : Task.Backgroundable(project, RattleBundle.message("antt.check.asking.antt"), true) {
             override fun run(indicator: ProgressIndicator) {
                 val file = File(virtual.path)
                 val result = AnttTool.run(antt, file.parentFile, listOf("info", "--json", "${file.name}:$place"), 120, indicator)
                 val text = when {
-                    result == null -> "antt can't be started"
-                    result.timedOut -> "antt didn't answer in two minutes"
-                    else -> AnttInfo.parse(result.stdout) ?: result.stderr.lines().lastOrNull { it.isNotBlank() && !it.startsWith("antt: cache:") } ?: "AnTT has nothing to say of this place"
+                    result == null -> RattleBundle.message("antt.check.antt.cant.be.started")
+                    result.timedOut -> RattleBundle.message("antt.check.antt.didnt.answer.in.two.minutes")
+                    else -> AnttInfo.parse(result.stdout) ?: result.stderr.lines().lastOrNull { it.isNotBlank() && !it.startsWith("antt: cache:") } ?: RattleBundle.message("antt.check.antt.has.nothing.to.say.of.this")
                 }
                 ApplicationManager.getApplication().invokeLater {
                     if (!editor.isDisposed && editor.document.modificationStamp == stamp) show(editor, text)
