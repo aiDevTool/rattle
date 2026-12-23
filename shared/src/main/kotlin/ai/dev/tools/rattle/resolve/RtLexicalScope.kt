@@ -60,7 +60,10 @@ object RtLexicalScope {
                         var statement = previous.prevSibling
                         while (statement != null) {
                             if (statement.node.elementType === RtElementTypes.LET_STMT) {
-                                if (visitor.declarations(bindings(pattern(statement)))) return
+                                if (visitor.declarations(seen(place, bindings(pattern(statement))))) return
+                            } else if (statement.node.elementType === RtElementTypes.EXPR_STMT) {
+                                // The `let`s that a macro's call writes as statements go on below the call.
+                                if (visitor.declarations(seen(place, macroLets(statement)))) return
                             }
                             statement = statement.prevSibling
                         }
@@ -74,12 +77,12 @@ object RtLexicalScope {
                 type === RtElementTypes.IF_EXPR || type === RtElementTypes.WHILE_EXPR -> {
                     if (!localsHidden && previous is RtBlock) {
                         val condition = scope.node.getChildren(RtElementTypes.EXPRESSIONS).firstOrNull()?.psi
-                        if (visitor.declarations(conditionBindings(condition))) return
+                        if (visitor.declarations(seen(place, conditionBindings(condition)))) return
                     }
                 }
                 type === RtElementTypes.BINARY_EXPR -> {
                     if (!localsHidden && previous !== scope.firstChild && scope.node.findChildByType(RtTokens.AND_AND) != null) {
-                        if (visitor.declarations(conditionBindings(scope.firstChild))) return
+                        if (visitor.declarations(seen(place, conditionBindings(scope.firstChild)))) return
                     }
                 }
                 type === RtElementTypes.MATCH_ARM -> {
@@ -90,27 +93,27 @@ object RtLexicalScope {
                             found += conditionBindings(guard?.getChildren(RtElementTypes.EXPRESSIONS)?.firstOrNull()?.psi)
                         }
                         found += bindings(pattern(scope))
-                        if (visitor.declarations(found)) return
+                        if (visitor.declarations(seen(place, found))) return
                     }
                 }
                 type === RtElementTypes.FOR_EXPR -> {
-                    if (!localsHidden && previous is RtBlock && visitor.declarations(bindings(pattern(scope)))) return
+                    if (!localsHidden && previous is RtBlock && visitor.declarations(seen(place, bindings(pattern(scope))))) return
                 }
                 type === RtElementTypes.LAMBDA_EXPR -> {
                     if (!localsHidden && previous.node.elementType !== RtElementTypes.VALUE_PARAMETER_LIST) {
-                        if (visitor.declarations(parameters(scope.node.findChildByType(RtElementTypes.VALUE_PARAMETER_LIST)?.psi))) return
+                        if (visitor.declarations(seen(place, parameters(scope.node.findChildByType(RtElementTypes.VALUE_PARAMETER_LIST)?.psi)))) return
                     }
                     labelsHidden = true
                 }
                 scope is RtFunction -> {
                     if (!localsHidden && previous.node.elementType !== RtElementTypes.VALUE_PARAMETER_LIST) {
-                        if (visitor.declarations(parameters(scope.parameterList))) return
+                        if (visitor.declarations(seen(place, parameters(scope.parameterList)))) return
                     }
                 }
             }
             if (!labelsHidden && type in LABELED) {
                 val label = PsiTreeUtil.getChildOfType(scope, RtLabelDecl::class.java)
-                if (label != null && label !== previous && visitor.declarations(listOf(label))) return
+                if (label != null && label !== previous && visitor.declarations(seen(place, listOf(label)))) return
             }
             val binder = scope.node?.findChildByType(RtElementTypes.FOR_LIFETIMES)?.psi
             if (binder != null && binder !== previous) {
@@ -135,6 +138,28 @@ object RtLexicalScope {
         }
     }
 
+    /** Those of the variables or labels that the name at [place] may mean: the ones of its mark. */
+    private fun seen(place: PsiElement, declarations: List<RtNamedElement>): List<RtNamedElement> {
+        if (declarations.isEmpty() || declarations.all { RtMacroExpansions.sees(place, it) }) return declarations
+        return declarations.filter { RtMacroExpansions.sees(place, it) }
+    }
+
+    /** The variables of the `let`s that are statements of what a statement's macro writes, the last one first. */
+    private fun macroLets(statement: PsiElement): List<RtNamedElement> {
+        val call = statement.firstChild?.takeIf { it.node.elementType === RtElementTypes.MACRO_EXPR } ?: return emptyList()
+        val block = RtMacroExpansions.of(call)?.block ?: return emptyList()
+        val found = ArrayList<RtNamedElement>()
+        var inner = block.lastChild
+        while (inner != null) {
+            when (inner.node.elementType) {
+                RtElementTypes.LET_STMT -> found += bindings(pattern(inner))
+                RtElementTypes.EXPR_STMT -> found += macroLets(inner)
+            }
+            inner = inner.prevSibling
+        }
+        return found
+    }
+
     /** The function or the alias that the text of an expression's or a type's expansion is put in. */
     private fun isWrapper(item: PsiElement): Boolean {
         val file = item.parent as? RtFile ?: return false
@@ -156,7 +181,19 @@ object RtLexicalScope {
             val name = binding.name ?: continue
             if (name !in found && binding.isDeclaration) found[name] = binding
         }
+        // A macro's call among the patterns declares what the pattern that it writes declares.
+        for (call in macroPatterns(pattern)) {
+            for (binding in bindings(RtMacroExpansions.of(call)?.pattern)) {
+                val name = binding.name ?: continue
+                if (name !in found) found[name] = binding
+            }
+        }
         return found.values.toList()
+    }
+
+    private fun macroPatterns(pattern: PsiElement): List<PsiElement> {
+        if (pattern.node.findChildByType(RtTokens.BANG) == null && !pattern.textContains('!')) return emptyList()
+        return PsiTreeUtil.collectElements(pattern) { it.node.elementType === RtElementTypes.MACRO_PAT }.toList()
     }
 
     /** Every binding of the patterns that declares the same variable as [binding]: one for each alternative. */

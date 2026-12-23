@@ -66,6 +66,26 @@ object RtMacroTokens {
         return if (stack.size == 1) stack[0].second else null
     }
 
+    /** The tokens of a text, whose brackets need not pair. */
+    fun lex(text: CharSequence): List<RtToken> {
+        val lexer = RattleLexer()
+        lexer.start(text, 0, text.length, 0)
+        val found = ArrayList<RtToken>()
+        var gap = NO_GAP
+        while (true) {
+            val type = lexer.tokenType ?: break
+            val spelling = text.subSequence(lexer.tokenStart, lexer.tokenEnd).toString()
+            lexer.advance()
+            if (type === RtTokens.WHITE_SPACE || RtTokens.COMMENTS.contains(type)) {
+                gap = maxOf(gap, if (spelling.contains('\n')) LINE else SPACE)
+                continue
+            }
+            found += RtToken(type, spelling, gap, -1)
+            gap = NO_GAP
+        }
+        return found
+    }
+
     fun flatten(trees: List<RtTokenTree>, into: MutableList<RtToken> = ArrayList()): MutableList<RtToken> {
         for (tree in trees) {
             when (tree) {
@@ -175,16 +195,27 @@ private class Repeated(val items: MutableList<Binding> = ArrayList()) : Binding(
 class RtMacroFailure(message: String) : Exception(message)
 
 /** The rules of a `macro_rules!`. */
-class RtMacroDefinition private constructor(private val rules: List<Rule>) {
-    private class Rule(val matcher: List<Pattern>, val body: List<Output>)
+class RtMacroDefinition private constructor(private val rules: List<Rule>, private val deriveRules: List<Rule>) {
+    private class Rule(val matcher: List<Pattern>, val body: List<Output>) {
+        val isBuiltIn: Boolean
+            get() = ((body.getOrNull(0) as? OToken)?.token?.text == "builtin") && ((body.getOrNull(1) as? OToken)?.token?.text == "#")
+    }
 
     val isEmpty: Boolean get() = rules.isEmpty()
+
+    /** Whether it has a rule `derive() (..) => {..}`, which `#[derive(NAME)]` runs on an item. */
+    val derives: Boolean get() = deriveRules.isNotEmpty()
+
+    /** What `#[derive(NAME)]` adds to the item whose trees are [item], or null if no such rule fits. */
+    fun derive(item: List<RtTokenTree>, crate: String = "crate"): List<RtToken>? = expand(deriveRules, item, crate)
 
     /**
      * What a call with these [arguments], which are the trees inside its brackets, turns into. `$crate` is
      * written as [crate]. It is null if no rule fits.
      */
-    fun expand(arguments: List<RtTokenTree>, crate: String = "crate"): List<RtToken>? {
+    fun expand(arguments: List<RtTokenTree>, crate: String = "crate"): List<RtToken>? = expand(rules, arguments, crate)
+
+    private fun expand(rules: List<Rule>, arguments: List<RtTokenTree>, crate: String): List<RtToken>? {
         for (rule in rules) {
             val matcher = Matcher()
             val matched = try {
@@ -200,6 +231,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
             matcher.build(bindings)
             val out = ArrayList<RtToken>()
             return try {
+                if (rule.isBuiltIn) return BuiltIn(rule, bindings, crate).write()
                 Transcriber(crate, out).write(rule.body, bindings)
                 out
             } catch (e: RtMacroFailure) {
@@ -219,6 +251,7 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
             val word = trees.indexOfFirst { it is RtToken && it.text == "macro_rules" }
             val body = trees.drop(word + 1).firstOrNull { it is RtTokenGroup } as? RtTokenGroup ?: return null
             val rules = ArrayList<Rule>()
+            val deriveRules = ArrayList<Rule>()
             var index = 0
             val parts = body.children
             while (index < parts.size) {
@@ -232,11 +265,11 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
                 val arrow = parts.getOrNull(index + 1)
                 val written = parts.getOrNull(index + 2)
                 if (matcher !is RtTokenGroup || arrow !is RtToken || arrow.text != "=>" || written !is RtTokenGroup) return null
-                if (!isDerive) rules += Rule(patterns(matcher.children), outputs(written.children))
+                (if (isDerive) deriveRules else rules) += Rule(patterns(matcher.children), outputs(written.children))
                 index += 3
                 if ((parts.getOrNull(index) as? RtToken)?.text == ";") index++
             }
-            return RtMacroDefinition(rules)
+            return RtMacroDefinition(rules, deriveRules)
         }
 
         private fun isWord(tree: RtTokenTree?): Boolean =
@@ -309,6 +342,180 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>) {
                 index++
             }
             return found
+        }
+    }
+
+    /**
+     * What the compiler writes for a rule whose body is `builtin # NAME MODULE`, as in its
+     * `syntax/expand/src/built_in.rt`. The rule's matcher takes the input apart as usual. Where only a build
+     * knows the value, as for `line!()` or `env!(..)`, a value of the same type stands for it.
+     */
+    private class BuiltIn(val rule: Rule, val bindings: Map<String, Binding>, val crate: String) {
+        private val names = PRepeat.namesOf(rule.matcher)
+
+        /** `MODULE`, with `$crate` written out. */
+        private val module: List<RtToken> = ArrayList<RtToken>().also { Transcriber(crate, it).write(rule.body.drop(3), bindings) }
+
+        private fun flat(binding: Binding?): List<Bound> = when (binding) {
+            is Bound -> listOf(binding)
+            is Repeated -> binding.items.flatMap(::flat)
+            null -> emptyList()
+        }
+
+        /** What the rule's variable of this position took. */
+        private fun values(index: Int): List<Bound> = names.getOrNull(index)?.let { flat(bindings[it]) }.orEmpty()
+
+        /** The tokens of some fixed code, in which [M] stands for the module. */
+        private fun quote(code: String, out: MutableList<RtToken>) {
+            for ((index, part) in code.split(M).withIndex()) {
+                if (index > 0) out += module
+                out += RtMacroTokens.lex(part)
+            }
+        }
+
+        private fun quoted(code: String): List<RtToken> = ArrayList<RtToken>().also { quote(code, it) }
+
+        private fun text(content: String): RtToken = RtToken(RtTokens.STRING_LITERAL, "\"$content\"", RtMacroTokens.NO_GAP, -1)
+
+        fun write(): List<RtToken>? {
+            val first = values(0)
+            return when ((rule.body.getOrNull(2) as? OToken)?.token?.text) {
+                "stringify" -> listOf(text(RtMacroTokens.render(first.flatMap { RtMacroTokens.flatten(it.trees) }).replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")))
+                "concat", "file", "module_path", "include_str", "env" -> listOf(text(""))
+                "line", "column" -> quoted("0u32")
+                "cfg" -> quoted("true")
+                "if_debug_assertions" -> RtMacroTokens.flatten(first.singleOrNull()?.trees ?: return null)
+                "pin" -> quoted("&pin mut (") + RtMacroTokens.flatten(first.singleOrNull()?.trees ?: return null) + quoted(")")
+                "option_env" -> quoted("$M::<&'static str>::None")
+                "format_args", "format_value", "format_args_nl", "print", "print_nl", "check_format" -> format(first.singleOrNull() ?: return null, values(1))
+                // `compile_error`, a derive of `Debug`, whose impl is known without its text, and the lists of tests.
+                else -> null
+            }
+        }
+
+        /** An argument after the format string. Its name is empty if it has only a position. */
+        private class Given(val name: String, val expression: List<RtToken>)
+
+        /**
+         * `format_args!`. For `"a{}b{y:>4?}", x` it writes
+         * `(match (&(x), &y,) { (__argument_0, __argument_1,) => fmt::Arguments::new("a").display(__argument_0, "b").debug(__argument_1, "") })`,
+         * as the compiler's `built_in/format.rt` does, without the hole's options that take no argument.
+         */
+        private fun format(literal: Bound, written: List<Bound>): List<RtToken>? {
+            val name = (rule.body[2] as OToken).token.text
+            val token = literal.trees.singleOrNull() as? RtToken ?: return null
+            if (token.type !== RtTokens.STRING_LITERAL || token.text.length < 2 || !token.text.startsWith("\"") || !token.text.endsWith("\"")) return null
+            val content = token.text.substring(1, token.text.length - 1)
+            val given = ArrayList<Given>()
+            for (value in written) {
+                val trees = value.trees
+                val isNamed = trees.size >= 3 && (trees[0] as? RtToken)?.type === RtTokens.IDENTIFIER && (trees[1] as? RtToken)?.text == "="
+                given += if (isNamed) Given((trees[0] as RtToken).text, RtMacroTokens.flatten(trees.drop(2))) else Given("", RtMacroTokens.flatten(trees))
+            }
+            val positional = given.size
+
+            /** The variable for an argument that the format string names by a position, a name, or nothing. */
+            var next = 0
+            fun reference(argument: String, at: Int): String {
+                val position = when {
+                    argument.isEmpty() -> next++
+                    argument.all(Char::isDigit) -> argument.toIntOrNull() ?: throw RtMacroFailure("The format string is malformed")
+                    else -> given.indexOfFirst { it.name == argument }.takeIf { it >= 0 } ?: run {
+                        // A name in the format string means what it would where that string was written. The compiler
+                        // borrows it once however often it is named; here each place has a token that comes from it.
+                        val origin = if (token.origin < 0) -1 else token.origin + 1 + at
+                        given += Given("", listOf(RtToken(RtTokens.IDENTIFIER, argument, RtMacroTokens.NO_GAP, origin)))
+                        given.size - 1
+                    }
+                }
+                if (position >= given.size || ((argument.isEmpty() || argument.all(Char::isDigit)) && position >= positional)) throw RtMacroFailure("The format string has a hole with no argument")
+                return "__argument_$position"
+            }
+
+            val isLine = name == "format_args_nl" || name == "print_nl"
+            val calls = StringBuilder()
+            val piece = StringBuilder()
+            var start: String? = null
+            fun close(): String = piece.toString().also { piece.setLength(0) }
+            var pending: String? = null
+            var index = 0
+            while (index < content.length) {
+                val c = content[index]
+                if ((c == '{' || c == '}') && content.getOrNull(index + 1) == c) {
+                    piece.append(c)
+                    index += 2
+                } else if (c == '{') {
+                    val end = content.indexOf('}', index)
+                    if (end < 0) throw RtMacroFailure("The format string is malformed")
+                    val before = close()
+                    if (start == null) start = before else calls.append(pending).append("\"").append(before).append("\")")
+                    val hole = content.substring(index + 1, end)
+                    val colon = hole.indexOf(':')
+                    val argument = (if (colon < 0) hole else hole.substring(0, colon)).trim()
+                    val options = if (colon < 0) "" else hole.substring(colon + 1)
+                    val shown = reference(argument, index + 1)
+                    // `{:width$}` and `{:.precision$}` read a count from an argument, and `{:.*}` from the next one.
+                    for (count in COUNT.findAll(options)) {
+                        val method = if (options.getOrNull(count.range.first - 1) == '.') "precision_from" else "width_from"
+                        calls.append(".").append(method).append("(").append(reference(count.groupValues[1], index + 2 + colon + count.range.first)).append(")")
+                    }
+                    if (options.contains(".*")) calls.append(".precision_from(").append(reference("", index)).append(")")
+                    val kind = options.takeLastWhile { it.isLetterOrDigit() || it == '?' }.let { if (it.endsWith("$")) "" else it }
+                    val method = METHODS[kind.dropWhile(Char::isDigit)] ?: "display"
+                    pending = ".$method($shown, "
+                    index = end + 1
+                } else if (c == '\\' && index + 1 < content.length) {
+                    piece.append(c).append(content[index + 1])
+                    index += 2
+                } else {
+                    piece.append(c)
+                    index++
+                }
+            }
+            if (isLine) piece.append("\\n")
+            val last = close()
+            if (start == null) start = last else calls.append(pending).append("\"").append(last).append("\")")
+            val hasHoles = pending != null
+
+            val arguments = ArrayList<RtToken>()
+            when {
+                name == "check_format" -> quote("()", arguments)
+                name == "print" || name == "print_nl" -> quote("$M::Arguments::begin(&mut $M::Option::None, \"$start\")$calls.print()", arguments)
+                name == "format_value" && !hasHoles -> quote("$M::Arguments { pieces: $M::Start { text: \"$start\" }, options: () }", arguments)
+                else -> quote("$M::Arguments::new(\"$start\")$calls", arguments)
+            }
+            if (given.isEmpty()) return arguments
+
+            // Every argument is evaluated before any is shown.
+            val out = ArrayList<RtToken>()
+            quote("(match (", out)
+            for ((position, argument) in given.withIndex()) {
+                out += gapped(quoted("&("), if (position == 0) RtMacroTokens.NO_GAP else RtMacroTokens.SPACE)
+                out += gapped(argument.expression, RtMacroTokens.NO_GAP)
+                quote("),", out)
+            }
+            quote(") { (" + given.indices.joinToString(", ") { "__argument_$it" } + ",) =>", out)
+            out += gapped(arguments, RtMacroTokens.SPACE)
+            quote(" })", out)
+            return out
+        }
+
+        private fun gapped(tokens: List<RtToken>, gap: Int): List<RtToken> {
+            val first = tokens.firstOrNull() ?: return tokens
+            return listOf(RtToken(first.type, first.text, gap, first.origin)) + tokens.drop(1)
+        }
+
+        companion object {
+            /** Where the module goes in fixed code. No text of a program has it. */
+            private const val M = "\u0000"
+
+            private val COUNT = Regex("([A-Za-z_][A-Za-z0-9_]*|[0-9]+)\\$")
+
+            /** The methods of `fmt::Arguments` that show an argument, by the end of the hole's options. */
+            private val METHODS = mapOf(
+                "" to "display", "?" to "debug", "b" to "binary", "o" to "octal", "x" to "lower_hex", "X" to "upper_hex",
+                "x?" to "in_lower_hex().debug", "X?" to "in_upper_hex().debug", "e" to "lower_exp", "E" to "upper_exp", "p" to "pointer",
+            )
         }
     }
 

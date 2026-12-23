@@ -118,4 +118,64 @@ class RtMacroEngineTest : BasePlatformTestCase() {
         assertNull(RtMacroDefinition.parse("macro_rules! m { () => }"))
         assertNull(RtMacroDefinition.parse("macro_rules! m { ( => {} }"))
     }
+
+    private val format = "(\$template:expr \$(, \$argument:expr)* \$(,)?) => { builtin # format_args \$crate::fmt };"
+
+    fun `test a built-in rule that formats`() {
+        check("crate::fmt::Arguments::new(\"plain\")", format, "\"plain\"")
+        check(
+            "(match (&(x),) { (__argument_0,) => crate::fmt::Arguments::new(\"a\").display(__argument_0, \"b\") })",
+            format, "\"a{}b\", x",
+        )
+        check(
+            "(match (&(x), &(1 + 2),) { (__argument_0, __argument_1,) => " +
+                "crate::fmt::Arguments::new(\"\").debug(__argument_1, \" \").lower_hex(__argument_0, \"\") })",
+            format, "\"{1:?} {0:#x}\", x, 1 + 2",
+        )
+    }
+
+    fun `test a format string's names`() {
+        check(
+            "(match (&(1), &(y),) { (__argument_0, __argument_1,) => " +
+                "crate::fmt::Arguments::new(\"\").display(__argument_0, \"\").debug(__argument_1, \"{}\") })",
+            format, "\"{x}{y:>4?}{{}}\", x = 1",
+        )
+        check(
+            "(match (&(v), &(w),) { (__argument_0, __argument_1,) => " +
+                "crate::fmt::Arguments::new(\"\").width_from(__argument_1).display(__argument_0, \"\") })",
+            format, "\"{:w$}\", v",
+        )
+        // A hole with no argument.
+        check(null, format, "\"{} {}\", x")
+    }
+
+    fun `test the built-in rules that print`() {
+        val print = "(\$template:expr \$(, \$argument:expr)* \$(,)?) => { builtin # print_nl ::std::fmt::output };"
+        check(
+            "(match (&(x),) { (__argument_0,) => ::std::fmt::output::Arguments::begin(&mut ::std::fmt::output::Option::None, \"\")" +
+                ".display(__argument_0, \"\\n\").print() })",
+            print, "\"{}\", x",
+        )
+        val check = "(\$template:expr \$(, \$argument:expr)* \$(,)?) => { builtin # check_format };"
+        check("(match (&(x),) { (__argument_0,) => () })", check, "\"{}\", x")
+    }
+
+    fun `test the other built-in rules`() {
+        check("\"a + b\"", "(\$(\$token:tt)*) => { builtin # stringify };", "a + b")
+        check("0u32", "() => { builtin # line };", "")
+        check("\"\"", "(\$name:literal) => { builtin # env };", "\"HOME\"")
+        check("true", "(\$condition:meta) => { builtin # cfg };", "test")
+        check("&pin mut (make())", "(\$value:expr) => { builtin # pin };", "make()")
+        check("{ check(); }", "(\$block:block) => { builtin # if_debug_assertions };", "{ check(); }")
+        check("crate::option::Option::<&'static str>::None", "(\$name:literal) => { builtin # option_env \$crate::option::Option };", "\"HOME\"")
+        check(null, "(\$message:expr) => { builtin # compile_error };", "\"no\"")
+    }
+
+    fun `test a rule for a derive`() {
+        val definition = RtMacroDefinition.parse("macro_rules! Named { derive() (struct \$n:ident;) => { impl \$n {} }; }")!!
+        assertTrue(definition.derives)
+        assertNull(definition.expand(RtMacroTokens.read("struct A;", 0)!!))
+        assertEquals("impl A {}", RtMacroTokens.render(definition.derive(RtMacroTokens.read("struct A;", 0)!!)!!))
+        assertNull(definition.derive(RtMacroTokens.read("enum A {}", 0)!!))
+    }
 }

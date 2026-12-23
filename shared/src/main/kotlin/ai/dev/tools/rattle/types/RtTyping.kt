@@ -817,6 +817,11 @@ object RtTyping {
     /** The type of the value that a pattern is matched against. */
     private fun matchedBy(pattern: PsiElement, context: RtResolveContext): Matched {
         val parent = pattern.parent ?: return UNMATCHED
+        // The pattern that a macro wrote meets what the macro's call meets.
+        val call = (parent.containingFile as? RtFile)?.expandedFrom
+        if (call != null && call.node.elementType === RtElementTypes.MACRO_PAT && parent.node.elementType === RtElementTypes.LET_STMT) {
+            if (RtMacroExpansions.of(call)?.pattern === pattern) return matchedBy(call, context)
+        }
         return when (parent.node.elementType) {
             RtElementTypes.VALUE_PARAMETER -> {
                 val written = (parent as RtValueParameter).typeElement

@@ -19,7 +19,37 @@
   with variables: `$value$.unwrap()`, `let $name$ = $value$;`, `struct $Name$ { '_fields* }`,
   `fn $name$('_parameters*) requires { $condition$ } { '_statements* }`. A variable stands for a name, an
   expression, a type, a pattern or all the text of a clause, and with a count for several arguments,
-  fields or statements. Eight templates come with the plugin.
+  fields or statements. Seven templates come with the plugin.
+- Macros keep their names apart, as the compiler does: a variable or a label that a macro's rules
+  declare is seen only by the names of those rules, and a name of the rules does not see the variables
+  around the call. A name that the call passes keeps its meaning, and a macro that is defined in a body
+  sees the variables above it.
+- A `let` that a statement's macro writes with a passed name declares that variable for the statements
+  below the call: `declare!(x); x + 1`.
+- A macro in a pattern's place is run: `if let just!(found) = value` declares `found`, with its type.
+- Names among a macro's arguments, where the arguments are no plain expressions, and names in what a
+  macro's rules write, are references: Go to Declaration, Find Usages and Rename reach them. A name that
+  the macro declares, as the `made` of `make!(fn made)`, is where its function is shown, and Find Usages
+  starts from it.
+- A macro that a macro writes, as `macro_rules! $name { .. }` in a rule does, is found by its calls, in
+  its own file and in the others.
+- `#[derive(Name)]` runs the `derive()` rule of a macro `Name` on its item, as the compiler does: without
+  the item's derives and its ghost fields. What the rule writes, such as an impl, is resolved, typed and
+  found like any other code.
+- The rules that say `builtin # NAME`, whose text the compiler writes, are run: `format_args!` and the
+  macros on top of it (`format!`, `println!`, `write!`, `assert!` with a message), `stringify!`, `pin!`,
+  `cfg!`, `line!` and the like. So their calls have types, and their arguments are the code's.
+- A name in a format string, as the `count` of `println!("{count} left")`, is a reference to the variable:
+  Go to Declaration, Find Usages and Rename reach it.
+- A clause's view of more types, in completion, in the documentation and in the proof state: a `char` is a
+  `ℕ`, a float a `Float`, `()` a `⊤`, a `&str` a `List ℕ`, and a tuple of up to twelve fields a product,
+  `ℕ × Bool`. A type with an `impl Model` is the `Value` that it gives, with the type's arguments in it,
+  and any other struct or enum is `types.NAME`. What a `&pin const` points to is `x.reference.now`.
+
+### Changed
+
+- A function, a type or a variable that a macro declares is shown at its name among the call's arguments,
+  and no longer at the call as a whole, where the call passes that name.
 
 ## [0.7.1] - 2026-12-23
 

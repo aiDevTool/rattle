@@ -3,6 +3,7 @@ package ai.dev.tools.rattle.resolve
 import ai.dev.tools.rattle.index.RtCratesIndex
 import ai.dev.tools.rattle.index.RtNamesIndex
 import ai.dev.tools.rattle.project.RtBuildFile
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import ai.dev.tools.rattle.psi.RtExternCrate
 import ai.dev.tools.rattle.psi.RtFile
 import ai.dev.tools.rattle.psi.RtImplItem
@@ -300,7 +301,9 @@ object RtCrates {
         val project = place.project
         return RtNamesIndex.files(project, RtNamesIndex.MACRO + name).sortedBy { it.path }.flatMap { file ->
             val psi = psi(project, file) ?: return@flatMap emptyList()
-            PsiTreeUtil.collectElementsOfType(psi, RtMacroRules::class.java).filter { it.name == name }.map { it to file }
+            // Those that the file's macros write are its macros too.
+            (PsiTreeUtil.collectElementsOfType(psi, RtMacroRules::class.java) + RtMacroExpansions.writtenMacros(psi))
+                .filter { it.name == name }.map { it to file }
         }
     }
 

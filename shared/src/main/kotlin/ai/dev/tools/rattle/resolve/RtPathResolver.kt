@@ -346,6 +346,10 @@ object RtPathResolver {
         }
     }
 
+    /** The macros that a path names where no call is, as the `Coded` of `#[derive(Coded)]` may. */
+    fun macros(path: RtPath, context: RtResolveContext = RtResolveContext()): List<RtMacroRules> =
+        context.guarded("macros" to path, emptyList()) { resolve(path, RtNamespace.MACROS_ONLY, context).filterIsInstance<RtMacroRules>() }
+
     private fun resolve(path: RtPath, namespaces: Set<RtNamespace>, context: RtResolveContext): List<PsiElement> {
         val nameElement = path.referenceNameElement ?: return emptyList()
         val name = path.referenceName ?: return emptyList()
@@ -429,6 +433,9 @@ object RtPathResolver {
         val file = written.containingFile
         val inFile = PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java).filter { it.name == name }
         if (inFile.isNotEmpty()) return listOf(inFile.lastOrNull { it.textOffset < written.textOffset } ?: inFile.first())
+        // One that a macro of this file writes.
+        val made = (file?.originalFile as? RtFile)?.let { RtMacroExpansions.writtenMacros(it) }.orEmpty().filter { it.name == name }
+        if (made.isNotEmpty()) return listOf(made.last())
         return RtCrates.macroNamed(path, name)
     }
 }

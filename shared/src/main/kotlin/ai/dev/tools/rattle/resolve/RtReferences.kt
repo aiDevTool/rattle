@@ -198,6 +198,8 @@ object RtReferences {
             }
             RtElementTypes.ANTT_BLOCK -> return RtClauseReferences.of(element as ai.dev.tools.rattle.psi.RtAnttBlock)
             RtElementTypes.LIFETIME_PARAMETER, RtElementTypes.LABEL_DECL -> return NONE
+            RtElementTypes.TOKEN_TREE -> return ai.dev.tools.rattle.macros.RtMacroReferences.of(element)
+            RtElementTypes.LITERAL_EXPR -> return ai.dev.tools.rattle.macros.RtMacroReferences.ofText(element)
         }
         // Anything else that holds a lifetime's token uses that lifetime.
         var found: ArrayList<PsiReference>? = null

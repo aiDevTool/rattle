@@ -5,6 +5,9 @@ import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBlock
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFile
+import ai.dev.tools.rattle.psi.RtMeta
+import ai.dev.tools.rattle.psi.RtGhostField
+import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtFunction
 import ai.dev.tools.rattle.psi.RtImplItem
 import ai.dev.tools.rattle.psi.RtItem
@@ -27,7 +30,7 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
 
 /** What a macro's call stands for. */
-enum class RtExpansionKind { ITEMS, EXPRESSION, TYPE }
+enum class RtExpansionKind { ITEMS, EXPRESSION, TYPE, PATTERN }
 
 /**
  * What a call of a `macro_rules!` macro turns into: a file that no editor shows, whose names are resolved
@@ -51,6 +54,25 @@ class RtExpansion(
     /** The type that a type's expansion is. */
     val type: PsiElement? get() = file.firstChild?.node?.getChildren(RtElementTypes.TYPES)?.firstOrNull()?.psi.takeIf { kind == RtExpansionKind.TYPE }
 
+    /** The pattern that a pattern's expansion is. */
+    val pattern: PsiElement?
+        get() {
+            if (kind != RtExpansionKind.PATTERN) return null
+            val let = PsiTreeUtil.getChildOfType(file, RtFunction::class.java)?.block?.node?.findChildByType(RtElementTypes.LET_STMT)
+            return let?.getChildren(RtElementTypes.PATTERNS)?.firstOrNull()?.psi
+        }
+
+    /** Where in [file] the tokens are that were written at [origin] of the call's file. */
+    fun placesOf(origin: Int): List<Int> {
+        val found = ArrayList<Int>()
+        for (index in tokens.indices) {
+            // A place may be inside a token, as a name in a format string is.
+            val from = tokens[index].origin
+            if (from >= 0 && origin >= from && origin < from + tokens[index].text.length) found += prefix + starts[index] + (origin - from)
+        }
+        return found
+    }
+
     /** Where in the file of the call the token at [offset] of the expansion's file was written, or -1. */
     fun originOf(offset: Int): Int {
         val inText = offset - prefix
@@ -68,11 +90,16 @@ object RtMacroExpansions {
 
     val KIND: Key<RtExpansionKind> = Key.create("rattle.expansion.kind")
 
+    /** What a file is, for the file of an expansion. */
+    val EXPANSION: Key<RtExpansion> = Key.create("rattle.expansion")
+
     private const val MAX_DEPTH = 24
 
     private const val EXPRESSION_PREFIX = "fn expansion() {\n"
 
     private const val TYPE_PREFIX = "type Expansion = "
+
+    private const val PATTERN_PREFIX = "fn expansion() {\n    let "
 
     /** How many expansions the element is inside. */
     fun depth(element: PsiElement): Int {
@@ -85,17 +112,34 @@ object RtMacroExpansions {
         }
     }
 
-    /** The place in a file that a person wrote which the element comes from: the call, for one of an expansion. */
+    /**
+     * The place in a file that a person wrote which the element comes from. For what a macro wrote, that
+     * is the name among the call's arguments that the element's name was written as, or else the call.
+     */
     fun source(element: PsiElement): PsiElement {
         var place = element
+        var offset = ((element as? com.intellij.psi.PsiNameIdentifierOwner)?.nameIdentifier ?: element).textRange.startOffset
+        var isExact = true
         while (true) {
-            place = place.containingFile?.getUserData(EXPANDED_FROM) ?: return place
+            val file = place.containingFile ?: return place
+            val call = file.getUserData(EXPANDED_FROM) ?: break
+            val origin = if (isExact) file.getUserData(EXPANSION)?.originOf(offset) ?: -1 else -1
+            if (origin < 0) {
+                isExact = false
+                offset = call.textRange.startOffset
+            } else {
+                offset = origin
+            }
+            place = call
         }
+        if (place === element || !isExact) return place
+        return place.containingFile?.findElementAt(offset) ?: place
     }
 
     fun isCall(element: PsiElement): Boolean {
         val type = element.node?.elementType
-        return type === RtElementTypes.MACRO_CALL || type === RtElementTypes.MACRO_EXPR || type === RtElementTypes.MACRO_TYPE
+        return type === RtElementTypes.MACRO_CALL || type === RtElementTypes.MACRO_EXPR || type === RtElementTypes.MACRO_TYPE ||
+            type === RtElementTypes.MACRO_PAT
     }
 
     /** The text of a call's brackets and what they hold, with where it starts in the call's file. */
@@ -115,6 +159,7 @@ object RtMacroExpansions {
         RtElementTypes.MACRO_CALL -> RtExpansionKind.ITEMS
         RtElementTypes.MACRO_EXPR -> RtExpansionKind.EXPRESSION
         RtElementTypes.MACRO_TYPE -> RtExpansionKind.TYPE
+        RtElementTypes.MACRO_PAT -> RtExpansionKind.PATTERN
         else -> null
     }
 
@@ -126,6 +171,12 @@ object RtMacroExpansions {
     fun localMacro(file: RtFile, name: String, before: Int): RtMacroRules? {
         val all = PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java).filter { it.name == name }
         return all.lastOrNull { it.textOffset < before } ?: all.firstOrNull()
+    }
+
+    /** The macros that the file's own macros write, as `macro_rules! $name { .. }` in a rule gives one. */
+    fun writtenMacros(file: RtFile): List<RtMacroRules> = CachedValuesManager.getCachedValue(file) {
+        val found = localFiles(file).flatMap { PsiTreeUtil.collectElementsOfType(it, RtMacroRules::class.java) }
+        CachedValueProvider.Result.create(found, PsiModificationTracker.MODIFICATION_COUNT)
     }
 
     /** The `macro_rules!` that the call runs. */
@@ -155,37 +206,138 @@ object RtMacroExpansions {
         return RtCrates.crateName(home)?.let { "::$it" } ?: "crate"
     }
 
+    /** The names in an item's `#[derive(..)]`, each of which may be a macro with a `derive()` rule. */
+    fun deriveNames(item: RtItem): List<RtPath> = item.attributes.filter { it.attributeName == "derive" }.flatMap { attribute ->
+        PsiTreeUtil.findChildrenOfType((attribute.meta as? RtMeta)?.arguments, RtPath::class.java).filter { it.parent !is RtPath }
+    }
+
+    private fun isDeriveName(element: PsiElement): Boolean =
+        element is RtPath && PsiTreeUtil.getParentOfType(element, RtAttribute::class.java)?.attributeName == "derive"
+
+    private fun derivedItem(name: PsiElement): RtItem? = PsiTreeUtil.getParentOfType(name, RtAttribute::class.java)?.parent as? RtItem
+
+    /**
+     * What a derive's rule takes: the item without its `#[derive(..)]` and its ghost fields, as in the
+     * compiler's `syntax/expand/src/derive.rt`. What is left out is blank here, so that each token stays
+     * where it is in the file.
+     */
+    private fun deriveInput(item: RtItem): String {
+        val text = StringBuilder(item.text)
+        val start = item.textRange.startOffset
+        fun blank(from: Int, to: Int) {
+            for (index in from - start until to - start) if (!text[index].isWhitespace()) text.setCharAt(index, ' ')
+        }
+        for (attribute in item.attributes) {
+            if (attribute.attributeName == "derive") blank(attribute.textRange.startOffset, attribute.textRange.endOffset)
+        }
+        for (field in PsiTreeUtil.findChildrenOfType(item, RtGhostField::class.java)) {
+            var end = field.textRange.endOffset
+            var next = field.nextSibling
+            while (next is com.intellij.psi.PsiWhiteSpace || next is com.intellij.psi.PsiComment) next = next.nextSibling
+            if (next?.node?.elementType === RtTokens.COMMA) end = next.textRange.endOffset
+            blank(field.textRange.startOffset, end)
+        }
+        return text.toString()
+    }
+
+    /** What `#[derive(NAME)]` adds to its item, if `NAME` is a macro with a `derive()` rule that fits the item. */
+    fun ofDerive(name: RtPath): RtExpansion? {
+        if (!isDeriveName(name)) return null
+        return CachedValuesManager.getCachedValue(name) {
+            val expansion = RecursionManager.doPreventingRecursion(name, false) {
+                if (depth(name) >= MAX_DEPTH) return@doPreventingRecursion null
+                val rules = RtModuleScope.beforeExpansion { RtPathResolver.macros(name).firstOrNull() }
+                rules?.takeIf { definitionOf(it)?.derives == true }?.let { expand(name, it) }
+            }
+            CachedValueProvider.Result.create(expansion, PsiModificationTracker.MODIFICATION_COUNT)
+        }
+    }
+
+    /** What the derives of an item add to it. */
+    fun derived(item: RtItem): List<RtExpansion> = deriveNames(item).mapNotNull(::ofDerive)
+
     fun expand(call: PsiElement, rules: RtMacroRules, crate: String? = null): RtExpansion? {
         ProgressManager.checkCanceled()
-        val kind = kindOf(call) ?: return null
         val definition = definitionOf(rules) ?: return null
-        val (text, base) = arguments(call) ?: return null
-        val group = RtMacroTokens.read(text, base)?.singleOrNull() as? RtTokenGroup ?: return null
-        val tokens = definition.expand(group.children, crate ?: crateOf(call, rules)) ?: return null
+        val kind: RtExpansionKind
+        val tokens: List<RtToken>
+        if (isDeriveName(call)) {
+            val item = derivedItem(call) ?: return null
+            kind = RtExpansionKind.ITEMS
+            val trees = RtMacroTokens.read(deriveInput(item), item.textRange.startOffset) ?: return null
+            tokens = definition.derive(trees, crate ?: crateOf(call, rules)) ?: return null
+        } else {
+            kind = kindOf(call) ?: return null
+            val (text, base) = arguments(call) ?: return null
+            val group = RtMacroTokens.read(text, base)?.singleOrNull() as? RtTokenGroup ?: return null
+            tokens = definition.expand(group.children, crate ?: crateOf(call, rules)) ?: return null
+        }
         val starts = IntArray(tokens.size)
         val written = RtMacroTokens.render(tokens, starts)
         val (prefix, suffix) = when (kind) {
             RtExpansionKind.ITEMS -> "" to ""
             RtExpansionKind.EXPRESSION -> EXPRESSION_PREFIX to "\n}"
             RtExpansionKind.TYPE -> TYPE_PREFIX to ";"
+            RtExpansionKind.PATTERN -> PATTERN_PREFIX to " = ();\n}"
         }
         val file = PsiFileFactory.getInstance(call.project)
             .createFileFromText("expansion.rt", RattleLanguage, prefix + written + suffix, false, false) as? RtFile ?: return null
         file.putUserData(EXPANDED_FROM, call)
         file.putUserData(KIND, kind)
-        return RtExpansion(call, rules, kind, file, written, prefix.length, starts, tokens)
+        val expansion = RtExpansion(call, rules, kind, file, written, prefix.length, starts, tokens)
+        file.putUserData(EXPANSION, expansion)
+        return expansion
+    }
+
+    /**
+     * The mark of a name, as in the compiler's `syntax/src/tokens.rt`: each use of a macro gives the names
+     * in its rules a new mark, and a variable or a label is seen only by the names of its own mark. Here
+     * the mark is the call whose macro's rules wrote the name, and null for a name of the source. A name
+     * that a call passes to its macro keeps the mark that it has where the call stands.
+     */
+    fun markOf(name: PsiElement): PsiElement? {
+        var file = name.containingFile ?: return null
+        var offset = name.textRange.startOffset
+        while (true) {
+            val expansion = file.getUserData(EXPANSION) ?: return null
+            val origin = expansion.originOf(offset)
+            if (origin < 0) return expansion.call
+            file = expansion.call.containingFile ?: return null
+            offset = origin
+        }
+    }
+
+    /**
+     * Whether the name at [place] may mean the variable or the label [declaration]. They have to be of one
+     * mark. A macro that is defined in a body is the exception: a name in its rules also sees what was
+     * declared before the macro, with the mark that the macro's own text has.
+     */
+    fun sees(place: PsiElement, declaration: PsiElement): Boolean {
+        val placeFile = place.containingFile ?: return true
+        val declarationFile = declaration.containingFile ?: return true
+        // Nearly always neither is of a macro.
+        if (placeFile.getUserData(EXPANSION) == null && declarationFile.getUserData(EXPANSION) == null) return true
+        val name = (declaration as? com.intellij.psi.PsiNameIdentifierOwner)?.nameIdentifier ?: declaration
+        val placeMark = markOf(PsiTreeUtil.firstChild(place))
+        val declarationMark = markOf(name)
+        if (placeMark === declarationMark) return true
+        if (placeMark == null) return false
+        val rules = (of(placeMark) ?: return false).definition
+        if (PsiTreeUtil.getParentOfType(rules, RtBlock::class.java) == null) return false
+        return declarationFile === rules.containingFile && declaration.textOffset < rules.textOffset && markOf(rules) === declarationMark
     }
 
     /** The items of an owner, with those that its macros' calls write in place of the calls. */
     fun items(owner: RtItemsOwner): List<RtItem> {
         val plain = owner.items
-        if (plain.none { it is RtMacroCall }) return plain
+        if (plain.none { it is RtMacroCall || it.attributes.any { attribute -> attribute.attributeName == "derive" } }) return plain
         return CachedValuesManager.getCachedValue(owner) {
             val all = RecursionManager.doPreventingRecursion(owner, false) {
                 val found = ArrayList<RtItem>()
                 for (item in owner.items) {
                     val expansion = if (item is RtMacroCall) of(item) else null
                     if (expansion == null) found += item else found += items(expansion.file)
+                    if (item !is RtMacroCall) for (derive in derived(item)) found += items(derive.file)
                 }
                 found
             }
@@ -201,6 +353,14 @@ object RtMacroExpansions {
                 val expansion = of(call) ?: continue
                 found += expansion.file
                 found += filesOf(expansion.file)
+            }
+            for (attribute in PsiTreeUtil.collectElementsOfType(file, RtAttribute::class.java)) {
+                if (attribute.attributeName != "derive") continue
+                for (expansion in (attribute.parent as? RtItem)?.let(::derived).orEmpty()) {
+                    if (!PsiTreeUtil.isAncestor(attribute, expansion.call, false)) continue
+                    found += expansion.file
+                    found += filesOf(expansion.file)
+                }
             }
         }
         CachedValueProvider.Result.create(found as List<RtFile>, PsiModificationTracker.MODIFICATION_COUNT)
@@ -224,6 +384,17 @@ object RtMacroExpansions {
             val expansion = expand(call, rules, "crate") ?: continue
             found += expansion.file
             found += localFiles(expansion.file, home, before ?: call.textOffset, depth + 1)
+        }
+        for (attribute in PsiTreeUtil.collectElementsOfType(file, RtAttribute::class.java)) {
+            if (attribute.attributeName != "derive") continue
+            val item = attribute.parent as? RtItem ?: continue
+            for (name in deriveNames(item)) {
+                if (name.textContains(':') || !PsiTreeUtil.isAncestor(attribute, name, false)) continue
+                val rules = localMacro(home, name.text, before ?: name.textOffset) ?: continue
+                val expansion = expand(name, rules, "crate") ?: continue
+                found += expansion.file
+                found += localFiles(expansion.file, home, before ?: name.textOffset, depth + 1)
+            }
         }
         return found
     }
