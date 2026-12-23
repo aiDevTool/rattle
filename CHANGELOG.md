@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-23
+
 ### Added
 
 - A number with no suffix has the type that the code around it asks for, as the compiler gives it: a
@@ -14,6 +16,8 @@
 
 ### Fixed
 
+- Move (F6) at a name that means an item moves that item, and no longer the one in which the name
+  stands.
 - Rattle Goals: the line that the compiler offers for the default tactic ("to have the default tactic try
   every goal, put this line in proofs/Lib.antt:") is a row to paste, and no longer a remark.
 - Rattle Goals: an error that lists no goals but offers text for `proofs/`, as the one that asks for a
