@@ -1,0 +1,12 @@
+<idea-plugin>
+    <dependencies>
+        <plugin id="com.intellij.copyright"/>
+        <module name="rattle.shared"/>
+    </dependencies>
+
+    <!-- A copyright notice is the comments at a file's top, in both languages: the platform's own updater reads them. -->
+    <extensions defaultExtensionNs="com.intellij.copyright">
+        <updater filetype="Rattle" implementationClass="com.maddyhome.idea.copyright.psi.UpdateAnyFileCopyright$Provider"/>
+        <updater filetype="AnTT" implementationClass="com.maddyhome.idea.copyright.psi.UpdateAnyFileCopyright$Provider"/>
+    </extensions>
+</idea-plugin>

@@ -24,6 +24,9 @@ dependencies {
         pluginModule(implementation(project(":shared")))
         pluginModule(implementation(project(":frontend")))
         pluginModule(implementation(project(":backend")))
+        pluginModule(implementation(project(":copyright")))
+        // For the tests of what the plugin adds to the platform's own plugins.
+        bundledPlugin("com.intellij.copyright")
 
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()

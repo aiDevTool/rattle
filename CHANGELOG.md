@@ -10,6 +10,8 @@
   clause, ghost field or member, level, `prove!` and proof attribute in one is marked as the compiler would
   refuse it, with a fix that renames the file to `.rt` and adds `#![dialect(Rust)]`. As in the compiler,
   `requires`, `ensures` and `ghost` are names there wherever the file reads so.
+- Copyright: Code | Update Copyright and the notice on commit work for `.rt` and `.antt` files, with their own
+  tabs in Settings | Editor | Copyright | Formatting. The notice is the comments at a file's top.
 
 ## [0.7.1] - 2026-12-23
 

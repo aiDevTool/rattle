@@ -155,5 +155,6 @@
         <module name="rattle.shared" loading="required"/>
         <module name="rattle.frontend"/>
         <module name="rattle.backend"/>
+        <module name="rattle.copyright"/>
     </content>
 </idea-plugin>

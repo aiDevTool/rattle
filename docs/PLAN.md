@@ -252,6 +252,9 @@ Expansion, интеншен «Expand NAME!». На библиотеке Rattle: 
   читается сначала с `requires`/`ensures`/`ghost` как именами, при ошибках разбора — как Rattle; места совпадают с
   тестом компилятора `tests/errors/dialect/rs_contracts`, на 368 `.rs`-файлах корпуса срабатываний нет.
 
+- Copyright — модуль плагина `rattle.copyright` (грузится, если есть плагин Copyright): штатный
+  `UpdateAnyFileCopyright` для обоих типов файлов, как у Rust-плагина.
+
 ### Чего не будет (нет в языке/тулчейне)
 
 Cargo и crates.io, отладчик и профайлер (у исполняемых файлов нет debug info), покрытие, Valgrind, REPL,

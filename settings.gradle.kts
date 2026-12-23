@@ -32,3 +32,4 @@ dependencyResolutionManagement {
 include("shared")
 include("frontend")
 include("backend")
+include("copyright")
