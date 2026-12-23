@@ -343,10 +343,106 @@ class RattleMoveTest : BasePlatformTestCase() {
         crate("main.rt" to "mod tools;\n\nuse tools::x;\n\nfn f() { fn inner() {} }\n\nimpl A { fn m() {} }\n\nstruct A;", "tools.rt" to "pub fn x() {}")
         val items = files.getValue("main.rt").items
         assertEquals(
-            listOf(false, false, true, true, true),
+            listOf(true, false, true, true, true),
             items.map { RattleMoveItemsHandler().canMove(arrayOf(it), null, null) },
         )
         val inner = PsiTreeUtil.findChildrenOfType(files.getValue("main.rt"), RtItem::class.java).first { (it as? RtNamedElement)?.name == "inner" }
         assertFalse(RattleMoveItemsHandler.isMovable(inner))
+    }
+
+    fun `test a macro goes above what calls it`() {
+        crate(
+            "main.rt" to "mod tools;\n\n/// Twice the value.\nmacro_rules! twice { (${'$'}x:expr) => { ${'$'}x + ${'$'}x }; }\n\nfn keep() {}",
+            "tools.rt" to "use crate::keep;\n\npub fn x() -> u8 { twice!(1) }",
+        )
+        move("main.rt", "tools.rt", "twice")
+        check("main.rt", "mod tools;\n\nfn keep() {}")
+        check("tools.rt", "use crate::keep;\n\n/// Twice the value.\nmacro_rules! twice { (${'$'}x:expr) => { ${'$'}x + ${'$'}x }; }\n\npub fn x() -> u8 { twice!(1) }")
+    }
+
+    fun `test an exported macro goes anywhere in its crate`() {
+        crate(
+            "main.rt" to "mod tools;\n\n#[macro_export]\nmacro_rules! one { () => { 1 }; }\n\nfn f() -> u8 { one!() }",
+            "tools.rt" to "",
+        )
+        move("main.rt", "tools.rt", "one")
+        check("main.rt", "mod tools;\n\nfn f() -> u8 { one!() }")
+        check("tools.rt", "#[macro_export]\nmacro_rules! one { () => { 1 }; }")
+    }
+
+    fun `test no move of a macro away from its calls`() {
+        crate(
+            "main.rt" to "mod tools;\n\nmacro_rules! one { () => { 1 }; }\n\nfn f() -> u8 { one!() }",
+            "tools.rt" to "pub fn x() {}",
+        )
+        refused("main.rt", "tools.rt", "one", "main.rt calls 'one!'")
+    }
+
+    fun `test a macro goes with the function that calls it`() {
+        crate(
+            "main.rt" to "mod tools;\n\nmacro_rules! one { () => { 1 }; }\n\nfn f() -> u8 { one!() }",
+            "tools.rt" to "pub fn x() {}",
+        )
+        move("main.rt", "tools.rt", "one", "f")
+        check("main.rt", "mod tools;")
+        check("tools.rt", "macro_rules! one { () => { 1 }; }\n\npub fn x() {}\n\nfn f() -> u8 { one!() }")
+    }
+
+    private fun path(name: String): String = files.getValue(name).virtualFile.path.substringAfter("/app/src/")
+
+    fun `test a module goes under another module, with its file`() {
+        crate(
+            "main.rt" to "mod shapes;\nmod tools;\n\nuse shapes::round::Circle;\n\nfn limit() -> u8 { 9 }\n\nfn f() -> u8 { shapes::round::area(Circle) + crate::shapes::round::SIZE }",
+            "shapes.rt" to "pub mod round;\n\npub fn side() -> u8 { round::SIZE }",
+            "shapes/round.rt" to "use super::side;\nuse super::super::tools::help;\n\npub struct Circle;\n\npub const SIZE: u8 = 1;\n\npub fn area(c: Circle) -> u8 { side() + help() + super::super::tools::help() }",
+            "tools.rt" to "pub fn help() -> u8 { 1 }",
+        )
+        move("shapes.rt", "tools.rt", "round")
+        check("shapes.rt", "use crate::tools::round;\n\npub fn side() -> u8 { round::SIZE }")
+        check("tools.rt", "pub fn help() -> u8 { 1 }\n\npub mod round;")
+        assertEquals("tools/round.rt", path("shapes/round.rt"))
+        check(
+            "shapes/round.rt",
+            "use crate::shapes::side;\nuse crate::tools::help;\n\npub struct Circle;\n\npub const SIZE: u8 = 1;\n\npub fn area(c: Circle) -> u8 { side() + help() + crate::tools::help() }",
+        )
+        check("main.rt", "mod shapes;\nmod tools;\n\nuse crate::tools::round::Circle;\n\nfn limit() -> u8 { 9 }\n\nfn f() -> u8 { crate::tools::round::area(Circle) + crate::tools::round::SIZE }")
+    }
+
+    fun `test a module goes to the crate's root, with the modules below it`() {
+        crate(
+            "main.rt" to "mod shapes;\n\nfn f() -> u8 { shapes::round::inner::deep() }",
+            "shapes.rt" to "pub mod round;",
+            "shapes/round.rt" to "pub mod inner;\n\npub fn top() -> u8 { 1 }",
+            "shapes/round/inner.rt" to "pub fn deep() -> u8 { super::top() }",
+        )
+        move("shapes.rt", "main.rt", "round")
+        assertEquals("", files.getValue("shapes.rt").text)
+        check("main.rt", "mod shapes;\n\nfn f() -> u8 { crate::round::inner::deep() }\n\npub mod round;")
+        assertEquals("round.rt", path("shapes/round.rt"))
+        assertEquals("round/inner.rt", path("shapes/round/inner.rt"))
+        check("shapes/round/inner.rt", "pub fn deep() -> u8 { super::top() }")
+    }
+
+    fun `test no move of a module that uses what is private above it`() {
+        crate(
+            "main.rt" to "mod shapes;\nmod tools;",
+            "shapes.rt" to "mod round;\n\nfn hidden() -> u8 { 1 }",
+            "shapes/round.rt" to "pub fn area() -> u8 { super::hidden() }",
+            "tools.rt" to "",
+        )
+        refused("shapes.rt", "tools.rt", "round", "'hidden', which is private to app::shapes")
+    }
+
+    fun `test no move of a module into itself or onto a file`() {
+        crate(
+            "main.rt" to "mod shapes;\nmod tools;",
+            "shapes.rt" to "pub mod round;",
+            "shapes/round.rt" to "pub mod inner;",
+            "shapes/round/inner.rt" to "",
+            "tools.rt" to "",
+            "tools/round.rt" to "",
+        )
+        refused("shapes.rt", "shapes/round/inner.rt", "round", "is in the module 'round' itself")
+        refused("shapes.rt", "tools.rt", "round", "already has 'round.rt'")
     }
 }

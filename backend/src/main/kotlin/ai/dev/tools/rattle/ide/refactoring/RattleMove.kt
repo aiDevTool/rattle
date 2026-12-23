@@ -7,7 +7,9 @@ import ai.dev.tools.rattle.psi.RtAttribute
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtEnumItem
 import ai.dev.tools.rattle.psi.RtEnumVariant
+import ai.dev.tools.rattle.psi.RtExternCrate
 import ai.dev.tools.rattle.psi.RtFile
+import ai.dev.tools.rattle.psi.RtGhostUse
 import ai.dev.tools.rattle.psi.RtFunction
 import ai.dev.tools.rattle.psi.RtImplItem
 import ai.dev.tools.rattle.psi.RtItem
@@ -104,7 +106,7 @@ class RattleMoveItemsHandler : MoveHandlerDelegate() {
 
         fun isMovable(element: PsiElement): Boolean =
             element is RtItem && element.parent is RtFile && element.isPhysical &&
-                (element is RtImplItem || (element is RtNamedElement && element !is RtModDecl && element !is RtModItem && element !is RtMacroRules))
+                (element is RtImplItem || (element is RtNamedElement && element !is RtModItem))
 
         /** The item of the file's top that a place is in the head of: in a body, F6 means what is named there. */
         fun itemAt(element: PsiElement): RtItem? {
@@ -190,10 +192,14 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val twin = target.items.firstOrNull { it is RtNamedElement && it.name == item.name && it.node.elementType === item.node.elementType }
             if (twin != null) refuse("${target.name} already has a ${item.kind} '${item.name}'")
         }
-        checkProofs(named)
-        for (item in moved) fromInside(item)
+        for (module in moved.filterIsInstance<RtModDecl>()) fromModule(module)
+        // A macro's rules name things where the macro is called, and its calls name it with no module.
+        for (macro in moved.filterIsInstance<RtMacroRules>()) checkCalls(macro)
+        val plain = named.filter { it !is RtMacroRules }
+        checkProofs(plain)
+        for (item in moved) if (item !is RtMacroRules) fromInside(item)
         val public = HashSet<RtItem>()
-        for (item in named) if (fromOutside(item)) public += item as RtItem
+        for (item in plain) if (fromOutside(item)) public += item as RtItem
         regroup()
         for (item in moved) checkMembers(item)
         for (item in public) {
@@ -204,6 +210,122 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             edit(item, TextRange.from(first.startOffset, 0), "pub(crate) ")
         }
         apply()
+    }
+
+    /** The files of the modules that go, each with how far below the moved module it is, and where they go. */
+    private val relocated = LinkedHashMap<RtFile, Int>()
+    private val carried = ArrayList<Pair<VirtualFile, VirtualFile?>>()
+
+    private fun below(file: RtFile, depth: Int) {
+        if (relocated.put(file, depth) != null) return
+        for (inner in PsiTreeUtil.findChildrenOfType(file, RtModDecl::class.java)) {
+            val modules = generateSequence(inner.parent) { it.parent }.count { it is RtModItem }
+            RtCrates.fileOf(inner)?.let { below(it, depth + 1 + modules) }
+        }
+    }
+
+    /**
+     * A module in a file of its own: its `mod` line goes like any item, and its file goes under the new
+     * module. What its code names by `super` is named in full, since that meant the module that is left.
+     */
+    private fun fromModule(module: RtModDecl) {
+        val name = module.name ?: refuse("The module has no name")
+        if (module.attributes.any { it.attributeName == "path" }) refuse("'#[path]' names the file of '$name', which would stay where it is")
+        val file = RtCrates.fileOf(module) ?: refuse("The module '$name' has no file")
+        val first = relocated.size
+        below(file, 0)
+        if (target in relocated) refuse("${target.name} is in the module '$name' itself")
+
+        // Where the files of a module's own modules are: beside a root or a `mod.rt`, and else in a folder of its name.
+        val targetFile = target.virtualFile ?: refuse("${target.name} is not on disk")
+        val isAtTop = RtCrates.rootOf(target) == target || target.name == "mod.rt"
+        val folder = if (isAtTop) targetFile.parent else targetFile.parent.findChild(targetFile.nameWithoutExtension)
+        val own = file.virtualFile ?: refuse("${file.name} is not on disk")
+        val pieces = if (own.name == "mod.rt") listOf(own.parent) else listOfNotNull(own, own.parent.findChild(own.nameWithoutExtension)?.takeIf { it.isDirectory })
+        for (piece in pieces) {
+            if (folder?.findChild(piece.name) != null) refuse("${folder.path.substringAfterLast("/src/")} already has '${piece.name}'")
+            carried += piece to folder
+        }
+
+        for ((moving, depth) in relocated.entries.drop(first)) {
+            if (PsiTreeUtil.findChildOfType(moving, com.intellij.psi.PsiErrorElement::class.java) != null) refuse("${moving.name} has a syntax error")
+            for (visibility in SyntaxTraverser.psiTraverser(moving).filter { it.node.elementType === RtElementTypes.VISIBILITY }) {
+                val text = visibility.text
+                if ("in " in text || ("super" in text && depth == 0)) refuse("'$text' in ${moving.name} names a module by where '$name' is now")
+            }
+            for (path in PsiTreeUtil.findChildrenOfType(moving, RtPath::class.java)) {
+                if (Refactor.inMacroText(path)) continue
+                if (path.qualifier == null && path.typeQualifier == null && path.node.findChildByType(RtTokens.SUPER) != null) {
+                    val inline = generateSequence(path.parent) { it.parent }.count { it is RtModItem }
+                    var top: RtPath = path
+                    var supers = 1
+                    while (true) {
+                        val next = top.parent as? RtPath ?: break
+                        if (next.node.findChildByType(RtTokens.SUPER) == null || next.qualifier !== top) break
+                        top = next
+                        supers++
+                    }
+                    outOf(moving, supers - inline, depth, top.textRange, (top.parent as? RtPath)?.referenceName, name)
+                    continue
+                }
+                if (path.parent is RtPath) continue
+                val meant = path.reference?.resolve() ?: continue
+                seenFrom(meant, path.referenceName ?: continue, name)
+            }
+            for (use in PsiTreeUtil.findChildrenOfType(moving, RtUseItem::class.java)) {
+                val root = use.useTree ?: continue
+                for (leaf in root.leaves) leaf.reference?.resolve()?.let { seenFrom(it, leaf.referenceName ?: "", name) }
+                if (root.nameElement?.node?.elementType !== RtTokens.SUPER) continue
+                val inline = generateSequence(use.parent) { it.parent }.count { it is RtModItem }
+                var last: RtUseTree = root
+                var supers = 1
+                while (true) {
+                    val next = last.child?.takeIf { it.nameElement?.node?.elementType === RtTokens.SUPER } ?: break
+                    last = next
+                    supers++
+                }
+                val end = last.nameElement?.textRange?.endOffset ?: continue
+                outOf(moving, supers - inline, depth, TextRange(root.textRange.startOffset, end), last.child?.referenceName, name)
+            }
+        }
+    }
+
+    /** `super`s that lead out of the moved module name a module that stays: that one is written in full. */
+    private fun outOf(file: RtFile, supers: Int, depth: Int, range: TextRange, next: String?, moving: String) {
+        if (supers <= depth) return
+        // `super::name`, from the module `name` itself, is still its own module where it goes.
+        if (supers == depth + 1 && next == moving) return
+        var module: PsiElement? = source
+        repeat(supers - depth - 1) { module = module?.let(RtModules::parent) }
+        val whole = module?.let(::segments) ?: refuse("'${file.text.substring(range.startOffset, range.endOffset)}' in ${file.name} names no module")
+        edit(file, range, written(whole, file))
+    }
+
+    /** What the moved module names outside itself has to be seen from where it goes. */
+    private fun seenFrom(meant: PsiElement, name: String, module: String) {
+        val home = meant.containingFile as? RtFile ?: return
+        if (home in relocated || !meant.isPhysical) return
+        if (meant is RtMacroRules) {
+            if (!meant.hasAttribute("macro_export")) refuse("The module '$module' calls the macro '$name!' of ${home.name}, which is seen only below where it is written")
+            return
+        }
+        if (meant is RtItem && isModuleLevel(meant) || meant is RtNamedField || meant is RtFunction) checkVisible(meant, name)
+    }
+
+    /**
+     * A macro with `#[macro_export]` is a name of its crate's root wherever it is written. Any other macro is
+     * seen only below where it is written, so its calls have to go with it or be in the file that it goes to.
+     */
+    private fun checkCalls(macro: RtMacroRules) {
+        if (macro.hasAttribute("macro_export")) return
+        for (reference in ReferencesSearch.search(macro, macro.useScope).findAll()) {
+            val element = reference.element
+            if (!element.isPhysical || isMoved(element)) continue
+            val file = element.containingFile
+            if (file != target) {
+                refuse("${file.name} calls '${macro.name}!', and would not see it in ${target.name}: a macro without '#[macro_export]' is seen only below where it is written")
+            }
+        }
     }
 
     /** A function's proofs are found by a name that starts with its modules, and a move would lose them. */
@@ -226,7 +348,9 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
     /** What the moved code names: it has to mean the same where it goes. */
     private fun fromInside(item: RtItem) {
         val place: PsiElement = target.items.lastOrNull() ?: target
-        val localMacros = source.items.filterIsInstance<RtMacroRules>().mapNotNull { it.name }.toSet()
+        // A macro that goes along, or that its crate exports, is seen where the code goes.
+        val localMacros = source.items.filterIsInstance<RtMacroRules>()
+            .filter { it !in moved && !it.hasAttribute("macro_export") }.mapNotNull { it.name }.toSet()
         for (path in PsiTreeUtil.findChildrenOfType(item, RtPath::class.java)) {
             if (path.qualifier != null || path.typeQualifier != null || path.isAbsolute || Refactor.inMacroText(path)) continue
             val holder = path.parent?.node?.elementType
@@ -508,8 +632,28 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             }
             // The moved code comes last, after whatever else the file got.
             val document = documents.getDocument(target) ?: return@runWriteCommandAction
+            if (document.charsSequence.isBlank()) document.setText("")
+            // But a macro has to stand above its calls: it goes before the first thing that is no import.
+            val first = target.items.firstOrNull { it !is RtUseItem && it !is RtGhostUse && it !is RtModDecl && it !is RtExternCrate }
+            val macros = pieces.filterIndexed { index, _ -> moved[index] is RtMacroRules }
+            val pieces = pieces.filterIndexed { index, _ -> moved[index] !is RtMacroRules }
+            if (macros.isNotEmpty()) {
+                if (first != null) {
+                    document.insertString(chunk(first).startOffset, macros.joinToString("") { it + "\n\n" })
+                } else {
+                    val text = document.charsSequence
+                    val gap = if (text.isEmpty() || text.endsWith("\n\n")) "" else if (text.endsWith("\n")) "\n" else "\n\n"
+                    document.insertString(document.textLength, gap + macros.joinToString("\n\n") + "\n")
+                }
+                documents.commitDocument(document)
+            }
+            // The files of a moved module go under the module that now declares it.
+            for ((piece, folder) in carried) {
+                val parent = folder ?: target.virtualFile.parent.createChildDirectory(this, target.virtualFile.nameWithoutExtension)
+                piece.move(this, parent)
+            }
+            if (pieces.isEmpty()) return@runWriteCommandAction
             val there = document.charsSequence
-            if (there.isBlank()) document.setText("")
             val gap = when {
                 there.isBlank() -> ""
                 there.endsWith("\n\n") -> ""

@@ -49,6 +49,12 @@
   that one branch of an `if` or one arm of a `match` uses up and another leaves, and one that is only
   borrowed before its scope ends. It says nothing where it can't tell, as in a loop, a closure or a
   macro's tokens.
+- Move (F6) takes a `macro_rules!` and a module. A macro goes above its calls in the file that it goes
+  to; one without `#[macro_export]` is refused if a call elsewhere would no longer see it. For
+  `mod name;` the line goes to the other file, the module's file and the folder of its own modules go
+  under that file's module, the paths and imports that named the module name its new place, and what
+  the module's code named by `super` is written in full. A module that uses what is private above it
+  is refused.
 - A clause's view of more types, in completion, in the documentation and in the proof state: a `char` is a
   `ℕ`, a float a `Float`, `()` a `⊤`, a `&str` a `List ℕ`, and a tuple of up to twelve fields a product,
   `ℕ × Bool`. A type with an `impl Model` is the `Value` that it gives, with the type's arguments in it,

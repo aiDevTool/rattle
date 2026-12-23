@@ -39,6 +39,7 @@ class RattleMoveCorpusTest : BasePlatformTestCase() {
             val files = sources.map { myFixture.addFileToProject("$crate/src/" + it.relativeTo(File(folder, "src")).path, it.readText()) as RtFile }
                 .filter { PsiTreeUtil.findChildOfType(it, PsiErrorElement::class.java) == null }
             val texts = files.associateWith { it.text }
+            val folders = files.associateWith { it.virtualFile.parent.path }
             val before = unresolved(files)
             for ((index, source) in files.withIndex()) {
                 val names = source.items.filter { RattleMoveItemsHandler.isMovable(it) && it !is RtImplItem }.mapNotNull { (it as RtNamedElement).name }
@@ -76,6 +77,15 @@ class RattleMoveCorpusTest : BasePlatformTestCase() {
                         broken += "$where: ${failure.javaClass.simpleName} ${failure.message?.take(160)}"
                     }
                     WriteCommandAction.runWriteCommandAction(project) {
+                        // A module's files go back to where they were.
+                        for (file in files) {
+                            val virtual = file.virtualFile
+                            if (virtual.parent.path == folders[file]) continue
+                            val home = com.intellij.openapi.vfs.VfsUtil.createDirectoryIfMissing(virtual.fileSystem, folders.getValue(file))!!
+                            val emptied = virtual.parent
+                            virtual.move(this, home)
+                            if (emptied.children.isEmpty()) emptied.delete(this)
+                        }
                         for (file in files) {
                             val document = PsiDocumentManager.getInstance(project).getDocument(file)!!
                             if (document.text != texts[file]) document.setText(texts.getValue(file))
