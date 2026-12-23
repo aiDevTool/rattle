@@ -71,11 +71,7 @@
                                 implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
         <completion.contributor language="Rattle" order="first"
                                 implementationClass="ai.dev.tools.rattle.ide.antt.AnttSymbolCompletionContributor"/>
-        <typedHandler implementation="ai.dev.tools.rattle.ide.antt.AnttSymbolTypedHandler"/>
         <lineIndentProvider implementation="ai.dev.tools.rattle.ide.antt.AnttLineIndentProvider"/>
-        <typedHandler implementation="ai.dev.tools.rattle.ide.editing.RattleTypedHandler" order="first"/>
-        <backspaceHandlerDelegate implementation="ai.dev.tools.rattle.ide.editing.RattleBackspaceHandler"/>
-        <enterHandlerDelegate implementation="ai.dev.tools.rattle.ide.editing.RattleDocEnterHandler" order="first"/>
         <lang.smartEnterProcessor language="Rattle" implementationClass="ai.dev.tools.rattle.ide.editing.RattleSmartEnterProcessor"/>
         <statementUpDownMover implementation="ai.dev.tools.rattle.ide.editing.RattleStatementMover"/>
         <joinLinesHandler implementation="ai.dev.tools.rattle.ide.editing.RattleJoinLinesHandler"/>
