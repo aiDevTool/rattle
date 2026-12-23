@@ -74,6 +74,25 @@ class RattleUnresolvedCorpusTest : BasePlatformTestCase() {
         }
     }
 
+    /** The compiler and its tools are Rattle code that builds, so no value of theirs is left unused. */
+    fun `test the compiler's own code leaves no linear value`() {
+        val root = Corpus.root?.resolve("rattle")?.takeIf { it.isDirectory } ?: return println("No corpus: skipped")
+        val files = ArrayList<PsiFile>()
+        for (part in listOf("compiler", "tools")) {
+            // The compiler's tests hold code that it refuses.
+            files += root.resolve(part).walkTopDown().onEnter { it.name != "tests" }
+                .filter { it.isFile && it.extension == "rt" }.sortedBy { it.path }
+                .map { myFixture.addFileToProject("$part/${it.relativeTo(root.resolve(part)).path}", it.readText()) }
+        }
+        val rattle = files.filterIsInstance<RtFile>()
+        val started = System.currentTimeMillis()
+        val found = problems(ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection(), rattle)
+        println("RattleLinearValueInspection on the compiler: ${rattle.size} files, ${found.size} problems in ${System.currentTimeMillis() - started} ms")
+        found.take(40).forEach { println("  $it") }
+        assertTrue(rattle.size > 500)
+        assertEquals(found.take(5).toString(), 0, found.size)
+    }
+
     /** The compiler refuses a file with a forbidden character, so the code that it accepts has none. */
     fun `test Rattle's code has no forbidden character`() {
         val sources = Corpus.rattleFiles

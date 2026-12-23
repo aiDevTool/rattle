@@ -31,10 +31,10 @@ class RattleTypeInspectionsTest : BasePlatformTestCase() {
         """
         struct Canvas;
         impl Canvas { fn line(&self, from: u8, to: u8) {} fn new() -> Canvas { Canvas } }
-        fn f(c: Canvas) {
+        fn f(c: &Canvas) {
             c.line(1, 2);
             c.line<error descr="The method 'line' takes 2 arguments, and 1 is given">(1)</error>;
-            Canvas::line(&c, 1, 2);
+            Canvas::line(c, 1, 2);
             Canvas::line<error descr="The function 'line' takes 3 arguments, and 2 are given">(1, 2)</error>;
             Canvas::new<error descr="The function 'new' takes 0 arguments, and 1 is given">(1)</error>;
         }
@@ -140,6 +140,120 @@ class RattleTypeInspectionsTest : BasePlatformTestCase() {
             let Ticket { number } = make();
             let _ = make();
             let n = 1u8;
+        }
+        """,
+    )
+
+    private fun left(name: String, type: String) =
+        "<warning descr=\"The value of '$name' is not used up on every path: its type '$type' is linear, since it has no 'Drop'\">$name</warning>"
+
+    private val tickets = """
+        struct Ticket { number: u8 }
+        impl Ticket {
+            fn number(&self) -> u8 { self.number }
+            fn spend(self) { let Ticket { number: _ } = self; }
+        }
+        fn make() -> Ticket { Ticket { number: 1 } }
+        fn take(ticket: Ticket) { let Ticket { number: _ } = ticket; }
+        fn look(ticket: &Ticket) {}
+    """
+
+    fun `test a linear value that one branch leaves`() = check(
+        tickets + """
+        fn f(flag: bool) {
+            let ${left("ticket", "Ticket")} = make();
+            if flag {
+                take(ticket);
+            }
+        }
+        fn g(flag: bool, ${left("given", "Ticket")}: Ticket) {
+            match flag {
+                true => take(given),
+                false => {}
+            }
+        }
+        """,
+    )
+
+    fun `test a linear value that is only borrowed`() = check(
+        tickets + """
+        fn f() {
+            let ${left("ticket", "Ticket")} = make();
+            look(&ticket);
+            ticket.number();
+            let n = (&ticket).number;
+        }
+        """,
+    )
+
+    fun `test nothing for a value that every path uses up`() = check(
+        tickets + """
+        fn f(flag: bool, other: Option<u8>) -> u8 {
+            let ticket = make();
+            look(&ticket);
+            if flag {
+                take(ticket);
+            } else if other.is_some() {
+                ticket.spend();
+            } else {
+                let Ticket { number: _ } = ticket;
+            }
+            let second = make();
+            match other {
+                Some(n) => { take(second); n }
+                None => { second.spend(); 0 }
+            }
+        }
+        fn g(flag: bool, given: Ticket) -> Ticket {
+            if flag {
+                return given;
+            }
+            given
+        }
+        fn h(flag: bool, given: Ticket) {
+            if flag {
+                panic!("no");
+            } else {
+                take(given)
+            }
+        }
+        """,
+    )
+
+    fun `test nothing where the flow is not followed`() = check(
+        tickets + """
+        struct Pair { first: Ticket, count: u8 }
+        fn f(flag: bool, tickets: [u8; 2]) {
+            let in_loop = make();
+            for _ in tickets {
+                if flag { take(in_loop); }
+            }
+            let in_closure = make();
+            let run = || look(&in_closure);
+            let in_macro = make();
+            show!(in_macro);
+            let in_field = make();
+            let pair = Pair { first: in_field, count: 1 };
+            let Pair { first, count: _ } = pair;
+            if flag && first.number > 1 {}
+            let hidden = make();
+            look(&hidden);
+            let hidden = 1u8;
+        }
+        """,
+    )
+
+    fun `test nothing for a type of the Rust dialect, which can be dropped`() = check(
+        """
+        #![dialect(Rust)]
+        struct Ticket { number: u8 }
+        mod inner { pub struct Stub; }
+        fn make() -> Ticket { Ticket { number: 1 } }
+        fn look(ticket: &Ticket) {}
+        fn f(stub: inner::Stub) {
+            let ticket = make();
+            look(&ticket);
+            let unused = make();
         }
         """,
     )

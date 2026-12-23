@@ -41,10 +41,23 @@
   `cfg!`, `line!` and the like. So their calls have types, and their arguments are the code's.
 - A name in a format string, as the `count` of `println!("{count} left")`, is a reference to the variable:
   Go to Declaration, Find Usages and Rename reach it.
+- Reformat Code puts the spaces of a line as Rattle's own formatter does: `fn add ( a:u8 )->u8{a+b}`
+  becomes `fn add(a: u8) -> u8 { a + b }`. The rules are what that formatter did in every file of
+  Rattle's repository. A macro's tokens, a clause's text, and an item with a derive or
+  `#[rattlefmt::skip]` keep their spaces, as they do there. Line breaks stay as they are written.
+- The inspection of linear values follows the code's paths: it marks a value of a type with no `Drop`
+  that one branch of an `if` or one arm of a `match` uses up and another leaves, and one that is only
+  borrowed before its scope ends. It says nothing where it can't tell, as in a loop, a closure or a
+  macro's tokens.
 - A clause's view of more types, in completion, in the documentation and in the proof state: a `char` is a
   `ℕ`, a float a `Float`, `()` a `⊤`, a `&str` a `List ℕ`, and a tuple of up to twelve fields a product,
   `ℕ × Bool`. A type with an `impl Model` is the `Value` that it gives, with the type's arguments in it,
   and any other struct or enum is `types.NAME`. What a `&pin const` points to is `x.reference.now`.
+
+### Fixed
+
+- The inspection of linear values marked a value of a type that a module with `#![dialect(Rust)]`
+  declares. Every type of such a module, and of the modules below it, can be dropped.
 
 ### Changed
 

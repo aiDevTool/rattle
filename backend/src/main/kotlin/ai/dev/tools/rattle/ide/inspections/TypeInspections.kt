@@ -127,21 +127,45 @@ class RattleLinearValueInspection : LocalInspectionTool() {
                 val function = PsiTreeUtil.getParentOfType(element, RtFunction::class.java) ?: return
                 if (function.block == null || isInMacro(element)) return
                 val uses = words.getOrPut(function) { Words(function) }
-                if (uses.count(name) > 1 || uses.isInText(name)) return
+                if (uses.isInText(name)) return
                 if (!element.isDeclaration) return
+                val isNamedOnce = uses.count(name) <= 1
+                // Where the value lives: the rest of its block, or the function's body.
+                val scope = if (isNamedOnce) emptyList() else scopeOf(element, function) ?: return
                 val type = RtTyping.typeOfBinding(element) as? RtTy.Adt ?: return
                 if (!isLinear(type.item)) return
-                holder.registerProblem(
-                    identifier,
-                    "The value of '$name' is never used up: its type '${type.item.name}' is linear, since it has no 'Drop'",
-                )
+                if (isNamedOnce) {
+                    holder.registerProblem(
+                        identifier,
+                        "The value of '$name' is never used up: its type '${type.item.name}' is linear, since it has no 'Drop'",
+                    )
+                } else if (RattleLinearFlow(element, name).leavesIt(scope)) {
+                    holder.registerProblem(
+                        identifier,
+                        "The value of '$name' is not used up on every path: its type '${type.item.name}' is linear, since it has no 'Drop'",
+                    )
+                }
             }
+        }
+    }
+
+    /** The code that runs while the variable holds its value, for a parameter and for the variable of a plain `let`. */
+    private fun scopeOf(binding: RtBindingPat, function: RtFunction): List<PsiElement>? {
+        val parent = binding.parent ?: return null
+        return when (parent.node.elementType) {
+            RtElementTypes.VALUE_PARAMETER -> if (parent.parent?.parent === function) listOfNotNull(function.block) else null
+            RtElementTypes.LET_STMT -> {
+                if (parent.parent?.node?.elementType !== RtElementTypes.BLOCK) return null
+                generateSequence(parent.nextSibling) { it.nextSibling }.filter { it.node.elementType !== com.intellij.psi.TokenType.WHITE_SPACE }.toList()
+            }
+            else -> null
         }
     }
 
     private fun isLinear(item: RtNamedElement): Boolean {
         if (item !is RtStructItem && item !is RtEnumItem) return false
         if (item.containingFile !is RtFile || isInMacro(item)) return false
+        if (isInRustDialect(item)) return false
         for (attribute in (item as RtItem).attributes) {
             val meta = attribute.meta as? RtMeta ?: continue
             // Any attribute that the plugin doesn't know may write the impl.
@@ -155,9 +179,175 @@ class RattleLinearValueInspection : LocalInspectionTool() {
         return RtImpls.of(item, RtResolveContext()).none { it.traitPath?.referenceName in DROPPING }
     }
 
+    /**
+     * In a module with `#![dialect(Rust)]`, every type that it declares can be dropped. The modules below
+     * such a module are in that dialect too.
+     */
+    private fun isInRustDialect(item: PsiElement): Boolean {
+        var module = ai.dev.tools.rattle.resolve.RtModules.containing(item)
+        var depth = 0
+        while (module != null && depth++ < 64) {
+            val holder = ai.dev.tools.rattle.resolve.RtModules.items(module) as? PsiElement
+            val attributes = PsiTreeUtil.getChildrenOfTypeAsList(holder, ai.dev.tools.rattle.psi.RtAttribute::class.java)
+            if (attributes.any { it.isInner && it.attributeName == "dialect" }) return true
+            module = ai.dev.tools.rattle.resolve.RtModules.parent(module)
+        }
+        return false
+    }
+
     private companion object {
         val WORD = Regex("[A-Za-z_][A-Za-z_0-9]*")
         val DROPPING = setOf("Drop", "Copy")
         val KNOWN_ATTRIBUTES = setOf("derive", "derive_where", "total", "partial", "never_panics", "doc", "must_use", "repr", "allow", "cfg")
+    }
+}
+
+/**
+ * Whether a variable's value may be left when its scope ends. It goes by the shape of the code: a value is
+ * used up where its name stands, unless it is only borrowed there; an `if` uses it up if both branches do,
+ * and a `match` if every arm does. Where that can't be told, as in a loop, a closure or a macro's tokens,
+ * nothing is said. A path that leaves the function or the loop is not looked at.
+ */
+private class RattleLinearFlow(val binding: RtBindingPat, val name: String) {
+    private var isUnknown = false
+    private var seen = 0
+
+    fun leavesIt(scope: List<PsiElement>): Boolean {
+        var isUsedUp = false
+        var named = 0
+        for (element in scope) {
+            named += com.intellij.psi.SyntaxTraverser.astTraverser(element.node)
+                .count { it.firstChildNode == null && it.elementType === RtTokens.IDENTIFIER && it.text == name }
+            if (usesUp(element)) isUsedUp = true
+        }
+        // A name that was not understood, as one in a struct's short field or a variable that hides this one.
+        return !isUsedUp && !isUnknown && seen == named
+    }
+
+    private fun children(element: PsiElement): List<PsiElement> =
+        generateSequence(element.firstChild) { it.nextSibling }.filter { it.firstChild != null || it.node.elementType === RtElementTypes.PATH_EXPR }.toList()
+
+    private fun mentions(element: PsiElement): Boolean = element.textContains(name[0]) && com.intellij.psi.SyntaxTraverser.astTraverser(element.node)
+        .any { it.firstChildNode == null && it.elementType === RtTokens.IDENTIFIER && it.text == name }
+
+    private fun anyChild(element: PsiElement): Boolean {
+        var found = false
+        for (child in children(element)) if (usesUp(child)) found = true
+        return found
+    }
+
+    /** Whether the value is surely gone once the element has run, or the element never ends. */
+    private fun usesUp(element: PsiElement): Boolean {
+        val node = element.node
+        when (node.elementType) {
+            RtElementTypes.PATH_EXPR -> {
+                val path = PsiTreeUtil.getChildOfType(element, RtPath::class.java) ?: return false
+                if (path.qualifier != null || path.referenceName != name) return false
+                if (RtPathResolver.resolve(path).none { it === binding }) return false
+                seen++
+                return isMoved(element)
+            }
+            RtElementTypes.TOKEN_TREE, RtElementTypes.ANTT_BLOCK, RtElementTypes.LAMBDA_EXPR, RtElementTypes.MACRO_RULES -> {
+                if (mentions(element)) isUnknown = true
+                return false
+            }
+            RtElementTypes.WHILE_EXPR, RtElementTypes.LOOP_EXPR, RtElementTypes.FOR_EXPR -> {
+                // The body may run many times, or never. What the loop is over is run once.
+                var found = false
+                for (child in children(element)) {
+                    if (child.node.elementType === RtElementTypes.BLOCK) {
+                        if (mentions(child)) isUnknown = true
+                    } else if (usesUp(child)) {
+                        found = true
+                    }
+                }
+                return found
+            }
+            RtElementTypes.IF_EXPR -> {
+                var condition = false
+                var then: Boolean? = null
+                var otherwise = false
+                for (child in children(element)) {
+                    when (child.node.elementType) {
+                        RtElementTypes.BLOCK -> then = usesUp(child)
+                        RtElementTypes.ELSE_BRANCH -> otherwise = anyChild(child)
+                        else -> if (usesUp(child)) condition = true
+                    }
+                }
+                return condition || (then == true && otherwise)
+            }
+            RtElementTypes.MATCH_EXPR -> {
+                var matched = false
+                var arms = 0
+                var used = 0
+                for (child in children(element)) {
+                    if (child.node.elementType === RtElementTypes.MATCH_BODY) {
+                        for (arm in children(child)) {
+                            if (arm.node.elementType !== RtElementTypes.MATCH_ARM) continue
+                            arms++
+                            if (anyChild(arm)) used++
+                        }
+                    } else if (usesUp(child)) {
+                        matched = true
+                    }
+                }
+                return matched || (arms > 0 && used == arms)
+            }
+            RtElementTypes.BINARY_EXPR -> {
+                val isLazy = node.findChildByType(RtTokens.AND_AND) != null || node.findChildByType(RtTokens.OR_OR) != null
+                val sides = children(element)
+                val results = sides.map(::usesUp)
+                // The right side of `&&` and of `||` may not run.
+                return if (isLazy) results.firstOrNull() == true else results.any { it }
+            }
+            RtElementTypes.LET_ELSE -> {
+                anyChild(element)
+                return false
+            }
+            RtElementTypes.RETURN_EXPR, RtElementTypes.BREAK_EXPR, RtElementTypes.CONTINUE_EXPR -> {
+                anyChild(element)
+                return true
+            }
+            RtElementTypes.MACRO_EXPR, RtElementTypes.MACRO_CALL -> {
+                val called = PsiTreeUtil.getChildOfType(element, RtPath::class.java)?.referenceName
+                val found = anyChild(element)
+                return found || called in NEVER_END
+            }
+            else -> {
+                if (RtElementTypes.ITEMS.contains(node.elementType)) {
+                    if (mentions(element)) isUnknown = true
+                    return false
+                }
+                return anyChild(element)
+            }
+        }
+    }
+
+    /** Whether the name's place takes the value, and doesn't only borrow it. */
+    private fun isMoved(expression: PsiElement): Boolean {
+        var place = expression
+        var parent = place.parent ?: return true
+        // `(x)`, and `x.field` or `x[i]`, which is a part of the value.
+        while (true) {
+            val type = parent.node.elementType
+            val isPart = (type === RtElementTypes.FIELD_EXPR || type === RtElementTypes.INDEX_EXPR) && parent.firstChild === place
+            if (type !== RtElementTypes.PAREN_EXPR && !isPart) break
+            place = parent
+            parent = place.parent ?: return true
+        }
+        return when (parent.node.elementType) {
+            RtElementTypes.REF_EXPR -> false
+            RtElementTypes.METHOD_CALL_EXPR -> {
+                if (parent.firstChild !== place) return true
+                val methods = RtTyping.methodOf(parent).mapNotNull { it.element as? RtFunction }
+                // A method that is not found may take the value.
+                methods.isEmpty() || methods.any { (it.selfParameter as? ai.dev.tools.rattle.psi.RtSelfParameter)?.isReference != true }
+            }
+            else -> true
+        }
+    }
+
+    private companion object {
+        val NEVER_END = setOf("panic", "unreachable", "todo", "unimplemented")
     }
 }
