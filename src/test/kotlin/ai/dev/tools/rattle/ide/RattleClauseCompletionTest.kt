@@ -284,7 +284,7 @@ class RattleClauseCompletionTest : BasePlatformTestCase() {
         val shown = typeTexts(
             """
             pub struct Vec<T> { first: T }
-            pub fn push(count: u8, shift: i32, items: &mut Vec<u8>, all: &[u16], other: char)
+            pub fn push(count: u8, shift: i32, items: &mut Vec<u8>, all: &[u16], other: *const u8)
                 requires { <caret> }
             {}
             """,

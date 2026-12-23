@@ -251,7 +251,7 @@ class RattleDocumentationTest : BasePlatformTestCase() {
     // What a clause sees
 
     fun `test a parameter's view in a clause`() {
-        val code = "pub struct Vec<T> { first: T }\nfn push(count: u8, items: &mut Vec<i64>, seen: &[bool], other: char) {}"
+        val code = "pub struct Vec<T> { first: T }\nfn push(count: u8, items: &mut Vec<i64>, seen: &[bool], other: *const u8) {}"
         assertTrue(doc(code, "count"), "In a clause:" in doc(code, "count") && "<code>count : ℕ</code>" in doc(code, "count"))
         assertTrue(doc(code, "items"), "<code>items.old, items.new : List ℤ</code>" in doc(code, "items"))
         assertTrue(doc(code, "seen"), "<code>seen.now : List Bool</code>" in doc(code, "seen"))

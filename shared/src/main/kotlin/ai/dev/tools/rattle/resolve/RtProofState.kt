@@ -150,6 +150,10 @@ object RtProofState {
 
     private fun step(point: Point, name: String, place: PsiElement, context: RtResolveContext): Point? {
         val type = point.type ?: return null
+        // A `&pin const` holds the plain reference, as its `reference`.
+        if (type is RtTy.Ref && type.isPinned && !type.isMutable && name == RtClauseView.REFERENCE) {
+            return typed(emptyList(), RtTy.Ref(type.inner), place, context)
+        }
         if (type is RtTy.Ref && name in RtClauseView.suffixes(type)) return typed(emptyList(), type.inner, place, context)
         if (name in VIEWS && type is RtTy.Ref) return null
         val field = RtTyping.fields(type, place, context).firstOrNull { it.name == name && it.element != null } ?: return null

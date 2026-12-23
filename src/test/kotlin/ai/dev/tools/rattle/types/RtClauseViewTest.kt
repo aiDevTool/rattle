@@ -6,7 +6,9 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
 /** How a clause sees a variable of each type that the language's reference speaks of. */
 class RtClauseViewTest : BasePlatformTestCase() {
-    private val types = "pub struct Vec<T> { first: T }\npub enum Option<T> { None, Some(T) }\npub struct Slot<T> { held: T }\npub struct Point { x: u8 }\n"
+    private val types = "pub struct Vec<T> { first: T }\npub enum Option<T> { None, Some(T) }\npub struct Slot<T> { held: T }\npub struct Point { x: u8 }\npub struct Pair<A, B> { a: A, b: B }\n" +
+        "pub struct Text { bytes: Vec<u8> }\nimpl Model for Text { ghost Value = { List ℕ }; }\n" +
+        "pub struct Ring<T, N> { slots: Vec<T>, n: N }\nimpl<N, T> Model for Ring<T, N> {\n    ghost Value = { specs.ring.Ring T N };\n}\n"
 
     private fun seen(type: String, generics: String = ""): String? {
         myFixture.configureByText("lib.rt", types + "fn f$generics(it: $type) {}")
@@ -40,16 +42,50 @@ class RtClauseViewTest : BasePlatformTestCase() {
         assertEquals("it.old, it.new : List ℕ", seen("&mut [u8]"))
     }
 
-    fun `test a reference to a type that the reference says nothing of`() {
-        assertEquals("it.now", seen("&Point"))
-        assertEquals("it.old, it.new", seen("&mut Point"))
+    fun `test a pinned reference`() {
+        assertEquals("it.reference.now : ℕ", seen("&pin const u8"))
+        assertNull(seen("&pin mut u8"))
+    }
+
+    fun `test a type of the crate`() {
+        assertEquals("it : types.Point", seen("Point"))
+        assertEquals("it.now : types.Point", seen("&Point"))
+        assertEquals("it.old, it.new : types.Point", seen("&mut Point"))
+        assertEquals("it : List types.Point", seen("Vec<Point>"))
+        assertEquals("it : types.Pair ℕ (List ℤ)", seen("Pair<u8, Vec<i8>>"))
+    }
+
+    fun `test a type in a module`() {
+        myFixture.configureByText("lib.rt", "mod shapes { pub struct Round; }\nfn f(it: shapes::Round) {}")
+        val variable = PsiTreeUtil.findChildrenOfType(myFixture.file, RtBindingPat::class.java).first { it.name == "it" }
+        assertEquals("it : types.shapes-Round", RtClauseView.ofVariable(RtTyping.typeOfBinding(variable)).render("it"))
+    }
+
+    fun `test a type with a model`() {
+        assertEquals("it : List ℕ", seen("Text"))
+        assertEquals("it : specs.ring.Ring (List ℕ) ℤ", seen("Ring<Vec<u8>, i8>"))
+        assertEquals("it.now : specs.ring.Ring T ℕ", seen("&Ring<T, char>", "<T>"))
+    }
+
+    fun `test scalars`() {
+        assertEquals("it : ℕ", seen("char"))
+        assertEquals("it : Float", seen("f64"))
+        assertEquals("it : ⊤", seen("()"))
+        assertEquals("it.now : List ℕ", seen("&str"))
+    }
+
+    fun `test tuples`() {
+        assertEquals("it : ℕ × ℕ", seen("(u8, u8)"))
+        assertEquals("it : ℕ × (List ℤ) × Bool", seen("(u8, Vec<i8>, bool)"))
+        assertEquals("it : (ℕ × ℕ) × ℤ", seen("((u8, u8), i8)"))
+        assertEquals("it : ℕ", seen("(u8,)"))
+        assertEquals("it : List (ℕ × Bool)", seen("Vec<(u8, bool)>"))
+        assertNull(seen("(u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8)"))
     }
 
     fun `test nothing is said of the other types`() {
-        assertNull(seen("Point"))
-        assertNull(seen("char"))
-        assertNull(seen("(u8, u8)"))
-        assertNull(seen("Vec<Point>"))
-        assertNull(seen("f64"))
+        assertNull(seen("*const u8"))
+        assertNull(seen("fn(u8) -> u8"))
+        assertNull(seen("Vec<*const u8>"))
     }
 }
