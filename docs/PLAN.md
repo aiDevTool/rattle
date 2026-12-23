@@ -258,6 +258,11 @@ Expansion, интеншен «Expand NAME!». На библиотеке Rattle: 
 - Дубликаты — модуль `rattle.duplicates` (грузится при `intellij.platform.duplicatesDetector`, то есть в платных
   IDE): `RattleDuplicateScope` по образцу `RsDuplicateScope`. Не сделано: одинаковость `a + b` и `b + a`.
 
+- Structural Search — модуль `rattle.structuralsearch` (грузится при `intellij.platform.structuralSearch`):
+  `RattleStructuralSearchProfile` на общем `StructuralSearchProfileBase` платформы — поиск и замена, в отличие от
+  Rust-плагина, где только поиск по структурам/типам/константам. Шаблон читается как элементы файла, иначе как тело
+  функции. Не сделано: переменная на месте элемента (`impl T for U { $members$ }` не разбирается), фильтры по типу.
+
 ### Чего не будет (нет в языке/тулчейне)
 
 Cargo и crates.io, отладчик и профайлер (у исполняемых файлов нет debug info), покрытие, Valgrind, REPL,

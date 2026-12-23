@@ -15,6 +15,11 @@
 - Duplicates: the inspection "Duplicated code fragment" reads Rattle's code, in the IDEs that have it.
   Comments and commas don't count, and Settings | Editor | Duplicates say whether literals, variables'
   names, and the names of fields and of what is called make two fragments differ.
+- Search Structurally and Replace Structurally for Rattle, in the IDEs that have them. A template is code
+  with variables: `$value$.unwrap()`, `let $name$ = $value$;`, `struct $Name$ { '_fields* }`,
+  `fn $name$('_parameters*) requires { $condition$ } { '_statements* }`. A variable stands for a name, an
+  expression, a type, a pattern or all the text of a clause, and with a count for several arguments,
+  fields or statements. Eight templates come with the plugin.
 
 ## [0.7.1] - 2026-12-23
 

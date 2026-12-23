@@ -157,5 +157,6 @@
         <module name="rattle.backend"/>
         <module name="rattle.copyright"/>
         <module name="rattle.duplicates"/>
+        <module name="rattle.structuralsearch"/>
     </content>
 </idea-plugin>
