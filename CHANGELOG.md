@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-24
+
 ### Added
 
 - A `.rs` file of a crate of Rattle is in the Rust dialect and can't have a contract or ghost code. Each

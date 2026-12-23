@@ -266,7 +266,7 @@ Expansion, интеншен «Expand NAME!». На библиотеке Rattle: 
   `UpdateAnyFileCopyright` для обоих типов файлов, как у Rust-плагина.
 
 - Дубликаты — модуль `rattle.duplicates` (грузится при `intellij.platform.duplicatesDetector`, то есть в платных
-  IDE): `RattleDuplicateScope` по образцу `RsDuplicateScope`. Не сделано: одинаковость `a + b` и `b + a`.
+  IDE): `RattleDuplicateScope` по образцу `RsDuplicateScope`. Одинаковость `a + b` и `b + a` не делается: `CommonDuplicateScope` сравнивает лёгкое дерево без типов и не даёт переставлять операнды, а `+` в Rattle — `Add` любого типа, где перестановка меняет и смысл, и порядок вычисления.
 
 - Structural Search — модуль `rattle.structuralsearch` (грузится при `intellij.platform.structuralSearch`):
   `RattleStructuralSearchProfile` на общем `StructuralSearchProfileBase` платформы — поиск и замена, в отличие от

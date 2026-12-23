@@ -36,6 +36,25 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.8.0</h3>
+        <ul>
+            <li>Macros run as the compiler runs them: names of a macro's rules are kept apart from the names
+                around the call, <code>#[derive(Name)]</code> runs the macro's <code>derive()</code> rule,
+                and <code>format_args!</code>, <code>println!</code>, <code>stringify!</code> and the other
+                built-in macros are expanded; names among a macro's arguments and in a format string are
+                references</li>
+            <li>Search and Replace Structurally, Update Copyright and "Duplicated code fragment" for
+                Rattle, in the IDEs that have them</li>
+            <li>Reformat Code puts the spaces of a line as Rattle's own formatter does</li>
+            <li>The inspection of linear values follows the code's paths: a value that one branch uses up
+                and another leaves is marked</li>
+            <li>Move (F6) takes a <code>macro_rules!</code>, and a module with its file</li>
+            <li>A <code>.rs</code> file of a crate is in the Rust dialect: contracts and ghost code in it
+                are marked, with a fix</li>
+            <li>A clause's view of chars, floats, tuples, strings and the crate's own types</li>
+            <li>In Remote Development typing is answered by the client; the plugin's messages are in
+                bundles and can be translated</li>
+        </ul>
         <h3>0.7.1</h3>
         <ul>
             <li>A number with no suffix has the type that the code around it asks for; a variable that holds

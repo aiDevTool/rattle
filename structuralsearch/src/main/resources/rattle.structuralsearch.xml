@@ -1,5 +1,7 @@
 <idea-plugin>
     <dependencies>
+        <!-- The module is a part of this plugin of the platform: named too, for the verifier to find its classes. -->
+        <plugin id="intellij.structuralSearch.plugin"/>
         <module name="intellij.platform.structuralSearch"/>
         <module name="rattle.shared"/>
         <module name="rattle.backend"/>
