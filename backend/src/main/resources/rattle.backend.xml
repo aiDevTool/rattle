@@ -137,6 +137,9 @@
         <localInspection language="Rattle" shortName="RattleLinearValue" bundle="messages.RattleBundle" key="inspection.RattleLinearValue.name" groupName="Rattle"
                          enabledByDefault="true" level="WARNING"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleLinearValueInspection"/>
+        <localInspection language="Rattle" shortName="RattleCompileError" bundle="messages.RattleBundle" key="inspection.RattleCompileError.name" groupName="Rattle"
+                         enabledByDefault="true" level="ERROR"
+                         implementationClass="ai.dev.tools.rattle.ide.inspections.RattleCompileErrorInspection"/>
         <localInspection shortName="RattleRustFileContract" bundle="messages.RattleBundle" key="inspection.RattleRustFileContract.name" groupName="Rattle"
                          enabledByDefault="true" level="ERROR"
                          implementationClass="ai.dev.tools.rattle.ide.inspections.RattleRustFileContractInspection"/>

@@ -216,7 +216,8 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
      */
     fun expand(arguments: List<RtTokenTree>, crate: String = "crate"): List<RtToken>? = expand(rules, arguments, crate)
 
-    private fun expand(rules: List<Rule>, arguments: List<RtTokenTree>, crate: String): List<RtToken>? {
+    /** The first rule that takes the input, with what its variables took. */
+    private fun fitting(rules: List<Rule>, arguments: List<RtTokenTree>): Pair<Rule, Map<String, Binding>>? {
         for (rule in rules) {
             val matcher = Matcher()
             val matched = try {
@@ -230,18 +231,36 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
             if (!matched) continue
             val bindings = HashMap<String, Binding>()
             matcher.build(bindings)
-            val out = ArrayList<RtToken>()
-            return try {
-                if (rule.isBuiltIn) return BuiltIn(rule, bindings, crate).write()
-                Transcriber(crate, out).write(rule.body, bindings)
-                out
-            } catch (e: RtMacroFailure) {
-                null
-            } catch (e: StackOverflowError) {
-                null
-            }
+            return rule to bindings
         }
         return null
+    }
+
+    private fun expand(rules: List<Rule>, arguments: List<RtTokenTree>, crate: String): List<RtToken>? {
+        val (rule, bindings) = fitting(rules, arguments) ?: return null
+        val out = ArrayList<RtToken>()
+        return try {
+            if (rule.isBuiltIn) return BuiltIn(rule, bindings, crate).write()
+            Transcriber(crate, out).write(rule.body, bindings)
+            out
+        } catch (e: RtMacroFailure) {
+            null
+        } catch (e: StackOverflowError) {
+            null
+        }
+    }
+
+    /**
+     * What a call with these [arguments] asks the compiler to refuse it with, if the rule that takes them is
+     * `builtin # compile_error`: the text of its message, or all that was given if that is no plain text.
+     */
+    fun requestedError(arguments: List<RtTokenTree>): String? {
+        val (rule, _) = fitting(rules, arguments) ?: return null
+        if (!rule.isBuiltIn || (rule.body.getOrNull(2) as? OToken)?.token?.text != "compile_error") return null
+        val first = arguments.firstOrNull()
+        val text = (first as? RtToken)?.takeIf { it.type === RtTokens.STRING_LITERAL }?.text
+        if (text != null && text.length >= 2 && text.startsWith("\"") && text.endsWith("\"")) return text.substring(1, text.length - 1)
+        return RtMacroTokens.render(RtMacroTokens.flatten(arguments))
     }
 
     companion object {
@@ -389,9 +408,176 @@ class RtMacroDefinition private constructor(private val rules: List<Rule>, priva
                 "pin" -> quoted("&pin mut (") + RtMacroTokens.flatten(first.singleOrNull()?.trees ?: return null) + quoted(")")
                 "option_env" -> quoted("$M::<&'static str>::None")
                 "format_args", "format_value", "format_args_nl", "print", "print_nl", "check_format" -> format(first.singleOrNull() ?: return null, values(1))
-                // `compile_error`, a derive of `Debug`, whose impl is known without its text, and the lists of tests.
+                // The tests are those of a build, which is not here: the list is empty.
+                "with_tests", "with_io_tests" -> RtMacroTokens.flatten(first.singleOrNull()?.trees ?: return null) + quoted("! { }")
+                "derive_debug" -> debug(first.singleOrNull()?.trees ?: return null)
+                // `compile_error` writes nothing: see [RtMacroDefinition.requestedError].
                 else -> null
             }
+        }
+
+        /** Splits at the commas that are in no `<..>`. */
+        private fun parts(trees: List<RtTokenTree>): List<List<RtTokenTree>> {
+            val found = ArrayList<List<RtTokenTree>>()
+            var part = ArrayList<RtTokenTree>()
+            var depth = 0
+            for ((index, tree) in trees.withIndex()) {
+                val text = (tree as? RtToken)?.text
+                // The `>` of `->` and of `=>` closes nothing.
+                val before = (trees.getOrNull(index - 1) as? RtToken)?.text
+                when {
+                    text == "<" || text == "<<" -> depth += text.length
+                    (text == ">" || text == ">>") && before != "-" && before != "=" -> depth = maxOf(0, depth - text.length)
+                }
+                if (text == "," && depth == 0) {
+                    found += part
+                    part = ArrayList()
+                } else {
+                    part += tree
+                }
+            }
+            if (part.isNotEmpty()) found += part
+            return found
+        }
+
+        /** A field, a variant or a parameter without its attributes and its `pub`. */
+        private fun bare(part: List<RtTokenTree>): List<RtTokenTree> {
+            var index = 0
+            while (index < part.size) {
+                val text = (part[index] as? RtToken)?.text
+                index += when {
+                    text == "#" && part.getOrNull(index + 1) is RtTokenGroup -> 2
+                    text == "pub" && (part.getOrNull(index + 1) as? RtTokenGroup)?.open?.text == "(" -> 2
+                    text == "pub" -> 1
+                    else -> break
+                }
+            }
+            return part.drop(index)
+        }
+
+        /** The arm of the `match` for a struct or a variant with these fields, as `arm` of the compiler's `built_in/debug.rt`. */
+        private fun arm(path: String, name: String, fields: RtTokenGroup?): String {
+            val shown = name.removePrefix("r#")
+            val alone = "return __formatter.write_str(\"$shown\")"
+            if (fields == null) return "$path {} => $alone,"
+            val isNamed = fields.open.text == "{"
+            val (open, close) = if (isNamed) "{" to "}" else "(" to ")"
+            val patterns = StringBuilder()
+            val calls = StringBuilder()
+            val rest = StringBuilder()
+            for ((index, written) in parts(fields.children).withIndex()) {
+                val field = bare(written)
+                val label = if (isNamed) (field.firstOrNull() as? RtToken)?.text ?: continue else ""
+                if (field.isEmpty()) continue
+                if (rest.isEmpty()) {
+                    rest.append("$M::derived::first(__formatter, \"$shown\"")
+                } else {
+                    calls.append("$M::derived::next(")
+                    rest.append(", __formatter")
+                }
+                patterns.append(if (isNamed) "$label: " else "").append("__field_$index, ")
+                rest.append(", \"${label.removePrefix("r#")}\", __field_$index)")
+            }
+            if (rest.isEmpty()) return "$path$open$close => $alone,"
+            return "$path$open $patterns$close => return $M::derived::last($calls$rest, __formatter, $isNamed),"
+        }
+
+        /**
+         * `#[derive(Debug)]`, as the compiler's `built_in/debug.rt` writes it: an impl whose `fmt` has an arm
+         * for the struct or for each variant. Each type parameter is to be `Debug`, and so is each `T::Item`
+         * that a field names.
+         */
+        private fun debug(item: List<RtTokenTree>): List<RtToken>? {
+            val word = item.indexOfFirst { it is RtToken && (it.text == "struct" || it.text == "enum") }
+            val name = (item.getOrNull(word + 1) as? RtToken)?.takeIf { word >= 0 && it.type === RtTokens.IDENTIFIER } ?: return null
+            val isEnum = (item[word] as RtToken).text == "enum"
+            var index = word + 2
+
+            // The type's parameters, which the impl has without their defaults.
+            val generics = ArrayList<RtTokenTree>()
+            if ((item.getOrNull(index) as? RtToken)?.text == "<") {
+                var depth = 0
+                while (index < item.size) {
+                    val tree = item[index]
+                    val text = (tree as? RtToken)?.text
+                    val before = (item.getOrNull(index - 1) as? RtToken)?.text
+                    val opens = text == "<" || text == "<<"
+                    val closes = (text == ">" || text == ">>") && before != "-" && before != "="
+                    if (opens) depth += text!!.length
+                    if (closes) depth -= text!!.length
+                    index++
+                    if (depth <= 0) {
+                        // `>>` ends a parameter's own list too.
+                        if (text == ">>") generics += RtMacroTokens.lex(">")
+                        break
+                    }
+                    if (!(opens && depth == text!!.length)) generics += tree
+                }
+            }
+            val parameters = StringBuilder()
+            val arguments = StringBuilder()
+            val bounds = StringBuilder()
+            val typeParameters = ArrayList<String>()
+            for (written in parts(generics)) {
+                val parameter = bare(written)
+                val first = (parameter.firstOrNull() as? RtToken) ?: continue
+                val isConst = first.text == "const"
+                val named = (if (isConst) parameter.getOrNull(1) as? RtToken else first)?.text ?: continue
+                val default = parameter.indexOfFirst { it is RtToken && it.text == "=" }
+                parameters.append(RtMacroTokens.render(RtMacroTokens.flatten(if (default < 0) parameter else parameter.take(default)))).append(", ")
+                arguments.append(named).append(", ")
+                if (!isConst && first.type === RtTokens.IDENTIFIER) {
+                    typeParameters += named
+                    bounds.append("$named: $M::Debug, ")
+                }
+            }
+
+            // The last tree is the fields, the variants or a semicolon; a `where` before it is the type's.
+            val last = item.lastOrNull()
+            val body = last as? RtTokenGroup ?: item.subList(minOf(index, item.size), item.size)
+                .takeWhile { (it as? RtToken)?.text != "where" }.firstOrNull { it is RtTokenGroup && it.open.text == "(" } as? RtTokenGroup
+            val predicates = ArrayList<RtTokenTree>()
+            var isInside = false
+            for (position in index until item.size - 1) {
+                val tree = item[position]
+                val text = (tree as? RtToken)?.text
+                isInside = isInside || (text == "logic" && (item.getOrNull(position + 1) as? RtToken)?.type === RtTokens.IDENTIFIER)
+                if (isInside && tree !== body) predicates += tree
+                isInside = isInside || text == "where"
+            }
+
+            val arms = StringBuilder()
+            val fields = ArrayList<RtTokenTree>()
+            if (isEnum) {
+                for (written in parts((last as? RtTokenGroup)?.children ?: return null)) {
+                    val variant = bare(written)
+                    val called = (variant.firstOrNull() as? RtToken)?.text ?: continue
+                    val group = variant.getOrNull(1) as? RtTokenGroup
+                    arms.append(arm("Self::$called", called, group)).append(" ")
+                    group?.let { fields += it.children }
+                }
+            } else {
+                arms.append(arm("Self", name.text, body))
+                body?.let { fields += it.children }
+            }
+
+            // `T::Item: Debug` for each `T::Item` in a field.
+            val projections = LinkedHashSet<String>()
+            val flat = RtMacroTokens.flatten(fields)
+            for ((position, token) in flat.withIndex()) {
+                if (token.text !in typeParameters || flat.getOrNull(position - 1)?.text == "::") continue
+                if (flat.getOrNull(position + 1)?.text != "::") continue
+                val member = flat.getOrNull(position + 2)?.takeIf { it.type === RtTokens.IDENTIFIER } ?: continue
+                projections += "${token.text}::${member.text}"
+            }
+            for (projection in projections) bounds.append("for<> $projection: $M::Debug, ")
+
+            val out = ArrayList<RtToken>()
+            quote("impl" + (if (parameters.isEmpty()) "" else "<$parameters>") + " $M::Debug for ${name.text}<$arguments> where $bounds", out)
+            out += RtMacroTokens.flatten(predicates)
+            val subject = if (arms.isEmpty()) "*self" else "self"
+            quote(" { fn fmt(&self, __formatter: &mut $M::Formatter<'_>) -> $M::Result { match $subject { $arms } } }", out)
+            return out
         }
 
         /** An argument after the format string. Its name is empty if it has only a position. */

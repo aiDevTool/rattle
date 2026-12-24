@@ -171,6 +171,55 @@ class RtMacroEngineTest : BasePlatformTestCase() {
         check(null, "(\$message:expr) => { builtin # compile_error };", "\"no\"")
     }
 
+    fun `test the built-in rule for the tests of a build`() {
+        check("run! { }", "(\$callback:ident) => { builtin # with_tests };", "run")
+        check("run! { }", "(\$callback:ident) => { builtin # with_io_tests };", "run")
+    }
+
+    fun `test what a compile_error asks for`() {
+        val definition = RtMacroDefinition.parse("macro_rules! m { (ok) => { 1 }; (\$message:expr \$(,)?) => { builtin # compile_error }; }")!!
+        assertEquals("no such thing", definition.requestedError(RtMacroTokens.read("\"no such thing\"")!!))
+        assertEquals("concat!(\"a\", \"b\")", definition.requestedError(RtMacroTokens.read("concat!(\"a\", \"b\")")!!))
+        assertNull(definition.requestedError(RtMacroTokens.read("ok")!!))
+    }
+
+    private fun debug(item: String): String? {
+        val definition = RtMacroDefinition.parse("macro_rules! Debug { derive() (\$item:item) => { builtin # derive_debug \$crate::fmt }; }")!!
+        return definition.derive(RtMacroTokens.read(item)!!, "::std")?.let { RtMacroTokens.render(it).replace(Regex("\\s+"), " ") }
+    }
+
+    /** The same tokens, whatever the spaces between them. */
+    private fun same(expected: String, actual: String?) = assertEquals(expected.replace(" ", ""), actual?.replace(" ", ""))
+
+    fun `test the built-in derive of Debug`() {
+        val fmt = "fn fmt(&self, __formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result"
+        same(
+            "impl ::std::fmt::Debug for Unit<> where { $fmt { match self { Self {} => return __formatter.write_str(\"Unit\"), } } }",
+            debug("pub struct Unit;"),
+        )
+        same(
+            "impl ::std::fmt::Debug for Point<> where { $fmt { match self { Self{ x: __field_0, y: __field_1, } => return " +
+                "::std::fmt::derived::last(::std::fmt::derived::next(::std::fmt::derived::first(__formatter, \"Point\", \"x\", __field_0), __formatter, \"y\", __field_1), __formatter, true), } } }",
+            debug("#[repr(C)] pub struct Point { pub x: u8, pub(crate) y: Map<u8, u8> }"),
+        )
+        same(
+            "impl<'a, T: Iterator, const N: usize, > ::std::fmt::Debug for Pair<'a, T, N, > where T: ::std::fmt::Debug, for<> T::Item: ::std::fmt::Debug, T: 'a " +
+                "{ $fmt { match self { Self( __field_0, __field_1, ) => return " +
+                "::std::fmt::derived::last(::std::fmt::derived::next(::std::fmt::derived::first(__formatter, \"Pair\", \"\", __field_0), __formatter, \"\", __field_1), __formatter, false), } } }",
+            debug("struct Pair<'a, T: Iterator = Empty, const N: usize>(&'a T::Item, [u8; N]) where T: 'a;"),
+        )
+        same(
+            "impl<T, > ::std::fmt::Debug for Shape<T, > where T: ::std::fmt::Debug, { $fmt { match self { " +
+                "Self::Dot {} => return __formatter.write_str(\"Dot\"), " +
+                "Self::Circle( __field_0, ) => return ::std::fmt::derived::last(::std::fmt::derived::first(__formatter, \"Circle\", \"\", __field_0), __formatter, false), " +
+                "Self::Square{ side: __field_0, } => return ::std::fmt::derived::last(::std::fmt::derived::first(__formatter, \"Square\", \"side\", __field_0), __formatter, true), " +
+                "Self::Empty() => return __formatter.write_str(\"Empty\"), } } }",
+            debug("enum Shape<T> { Dot, Circle(T), Square { side: T }, Empty() }"),
+        )
+        same("impl ::std::fmt::Debug for Never<> where { $fmt { match *self { } } }", debug("enum Never {}"))
+        assertNull(debug("fn f() {}"))
+    }
+
     fun `test a rule for a derive`() {
         val definition = RtMacroDefinition.parse("macro_rules! Named { derive() (struct \$n:ident;) => { impl \$n {} }; }")!!
         assertTrue(definition.derives)

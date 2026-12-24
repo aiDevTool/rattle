@@ -16,6 +16,7 @@ import ai.dev.tools.rattle.psi.RtExternBlock
 import ai.dev.tools.rattle.psi.RtFile
 import ai.dev.tools.rattle.psi.RtFunction
 import ai.dev.tools.rattle.psi.RtImplItem
+import ai.dev.tools.rattle.macros.RtMacroExpansions
 import ai.dev.tools.rattle.psi.RtItem
 import ai.dev.tools.rattle.psi.RtItemsOwner
 import ai.dev.tools.rattle.psi.RtMacroCall
@@ -359,5 +360,31 @@ class RattleForbiddenCharacterInspection : LocalInspectionTool() {
             0x2028, 0x2029 -> RattleBundle.message("inspections.a.line.break")
             else -> RattleBundle.message("inspections.a.mark.that.turns.the.texts.direction")
         }
+    }
+}
+
+/**
+ * A call that is a `compile_error!` or turns into one, which the compiler refuses with "this expands to a
+ * `compile_error!`". A macro has such a rule for the input that it doesn't take.
+ */
+class RattleCompileErrorInspection : LocalInspectionTool() {
+    override fun buildVisitor(holder: ProblemsHolder, isOnTheFly: Boolean): PsiElementVisitor {
+        if (holder.file !is RtFile) return PsiElementVisitor.EMPTY_VISITOR
+        return object : PsiElementVisitor() {
+            override fun visitElement(element: PsiElement) {
+                if (!RtMacroExpansions.isCall(element)) return
+                val message = RtMacroExpansions.requestedError(element) ?: return
+                // What is compiled only under a condition may be there to refuse the other case.
+                val isConditional = generateSequence(element) { it.parent }.takeWhile { it !is PsiFile }
+                    .any { item -> item is RtItem && item.attributes.any { it.attributeName in CONDITIONAL } }
+                if (isConditional) return
+                val at = PsiTreeUtil.getChildOfType(element, RtPath::class.java) ?: element
+                holder.registerProblem(at, RattleBundle.message("inspections.this.expands.to.a.compile.error", message), ProblemHighlightType.GENERIC_ERROR)
+            }
+        }
+    }
+
+    private companion object {
+        val CONDITIONAL = setOf("cfg", "cfg_attr", "target")
     }
 }

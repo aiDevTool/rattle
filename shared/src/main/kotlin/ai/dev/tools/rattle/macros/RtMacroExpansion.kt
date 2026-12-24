@@ -187,6 +187,32 @@ object RtMacroExpansions {
         }
     }
 
+    /**
+     * The message of the `compile_error!` that the call is or that it turns into, however deep, or null: the
+     * compiler refuses such a call ("this expands to a `compile_error!`").
+     */
+    fun requestedError(call: PsiElement): String? {
+        if (!isCall(call)) return null
+        return CachedValuesManager.getCachedValue(call) {
+            val message = RecursionManager.doPreventingRecursion(call, false) {
+                val rules = macroOf(call)
+                val own = rules?.let(::definitionOf)?.let { definition ->
+                    val (text, base) = arguments(call) ?: return@let null
+                    (RtMacroTokens.read(text, base)?.singleOrNull() as? RtTokenGroup)?.let { definition.requestedError(it.children) }
+                }
+                own ?: of(call)?.file?.let { file ->
+                    var found: String? = null
+                    PsiTreeUtil.processElements(file) { inner ->
+                        if (isCall(inner)) found = requestedError(inner)
+                        found == null
+                    }
+                    found
+                }
+            }
+            CachedValueProvider.Result.create(message, PsiModificationTracker.MODIFICATION_COUNT)
+        }
+    }
+
     /** What the call turns into, or null if it runs no macro of the code, or none of the macro's rules fits. */
     fun of(call: PsiElement): RtExpansion? {
         if (!isCall(call)) return null
