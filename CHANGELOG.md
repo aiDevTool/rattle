@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-24
+
 ### Added
 
 - Search Structurally: a variable stands for a member of an impl, a trait or a module, and for a field
