@@ -11,6 +11,7 @@ import ai.dev.tools.rattle.psi.RtMacroRules
 import ai.dev.tools.rattle.psi.RtModDecl
 import ai.dev.tools.rattle.psi.RtModItem
 import ai.dev.tools.rattle.psi.RtNamedElement
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
@@ -259,19 +260,66 @@ object RtCrates {
     /**
      * The files that may have an impl for a type called [name], or with [RtNamesIndex.TRAIT_IMPL] as
      * [kind] of a trait called so: those that the index knows by the name, and those with a call of a
-     * macro of another file whose rules have `impl` and that name.
+     * macro of another file that writes an impl with that name: see [implWriters].
      */
     fun implFiles(project: Project, kind: String, name: String): Collection<VirtualFile> {
         val found = LinkedHashSet(RtNamesIndex.files(project, kind + name))
-        for (definitions in RtNamesIndex.files(project, RtNamesIndex.IMPL_IN_MACRO + name)) {
-            val file = psi(project, definitions) ?: continue
-            for (macro in PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java) + RtMacroExpansions.writtenMacros(file)) {
-                val words = RtNamesIndex.words(macro)
-                if (!words.second || name !in words.first) continue
-                macro.name?.let { found += RtNamesIndex.files(project, RtNamesIndex.ITEM_CALL + it) }
+        for (macro in implWriters(project, name)) found += RtNamesIndex.files(project, RtNamesIndex.ITEM_CALL + macro)
+        return found
+    }
+
+    private fun macrosIn(file: RtFile): List<RtMacroRules> =
+        PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java) + RtMacroExpansions.writtenMacros(file)
+
+    /**
+     * The names of the macros whose call may write an impl with [name]: a macro whose rules have the name
+     * and `impl`, one whose rules give the name to a macro that writes an impl (`inner!(Card)`), and any
+     * macro whose rules call one of these, however deep.
+     */
+    private fun implWriters(project: Project, name: String): Set<String> {
+        if (DumbService.isDumb(project)) return emptySet()
+        val cache = CachedValuesManager.getManager(project).getCachedValue(project) {
+            CachedValueProvider.Result.create(
+                ConcurrentHashMap<String, Set<String>>(),
+                PsiModificationTracker.MODIFICATION_COUNT, VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS,
+            )
+        }
+        cache[name]?.let { return it }
+        // Whether a call of a macro of a name may write an impl at all.
+        val writes = HashMap<String, Boolean>()
+        fun writesImpl(macro: RtMacroRules): Boolean {
+            if (RtNamesIndex.words(macro).second) return true
+            return RtNamesIndex.calls(macro).any { called ->
+                writes[called] ?: run {
+                    // A macro that calls itself adds nothing to the answer.
+                    writes[called] = false
+                    val answer = RtNamesIndex.files(project, RtNamesIndex.MACRO + called)
+                        .any { file -> psi(project, file)?.let(::macrosIn).orEmpty().any { it.name == called && writesImpl(it) } }
+                    writes[called] = answer
+                    answer
+                }
             }
         }
-        return found
+        val writers = LinkedHashSet<String>()
+        val queue = ArrayDeque<String>()
+        for (definitions in RtNamesIndex.files(project, RtNamesIndex.IMPL_IN_MACRO + name)) {
+            for (macro in psi(project, definitions)?.let(::macrosIn).orEmpty()) {
+                val own = macro.name ?: continue
+                if (name in RtNamesIndex.words(macro).first && writesImpl(macro) && writers.add(own)) queue += own
+            }
+        }
+        // The impl is written where the outermost macro is called.
+        while (queue.isNotEmpty()) {
+            val inner = queue.removeFirst()
+            for (callers in RtNamesIndex.files(project, RtNamesIndex.CALL_IN_MACRO + inner)) {
+                for (macro in psi(project, callers)?.let(::macrosIn).orEmpty()) {
+                    val own = macro.name ?: continue
+                    if (inner in RtNamesIndex.calls(macro) && writers.add(own)) queue += own
+                }
+            }
+        }
+        cache[name] = writers
+        return writers
     }
 
     /** The impls of other files for a type called [name]. */

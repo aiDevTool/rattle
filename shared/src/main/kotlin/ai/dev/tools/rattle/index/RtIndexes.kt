@@ -45,7 +45,8 @@ import com.intellij.util.io.KeyDescriptor
  * among the items it keeps the names that the call has as `impl:` and `traitimpl:` too: who asks for the
  * impls of `u16` opens the file of `sized!(u16)`, runs its macros and takes the impls that are there.
  * The names in a rule itself, as the `Card` of `impl Card { .. }`, are found by `implinmacro:` and
- * `itemcall:`: see [ai.dev.tools.rattle.resolve.RtCrates.implFiles].
+ * `itemcall:`, and a macro whose rule calls another one by `callinmacro:`: see
+ * [ai.dev.tools.rattle.resolve.RtCrates.implFiles].
  */
 class RtNamesIndex : ScalarIndexExtension<String>() {
     override fun getName(): ID<String, Void> = NAME
@@ -77,9 +78,12 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
                             keys[MACRO + it] = null
                             keys[ITEM + it] = null
                         }
-                        // The names that a rule may write an impl with: `Card` of `impl Card { .. }`.
+                        // The names that a rule may write an impl with: `Card` of `impl Card { .. }`, and of
+                        // `inner!(Card)` too, since the impl may be what `inner` writes.
                         val words = words(element)
-                        if (words.second) for (word in words.first) keys[IMPL_IN_MACRO + word] = null
+                        val calls = calls(element)
+                        if (words.second || calls.isNotEmpty()) for (word in words.first) keys[IMPL_IN_MACRO + word] = null
+                        for (call in calls) keys[CALL_IN_MACRO + call] = null
                     }
                     is RtMacroCall -> {
                         val name = element.macroName
@@ -124,7 +128,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
 
     override fun getKeyDescriptor(): KeyDescriptor<String> = EnumeratorStringDescriptor.INSTANCE
 
-    override fun getVersion(): Int = 5
+    override fun getVersion(): Int = 6
 
     override fun getInputFilter(): FileBasedIndex.InputFilter = DefaultFileTypeSpecificInputFilter(RattleFileType)
 
@@ -143,8 +147,31 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
          */
         const val ITEM_CALL = "itemcall:"
 
-        /** `implinmacro:Card` for a macro whose rules have `impl` and the name `Card`. */
+        /**
+         * `implinmacro:Card` for a macro whose rules have the name `Card` and either `impl` or a call of a
+         * macro, which may be the one that writes the impl.
+         */
         const val IMPL_IN_MACRO = "implinmacro:"
+
+        /** `callinmacro:inner` for a macro whose rules call `inner!`. */
+        const val CALL_IN_MACRO = "callinmacro:"
+
+        /** The names of the macros that the tokens of a macro's rules call: `inner` of `inner!(..)`. */
+        fun calls(element: PsiElement): Set<String> {
+            val calls = LinkedHashSet<String>()
+            var name: String? = null
+            var afterDollar = false
+            PsiTreeUtil.processElements(element) { leaf ->
+                val type = leaf.node.elementType
+                if (leaf.firstChild == null && type !== com.intellij.psi.TokenType.WHITE_SPACE && type !in RtTokens.COMMENTS) {
+                    if (type === RtTokens.BANG) name?.let { calls += it }
+                    name = if (type === RtTokens.IDENTIFIER && !afterDollar) leaf.text else null
+                    afterDollar = type === RtTokens.DOLLAR
+                }
+                true
+            }
+            return calls
+        }
 
         /** The names in the tokens of a macro's rules or of a call, without `$variables`, and whether `impl` is among the tokens. */
         fun words(element: PsiElement): Pair<Set<String>, Boolean> {

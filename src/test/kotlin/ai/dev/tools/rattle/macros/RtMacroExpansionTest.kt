@@ -477,6 +477,47 @@ class RtMacroExpansionTest : BasePlatformTestCase() {
         assertTrue(found is RtFunction)
     }
 
+    fun `test a method from a macro that a rule of another macro calls`() {
+        val found = threeFiles(
+            """
+            pub struct Card { rank: u8 }
+            macro_rules! ranked { () => { impl Card { fn rank(&self) -> u8 { self.rank } } }; }
+            macro_rules! all { () => { ranked!(); }; }
+            macro_rules! everything { () => { all!(); }; }
+            """,
+            "use crate::macros::Card;\neverything!();",
+            "use crate::macros::Card;\nfn f(card: Card) { card.ra<caret>nk(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
+    fun `test a method from a macro that gets the type from a rule of another macro`() {
+        val found = threeFiles(
+            """
+            pub struct Card { rank: u8 }
+            macro_rules! ranked { (${'$'}t:ty) => { impl ${'$'}t { fn rank(&self) -> u8 { 1 } } }; }
+            macro_rules! cards { () => { ranked!(Card); }; }
+            """,
+            "use crate::macros::Card;\ncards!();",
+            "use crate::macros::Card;\nfn f(card: Card) { card.ra<caret>nk(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
+    fun `test macros that call each other and write no impl`() {
+        val found = threeFiles(
+            """
+            pub struct Card { rank: u8 }
+            impl Card { pub fn rank(&self) -> u8 { self.rank } }
+            macro_rules! ping { () => { pong!(Card); }; }
+            macro_rules! pong { (${'$'}t:ty) => { ping!(); }; }
+            """,
+            "fn g() {}",
+            "use crate::macros::Card;\nfn f(card: Card) { card.ra<caret>nk(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
     fun `test a macro that a macro of another file writes`() {
         myFixture.addFileToProject(
             "makers.rt",
