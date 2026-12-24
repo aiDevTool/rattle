@@ -38,6 +38,9 @@ object RtElementTypes {
     @JvmField val EXTERN_ABI = RtElementType("EXTERN_ABI")
     @JvmField val MACRO_RULES = RtElementType("MACRO_RULES")
     @JvmField val MACRO_CALL = RtElementType("MACRO_CALL")
+
+    /** A variable of a Structural Search template where a member stands: no code has one. */
+    @JvmField val TEMPLATE_MEMBER = RtElementType("TEMPLATE_MEMBER")
     @JvmField val TOKEN_TREE = RtElementType("TOKEN_TREE")
     /** A macro's arguments that are expressions, as in `assert!(a < b)`. */
     @JvmField val MACRO_ARGUMENTS = RtElementType("MACRO_ARGUMENTS")

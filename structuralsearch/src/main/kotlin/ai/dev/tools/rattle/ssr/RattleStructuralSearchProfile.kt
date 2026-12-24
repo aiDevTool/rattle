@@ -4,6 +4,7 @@ import ai.dev.tools.rattle.ide.templates.RattleTemplateContext
 import ai.dev.tools.rattle.lang.RattleFileType
 import ai.dev.tools.rattle.lang.RattleLanguage
 import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.parser.RtParsing
 import ai.dev.tools.rattle.psi.RtBlock
 import ai.dev.tools.rattle.psi.RtElementTypes
 import ai.dev.tools.rattle.psi.RtFunction
@@ -19,17 +20,23 @@ import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.tree.TokenSet
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.structuralsearch.MatchOptions
+import com.intellij.structuralsearch.MatchVariableConstraint
 import com.intellij.structuralsearch.PatternContextInfo
 import com.intellij.structuralsearch.PredefinedConfigurationUtil
 import com.intellij.structuralsearch.StructuralSearchProfileBase
+import com.intellij.structuralsearch.impl.matcher.predicates.MatchPredicate
 import com.intellij.structuralsearch.plugin.ui.Configuration
+import com.intellij.structuralsearch.plugin.ui.UIUtil
 
 /**
  * Search Structurally and Replace Structurally for Rattle. A template is Rattle's code with variables
  * such as `$value$`: items as they stand in a file, or statements or an expression as they stand in a
  * function's body. The platform's own matcher compares the two trees node by node, and a variable takes
- * the place of a name, of an expression, of a type, of a pattern or of all the text of a clause. It can't
- * stand for an item, since a lone name is no item: `impl $Trait$ for $Type$ { $members$ }` doesn't parse.
+ * the place of a name, of an expression, of a type, of a pattern or of all the text of a clause. Between
+ * the braces of an impl, a trait or a module it stands for a member, and in a struct's for a field: there
+ * the parser reads a lone variable as one ([RtParsing.isTemplate]), which in code is an error. A variable
+ * that is an expression can be asked for its type ([RattleExpressionTypePredicate]).
  */
 class RattleStructuralSearchProfile : StructuralSearchProfileBase() {
     override fun getVarPrefixes(): Array<String> = arrayOf(VARIABLE_PREFIX)
@@ -50,12 +57,29 @@ class RattleStructuralSearchProfile : StructuralSearchProfileBase() {
         physical: Boolean,
     ): Array<PsiElement> = patternTree(text, project, physical)
 
+    /**
+     * The filter by type is for a variable that stands for an expression; the others that the platform has
+     * for every language (text, count) stay as they are.
+     */
+    override fun isApplicableConstraint(constraintName: String, variableNode: PsiElement?, completePattern: Boolean, target: Boolean): Boolean =
+        when (constraintName) {
+            UIUtil.TYPE, UIUtil.TYPE_REGEX -> variableNode != null && RattleExpressionTypePredicate.expressionOf(variableNode) != null
+            else -> super.isApplicableConstraint(constraintName, variableNode, completePattern, target)
+        }
+
+    override fun getCustomPredicates(constraint: MatchVariableConstraint, name: String, options: MatchOptions): List<MatchPredicate> {
+        val predicate = RattleExpressionTypePredicate.of(constraint) ?: return emptyList()
+        return listOf(predicate)
+    }
+
     override fun getPredefinedTemplates(): Array<Configuration> = arrayOf(
         template("Calls of a method", "\$receiver\$.\$method\$('_arguments*)"),
         template("Calls of unwrap", "\$value\$.unwrap()"),
         template("Comparisons with true", "\$value\$ == true"),
         template("Loops with no condition", "loop { '_statements* }"),
         template("Structs", "struct \$Name\$ { '_fields* }"),
+        template("Impls of a trait", "impl \$Trait\$ for \$Type\$ { '_members* }"),
+        template("Traits", "trait \$Name\$ { '_members* }"),
         template("Functions that require", "fn \$name\$('_parameters*) requires { \$condition\$ } { '_statements* }"),
         template(
             "Functions that require and ensure",
@@ -68,7 +92,7 @@ class RattleStructuralSearchProfile : StructuralSearchProfileBase() {
 
     companion object {
         /** A variable `$x$` is read as the name `_____x`, so that a template parses as code. */
-        const val VARIABLE_PREFIX: String = "_____"
+        const val VARIABLE_PREFIX: String = RtParsing.TEMPLATE_VARIABLE_PREFIX
 
         private val DELIMITERS = TokenSet.create(RtTokens.COMMA)
 
@@ -85,9 +109,13 @@ class RattleStructuralSearchProfile : StructuralSearchProfileBase() {
         fun patternTree(template: String, project: Project, physical: Boolean): Array<PsiElement> {
             val text = VARIABLE_IN_BRACES.replace(template) { "{" + it.groupValues[1] + "}" }
             val factory = PsiFileFactory.getInstance(project)
-            val asItems = factory.createFileFromText("__dummy.rt", RattleLanguage, text, physical, true)
+            // The text is parsed here, while it is known for a template, and not at a later look at the tree.
+            fun read(text: String): PsiFile = RtParsing.asTemplate {
+                factory.createFileFromText("__dummy.rt", RattleLanguage, text, physical, true).also { it.node.firstChildNode }
+            }
+            val asItems = read(text)
             if (!hasErrors(asItems)) return significant(asItems)
-            val asBody = factory.createFileFromText("__dummy.rt", RattleLanguage, BODY_START + text + "\n}", physical, true)
+            val asBody = read(BODY_START + text + "\n}")
             val block = PsiTreeUtil.findChildOfType(asBody, RtFunction::class.java)?.let { PsiTreeUtil.getChildOfType(it, RtBlock::class.java) }
             // A template that is neither shows the errors of its reading as items.
             if (block == null || hasErrors(asBody)) return significant(asItems)

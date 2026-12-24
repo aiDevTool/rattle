@@ -62,6 +62,92 @@ class RattleStructuralSearchTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), find("struct \$Name\$ { \$field\$ }", code))
     }
 
+    private val members = """
+        struct P { x: u8 }
+        impl Area for P {
+            fn area(&self) -> u8 { 1 }
+            fn two(&self) -> u8 { 2 }
+        }
+        impl P { const A: u8 = 1; }
+        impl Empty for P {}
+        trait Area { fn area(&self) -> u8; }
+        mod inner { fn deep() {} struct Q; }
+    """.trimIndent()
+
+    fun `test a variable takes the members of an impl`() {
+        assertEquals(
+            listOf("impl Area for P { fn area(&self) -> u8 { 1 } fn two(&self) -> u8 { 2 } }", "impl Empty for P {}"),
+            find("impl \$Trait\$ for \$Type\$ { '_members* }", members),
+        )
+        assertEquals(listOf("impl P { const A: u8 = 1; }"), find("impl \$Type\$ { \$member\$ }", members))
+        assertEquals(listOf("impl Empty for P {}"), find("impl \$Trait\$ for \$Type\$ {}", members))
+    }
+
+    fun `test a variable takes the members around the one that is written`() {
+        val found = find("impl \$Trait\$ for \$Type\$ { '_before* fn two('_parameters*) -> \$Result\$ { '_statements* } '_after* }", members)
+        assertEquals(1, found.size)
+        assertTrue(found[0], found[0].startsWith("impl Area for P"))
+    }
+
+    fun `test a variable takes the members of a trait and of a module`() {
+        assertEquals(listOf("trait Area { fn area(&self) -> u8; }"), find("trait \$Name\$ { '_members* }", members))
+        assertEquals(listOf("mod inner { fn deep() {} struct Q; }"), find("mod \$name\$ { '_items* }", members))
+        assertEquals(emptyList<String>(), find("mod \$name\$ { \$item\$ }", members))
+    }
+
+    fun `test a field of a struct`() {
+        assertEquals(listOf("struct P { x: u8 }"), find("struct \$Name\$ { \$field\$ }", members))
+        assertEquals(listOf("struct P { x: u8 }"), find("struct \$Name\$ { \$field\$: u8 }", members))
+        assertEquals(emptyList<String>(), find("struct \$Name\$ { \$field\$: u16 }", members))
+    }
+
+    fun `test a lone variable is an error in code and none in a template`() {
+        for (template in listOf("impl \$T\$ { '_members* }", "struct \$Name\$ { '_fields* }", "mod \$m\$ { \$item\$ }")) {
+            com.intellij.structuralsearch.Matcher.validate(project, options(template))
+        }
+        val file = myFixture.configureByText("a.rt", "impl P { _____members }\nstruct Q { _____fields }\n")
+        assertEquals(2, com.intellij.psi.util.PsiTreeUtil.findChildrenOfType(file, com.intellij.psi.PsiErrorElement::class.java).size)
+    }
+
+    private val typed = """
+        struct Point { x: u8, y: u8 }
+        enum Option<T> { Some(T), None }
+        fn f(small: u8, big: u64, maybe: Option<u8>, wide: Option<u64>, at: Point) {
+            use_it(small);
+            use_it(big);
+            use_it(maybe);
+            use_it(wide);
+            use_it(at);
+            use_it(at.x);
+            use_it(unknown);
+        }
+    """.trimIndent()
+
+    private fun findTyped(types: String, regex: Boolean = false, inverted: Boolean = false): List<String> {
+        val options = options("use_it(\$value\$)")
+        val constraint = options.getVariableConstraint("value") ?: options.addNewVariableConstraint("value")
+        if (regex) constraint.setNameOfExprType(types) else constraint.setExpressionTypes(types)
+        constraint.isInvertExprType = inverted
+        return Matcher(project, options).testFindMatches(typed, false, RattleFileType, false).map { it.matchImage.replace(Regex("\\s+"), " ") }
+    }
+
+    fun `test a variable with the type of its expression`() {
+        assertEquals(listOf("use_it(small)", "use_it(at.x)"), findTyped("u8"))
+        assertEquals(listOf("use_it(small)", "use_it(big)", "use_it(at.x)"), findTyped("u8|u64"))
+        assertEquals(listOf("use_it(at)"), findTyped("Point"))
+    }
+
+    fun `test a type by its name alone, with its arguments, and by a regular expression`() {
+        assertEquals(listOf("use_it(maybe)", "use_it(wide)"), findTyped("Option"))
+        assertEquals(listOf("use_it(wide)"), findTyped("Option< u64 >"))
+        assertEquals(listOf("use_it(big)", "use_it(wide)"), findTyped(".*u64.*", regex = true))
+    }
+
+    fun `test a type that the expression must not have`() {
+        // What has no known type is of no type, so it is not found either way.
+        assertEquals(listOf("use_it(big)", "use_it(maybe)", "use_it(wide)", "use_it(at)"), findTyped("u8", inverted = true))
+    }
+
     fun `test a variable takes several arguments`() {
         val calls = "fn f() { none(); one(1); two(1, 2); }\n"
         assertEquals(listOf("none()", "one(1)", "two(1, 2)"), find("\$function\$('_arguments*)", calls))
@@ -82,12 +168,14 @@ class RattleStructuralSearchTest : BasePlatformTestCase() {
 
     fun `test the templates that the plugin offers find what they name`() {
         val all = code + "\nimpl Area for Point {\n    fn area(&self) -> u8 { loop { step(); } }\n}\n" +
+            "trait Area { fn area(&self) -> u8; }\n" +
             "fn checked(x: u8) requires { x > 0 } { step(); }\n" +
             "fn bounded(x: u8) -> u8 requires { x > 0 } ensures { result > 0 } { x }\n"
         val profile = com.intellij.structuralsearch.StructuralSearchUtil.getProfileByFileType(RattleFileType)!!
         for (template in profile.predefinedTemplates) {
             val found = Matcher(project, template.matchOptions).testFindMatches(all, false, RattleFileType, false)
             assertTrue("'${template.name}' finds nothing", found.isNotEmpty())
+            Matcher.validate(project, template.matchOptions)
         }
     }
 

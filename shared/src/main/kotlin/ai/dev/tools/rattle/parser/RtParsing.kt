@@ -16,6 +16,23 @@ import com.intellij.psi.tree.TokenSet
  * The compiler skips a function's body and parses it apart. Here a file is one tree.
  */
 class RtParsing(val b: PsiBuilder) {
+    /**
+     * Whether the text is a template of Structural Search, where a variable such as `_____members` may
+     * stand alone in the place of a member or of a field. In code such a lone name is an error.
+     */
+    var isTemplate = false
+
+    private fun atTemplateVariable(): Boolean =
+        isTemplate && at(RtTokens.IDENTIFIER) && b.tokenText?.startsWith(TEMPLATE_VARIABLE_PREFIX) == true
+
+    /** A variable that is all of a member: any member, or several of them. */
+    private fun templateMember(): Boolean {
+        if (!atTemplateVariable() || nth(1) === RtTokens.BANG || nth(1) === RtTokens.COLON_COLON) return false
+        val start = mark()
+        advance()
+        start.done(RtElementTypes.TEMPLATE_MEMBER)
+        return true
+    }
     /** How many errors were reported, so that a rule can tell whether a part was read cleanly. */
     var errors = 0
         private set
@@ -423,6 +440,7 @@ class RtParsing(val b: PsiBuilder) {
         val start = mark()
         advance()
         while (!eof() && !at(RtTokens.RBRACE)) {
+            if (templateMember()) continue
             if (!item()) errorAdvance(RattleSharedBundle.message("parser.expected.an.item"))
         }
         expect(RtTokens.RBRACE)
@@ -698,8 +716,10 @@ class RtParsing(val b: PsiBuilder) {
             start.drop()
             return true
         }
+        val isVariable = atTemplateVariable()
         identifier()
-        if (expect(RtTokens.COLON)) type()
+        // A template's variable alone is any field, or several of them.
+        if (!(isVariable && !at(RtTokens.COLON)) && expect(RtTokens.COLON)) type()
         start.done(RtElementTypes.NAMED_FIELD)
         return true
     }
@@ -772,6 +792,24 @@ class RtParsing(val b: PsiBuilder) {
     }
 
     companion object {
+        private val readingTemplate = ThreadLocal<Boolean>()
+
+        /** Whether what is parsed now, on this thread, is a template of Structural Search: see [isTemplate]. */
+        val isReadingTemplate: Boolean get() = readingTemplate.get() == true
+
+        /** Runs [read], which has to parse its text before it ends, with that text taken for a template. */
+        fun <T> asTemplate(read: () -> T): T {
+            readingTemplate.set(true)
+            try {
+                return read()
+            } finally {
+                readingTemplate.remove()
+            }
+        }
+
+        /** A template's variable `$x$` is read as the name `_____x`, so that the template parses as code. */
+        const val TEMPLATE_VARIABLE_PREFIX: String = "_____"
+
         /** A list that has gone wrong ends at one of these, so that one mistake doesn't take the rest of the file. */
         @JvmField
         val LIST_STOPS: TokenSet = TokenSet.create(

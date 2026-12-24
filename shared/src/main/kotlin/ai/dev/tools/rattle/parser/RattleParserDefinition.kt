@@ -21,7 +21,9 @@ import com.intellij.psi.tree.TokenSet
 class RattleParser : PsiParser {
     override fun parse(root: IElementType, builder: PsiBuilder): ASTNode {
         val file = builder.mark()
-        RtParsing(builder).file()
+        val parsing = RtParsing(builder)
+        parsing.isTemplate = RtParsing.isReadingTemplate
+        parsing.file()
         file.done(root)
         return builder.treeBuilt
     }
