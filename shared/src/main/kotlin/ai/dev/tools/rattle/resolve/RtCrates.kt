@@ -256,11 +256,29 @@ object RtCrates {
 
     private val PRELUDE_CRATES = listOf("std", "core")
 
+    /**
+     * The files that may have an impl for a type called [name], or with [RtNamesIndex.TRAIT_IMPL] as
+     * [kind] of a trait called so: those that the index knows by the name, and those with a call of a
+     * macro of another file whose rules have `impl` and that name.
+     */
+    fun implFiles(project: Project, kind: String, name: String): Collection<VirtualFile> {
+        val found = LinkedHashSet(RtNamesIndex.files(project, kind + name))
+        for (definitions in RtNamesIndex.files(project, RtNamesIndex.IMPL_IN_MACRO + name)) {
+            val file = psi(project, definitions) ?: continue
+            for (macro in PsiTreeUtil.collectElementsOfType(file, RtMacroRules::class.java) + RtMacroExpansions.writtenMacros(file)) {
+                val words = RtNamesIndex.words(macro)
+                if (!words.second || name !in words.first) continue
+                macro.name?.let { found += RtNamesIndex.files(project, RtNamesIndex.ITEM_CALL + it) }
+            }
+        }
+        return found
+    }
+
     /** The impls of other files for a type called [name]. */
     fun implsNamed(declaration: RtNamedElement, name: String): List<RtImplItem> {
         val project = declaration.project
         val own = declaration.containingFile?.originalFile?.virtualFile
-        return RtNamesIndex.files(project, RtNamesIndex.IMPL + name)
+        return implFiles(project, RtNamesIndex.IMPL, name)
             .filter { it != own }
             .sortedBy { it.path }
             .mapNotNull { psi(project, it) }
@@ -271,7 +289,7 @@ object RtCrates {
     fun traitImplsNamed(trait: RtNamedElement, name: String): List<RtImplItem> {
         val project = trait.project
         val own = trait.containingFile?.originalFile?.virtualFile
-        return RtNamesIndex.files(project, RtNamesIndex.TRAIT_IMPL + name)
+        return implFiles(project, RtNamesIndex.TRAIT_IMPL, name)
             .filter { it != own }
             .sortedBy { it.path }
             .mapNotNull { psi(project, it) }

@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- Search Structurally: a variable stands for a member of an impl, a trait or a module, and for a field
+  of a struct: `impl $Trait$ for $Type$ { '_members* }`, `mod $name$ { '_items* }`. The templates
+  "Impls of a trait" and "Traits" come with the plugin.
+- Search Structurally: the filter "Type" of a variable that is an expression. A type is named as the code
+  writes it (`Option<u8>`), by its name alone (`Option`) or by a regular expression.
+- The descriptions of the live templates, and the words such as "function" and "struct" in completion,
+  Find Usages and messages, are in the plugin's bundles, to be translated with the rest.
+
+### Fixed
+
+- An impl that a macro of one file writes at its call in another file is found from every file: methods
+  of `sized!(u16)` on a `u16`, and the impls of a trait that such calls write.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added

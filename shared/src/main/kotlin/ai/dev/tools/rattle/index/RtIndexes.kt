@@ -9,7 +9,10 @@ import ai.dev.tools.rattle.psi.RtEnumVariant
 import ai.dev.tools.rattle.psi.RtFile
 import ai.dev.tools.rattle.psi.RtImplItem
 import ai.dev.tools.rattle.psi.RtItem
+import ai.dev.tools.rattle.lexer.RtTokens
+import ai.dev.tools.rattle.psi.RtMacroCall
 import ai.dev.tools.rattle.psi.RtMacroRules
+import ai.dev.tools.rattle.psi.RtMembers
 import ai.dev.tools.rattle.psi.RtNamedElement
 import ai.dev.tools.rattle.psi.RtNamedField
 import ai.dev.tools.rattle.psi.RtStructItem
@@ -20,6 +23,7 @@ import ai.dev.tools.rattle.types.RtLang
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiElement
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.indexing.DataIndexer
@@ -36,6 +40,12 @@ import com.intellij.util.io.KeyDescriptor
  * `type:Stack` for a struct, an enum, a trait or an alias, `impl:Stack` for an impl of the type `Stack`,
  * `traitimpl:Drop` for an impl of the trait `Drop`, `macro:vec` for a macro, and `lang:option` for the item that
  * the compiler knows by that name.
+ *
+ * An index sees one file. What a call of another file's macro writes it can't know, so for such a call
+ * among the items it keeps the names that the call has as `impl:` and `traitimpl:` too: who asks for the
+ * impls of `u16` opens the file of `sized!(u16)`, runs its macros and takes the impls that are there.
+ * The names in a rule itself, as the `Card` of `impl Card { .. }`, are found by `implinmacro:` and
+ * `itemcall:`: see [ai.dev.tools.rattle.resolve.RtCrates.implFiles].
  */
 class RtNamesIndex : ScalarIndexExtension<String>() {
     override fun getName(): ID<String, Void> = NAME
@@ -52,18 +62,51 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
             // A macro that can't be run must not keep its file out of the index.
             emptyList()
         }
-        for (part in listOfNotNull(file) + written) {
+        val parts = listOfNotNull(file) + written
+        // The macros of the file: a call of any other is run by rules that the file doesn't show.
+        val own = parts.flatMapTo(HashSet()) { part -> PsiTreeUtil.collectElementsOfType(part, RtMacroRules::class.java).mapNotNull { it.name } }
+        for (part in parts) {
             PsiTreeUtil.processElements(part) { element ->
                 when (element) {
                     is RtImplItem -> {
                         RtImpls.selfTypeName(element)?.let { keys[IMPL + it] = null }
                         element.traitPath?.referenceName?.let { keys[TRAIT_IMPL + it] = null }
                     }
-                    is RtMacroRules -> element.name?.let {
-                        keys[MACRO + it] = null
-                        keys[ITEM + it] = null
+                    is RtMacroRules -> {
+                        element.name?.let {
+                            keys[MACRO + it] = null
+                            keys[ITEM + it] = null
+                        }
+                        // The names that a rule may write an impl with: `Card` of `impl Card { .. }`.
+                        val words = words(element)
+                        if (words.second) for (word in words.first) keys[IMPL_IN_MACRO + word] = null
                     }
-                    is RtAttribute -> RtLang.nameOf(element)?.let { keys[LANG + it] = null }
+                    is RtMacroCall -> {
+                        val name = element.macroName
+                        val isOwn = name in own && element.path?.textContains(':') != true
+                        if (name != null && !isOwn && (element.parent is RtFile || element.parent is RtMembers)) {
+                            keys[ITEM_CALL + name] = null
+                            // An impl that it writes is most often for a type that the call names: `sized!(u16)`.
+                            for (word in words(element).first) {
+                                keys[IMPL + word] = null
+                                keys[TRAIT_IMPL + word] = null
+                            }
+                        }
+                    }
+                    is RtAttribute -> {
+                        RtLang.nameOf(element)?.let { keys[LANG + it] = null }
+                        val item = element.parent
+                        if (element.attributeName == "derive" && item is RtNamedElement && item is RtItem) {
+                            // The rule of a derive from another file is run on this item, and its impl is for it.
+                            for (derive in RtMacroExpansions.deriveNames(item)) {
+                                val name = derive.referenceName ?: continue
+                                if (name in own && !derive.textContains(':')) continue
+                                item.name?.let { keys[IMPL + it] = null }
+                                keys[TRAIT_IMPL + name] = null
+                                keys[ITEM_CALL + name] = null
+                            }
+                        }
+                    }
                     is RtNamedElement -> if (element is RtItem || element is RtEnumVariant || element is RtNamedField) {
                         element.name?.let {
                             keys[ITEM + it] = null
@@ -81,7 +124,7 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
 
     override fun getKeyDescriptor(): KeyDescriptor<String> = EnumeratorStringDescriptor.INSTANCE
 
-    override fun getVersion(): Int = 4
+    override fun getVersion(): Int = 5
 
     override fun getInputFilter(): FileBasedIndex.InputFilter = DefaultFileTypeSpecificInputFilter(RattleFileType)
 
@@ -93,6 +136,32 @@ class RtNamesIndex : ScalarIndexExtension<String>() {
         const val TYPE = "type:"
         const val IMPL = "impl:"
         const val MACRO = "macro:"
+
+        /**
+         * `itemcall:sized` for a call among a file's items, or a derive, of a macro `sized` that is not the
+         * file's own: what such a call writes is known only once the macro is found.
+         */
+        const val ITEM_CALL = "itemcall:"
+
+        /** `implinmacro:Card` for a macro whose rules have `impl` and the name `Card`. */
+        const val IMPL_IN_MACRO = "implinmacro:"
+
+        /** The names in the tokens of a macro's rules or of a call, without `$variables`, and whether `impl` is among the tokens. */
+        fun words(element: PsiElement): Pair<Set<String>, Boolean> {
+            val words = LinkedHashSet<String>()
+            var hasImpl = false
+            var afterDollar = false
+            PsiTreeUtil.processElements(element) { leaf ->
+                if (leaf.firstChild == null) {
+                    val type = leaf.node.elementType
+                    if (type === RtTokens.IMPL) hasImpl = true
+                    if (type === RtTokens.IDENTIFIER && !afterDollar) words += leaf.text
+                    if (type !== com.intellij.psi.TokenType.WHITE_SPACE) afterDollar = type === RtTokens.DOLLAR
+                }
+                true
+            }
+            return words to hasImpl
+        }
 
         /** `lang:ref_slice` for the item with `#[lang = "ref_slice"]`. */
         const val LANG = "lang:"

@@ -431,6 +431,52 @@ class RtMacroExpansionTest : BasePlatformTestCase() {
         assertEquals("inner!();", found!!.navigationElement.text)
     }
 
+    // An impl that a macro of one file writes at its call in another is found from a third
+
+    private fun threeFiles(macros: String, calls: String, user: String): PsiElement? {
+        myFixture.addFileToProject("macros.rt", macros.trimIndent())
+        myFixture.addFileToProject("calls.rt", calls.trimIndent())
+        myFixture.configureByText("lib.rt", "mod macros;\nmod calls;\n" + user.trimIndent())
+        val reference = myFixture.file.findReferenceAt(myFixture.caretOffset) ?: error("no reference at the caret")
+        return (reference as? PsiPolyVariantReference)?.multiResolve(false)?.firstOrNull()?.element ?: reference.resolve()
+    }
+
+    fun `test a method of a primitive type from a macro of another file, by the type in the call`() {
+        val found = threeFiles(
+            "macro_rules! sized { (${'$'}t:ty) => { impl ${'$'}t { fn size(&self) -> u8 { 1 } } }; }",
+            "sized!(u16);",
+            "fn f(x: u16) { x.si<caret>ze(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
+    fun `test a method of a type from a macro of another file, by the type in the rule`() {
+        val found = threeFiles(
+            "pub struct Card { rank: u8 }\nmacro_rules! ranked { () => { impl Card { fn rank(&self) -> u8 { self.rank } } }; }",
+            "use crate::macros::Card;\nranked!();",
+            "use crate::macros::Card;\nfn f(card: Card) { card.ra<caret>nk(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
+    fun `test the impls of a trait from a macro of another file`() {
+        myFixture.addFileToProject("macros.rt", "pub trait Sized2 { fn size(&self) -> u8; }\nmacro_rules! sized { (${'$'}t:ty) => { impl Sized2 for ${'$'}t { fn size(&self) -> u8 { 1 } } }; }")
+        myFixture.addFileToProject("calls.rt", "use crate::macros::Sized2;\nsized!(u16);\nsized!(u32);")
+        myFixture.configureByText("lib.rt", "mod macros;\nmod calls;\n")
+        val file = myFixture.findFileInTempDir("macros.rt").let { com.intellij.psi.PsiManager.getInstance(project).findFile(it)!! }
+        val trait = PsiTreeUtil.findChildOfType(file, ai.dev.tools.rattle.psi.RtTraitItem::class.java)!!
+        assertEquals(2, ai.dev.tools.rattle.resolve.RtImpls.ofTrait(trait).size)
+    }
+
+    fun `test a derive of a macro of another file`() {
+        val found = threeFiles(
+            "macro_rules! Named { derive() (pub struct ${'$'}name:ident;) => { impl ${'$'}name { fn name(&self) -> u8 { 1 } } }; }",
+            "#[derive(Named)]\npub struct Unit;",
+            "use crate::calls::Unit;\nfn f(unit: Unit) { unit.na<caret>me(); }",
+        )
+        assertTrue(found is RtFunction)
+    }
+
     fun `test a macro that a macro of another file writes`() {
         myFixture.addFileToProject(
             "makers.rt",

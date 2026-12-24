@@ -965,7 +965,7 @@ object RtTyping {
         val manager = PsiManager.getInstance(project)
         val files = LinkedHashSet<RtFile>()
         files += RtImpls.ownFiles(place)
-        RtNamesIndex.files(project, RtNamesIndex.IMPL + name).sortedBy { it.path }.mapNotNullTo(files) { manager.findFile(it) as? RtFile }
+        RtCrates.implFiles(project, RtNamesIndex.IMPL, name).sortedBy { it.path }.mapNotNullTo(files) { manager.findFile(it) as? RtFile }
         return files.flatMap { RtImpls.inFile(it)[name].orEmpty() }
     }
 
