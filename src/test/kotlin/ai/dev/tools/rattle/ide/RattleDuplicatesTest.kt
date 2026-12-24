@@ -53,4 +53,42 @@ class RattleDuplicatesTest : BasePlatformTestCase() {
         )
         assertTrue(found.toString(), found.isEmpty())
     }
+
+    /** A body in which every statement has an operator, with the operands as written or turned around. */
+    private fun turning(turned: Boolean, minus: String = "+"): String {
+        fun op(left: String, sign: String, right: String) = if (turned) "$right $sign $left" else "$left $sign $right"
+        return """
+            let mut sum = ${op("0", "+", "limit")};
+            let mut index = ${op("1", "*", "limit")};
+            while ${op("index", "!=", op("items.len()", "+", "limit"))} {
+                let item = ${op("items[index]", minus, "limit")};
+                if ${op("item", "==", op("limit", "*", "2"))} {
+                    sum = ${op("sum", minus, "item")};
+                } else {
+                    sum = ${op("item", "*", "limit")};
+                }
+                index = ${op("index", minus, "1")};
+            }
+            if ${op("sum", "==", op("limit", "*", "2"))} {
+                sum = ${op("limit", minus, "2")};
+            }
+            sum
+        """
+    }
+
+    fun `test operands that changed places are the same code`() {
+        val found = duplicates(
+            "fn first(items: &[u32], limit: u32) -> u32 {${turning(false)}}\n",
+            "fn second(items: &[u32], limit: u32) -> u32 {${turning(true)}}\n",
+        )
+        assertTrue(found.toString(), found.isNotEmpty())
+    }
+
+    fun `test the operands of a minus don't change places`() {
+        val found = duplicates(
+            "fn first(items: &[u32], limit: u32) -> u32 {${turning(false, "-")}}\n",
+            "fn second(items: &[u32], limit: u32) -> u32 {${turning(true, "-")}}\n",
+        )
+        assertTrue(found.toString(), found.isEmpty())
+    }
 }
