@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-24
+
+### Added
+
+- An inspection for a call that is a `compile_error!` or turns into one, as a macro's rule for the input
+  that it doesn't take does: the call is marked with the message, as the compiler refuses it. Nothing is
+  marked under `#[cfg(..)]`.
+- `#[derive(Debug)]` writes its impl, as the compiler's built-in rule does, so Show Macro Expansion shows
+  the `fmt` that a struct or an enum gets. The built-in rules `with_tests` and `with_io_tests` are run
+  too, with an empty list of tests.
+
+### Fixed
+
+- "Check" and the trial of a crate's proofs are offered only where Bazel has the target `NAME.dev`: not
+  for a crate with `proved = False`, nor for one whose name has a dot, such as `stack_depth.proved`. A
+  rule of a `BUILD.bazel` whose name is put together, as `name = mode + "_library"`, is no longer taken
+  for a rule called `_library`. The plugin's targets were compared with those of `bazel query` on the
+  Rattle repository.
+- An impl that a macro writes is found when that macro is called from a rule of another macro, however
+  deep, and when the type's name is in the rule of the outer one: `cards!()` whose rule is
+  `ranked!(Card)`.
+
 ## [0.8.1] - 2026-12-24
 
 ### Added

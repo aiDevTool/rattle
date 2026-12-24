@@ -36,6 +36,16 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>0.8.2</h3>
+        <ul>
+            <li>An inspection for a call that is a <code>compile_error!</code> or turns into one, with
+                the message that the macro gives</li>
+            <li><code>#[derive(Debug)]</code> writes its impl, so Show Macro Expansion shows it</li>
+            <li>"Check" is offered only for the crates that have the target <code>NAME.dev</code> in
+                Bazel: not for one with <code>proved = False</code></li>
+            <li>An impl is found when the macro that writes it is called from a rule of another
+                macro</li>
+        </ul>
         <h3>0.8.1</h3>
         <ul>
             <li>An impl that a macro of one file writes at its call in another file is found from every
