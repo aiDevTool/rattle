@@ -285,5 +285,8 @@
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="control alt shift T"/>
         </action>
+        <action id="ai.dev.tools.rattle.ReadOutput" class="ai.dev.tools.rattle.tools.RattleReadOutputAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
     </actions>
 </idea-plugin>

@@ -1,0 +1,5 @@
+%openFile src/lib.rt
+%sleep 8000
+%action ai.dev.tools.rattle.ReadOutput
+%sleep 6000
+%takeScreenshot goals

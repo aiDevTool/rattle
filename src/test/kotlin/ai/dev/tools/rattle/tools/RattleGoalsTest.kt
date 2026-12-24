@@ -35,6 +35,18 @@ class RattleGoalsTest : BasePlatformTestCase() {
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
     }
 
+    fun testOutputFromAFile() {
+        myFixture.addFileToProject("sift/BUILD.bazel", "rattle_library(name = \"sift\")")
+        myFixture.addFileToProject("sift/src/lib.rt", code)
+        val output = myFixture.addFileToProject("out/check.log", RattleOutputTest.REPORT).virtualFile
+        RattleReadOutputAction.read(project, output)
+        val report = RattleGoals.of(project).current!!
+        assertEquals("check.log", report.title)
+        assertEquals(1, report.exitCode)
+        assertEquals(RattleOutput.parse(RattleOutputTest.REPORT).map { it.message }, report.diagnostics.map { it.message })
+        RattleGoals.of(project).clear()
+    }
+
     fun testMarksInTheCode() {
         report()
         val found = myFixture.doHighlighting(HighlightSeverity.ERROR).map { it.description to it.text }

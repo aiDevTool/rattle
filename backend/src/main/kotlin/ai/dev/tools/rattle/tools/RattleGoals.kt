@@ -1,5 +1,10 @@
 package ai.dev.tools.rattle.tools
 
+import com.intellij.openapi.vfs.VfsUtilCore
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.project.guessProjectDir
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
+import com.intellij.openapi.fileChooser.FileChooser
 import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.ide.intentions.AnttFileWriter
 import ai.dev.tools.rattle.lang.RattleIcons
@@ -344,6 +349,36 @@ object RattleGoalsWindow {
             }
 
             override fun actionPerformed(event: AnActionEvent) = run()
+        }
+    }
+}
+
+/**
+ * Reads what `rattle` or Bazel printed from a file, and shows it as a check that has just ended would be: in
+ * the Rattle Goals window and in the code. The compiler runs on x86-64 Linux alone, so its output often
+ * comes from another machine. `-Drattle.output.file=FILE` names the file with no question, for a check
+ * that nobody attends.
+ */
+class RattleReadOutputAction : AnAction() {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    override fun update(event: AnActionEvent) {
+        event.presentation.isEnabledAndVisible = event.project != null
+    }
+
+    override fun actionPerformed(event: AnActionEvent) {
+        val project = event.project ?: return
+        val given = System.getProperty("rattle.output.file")?.let { LocalFileSystem.getInstance().refreshAndFindFileByPath(it) }
+        val file = given ?: FileChooser.chooseFile(FileChooserDescriptorFactory.createSingleFileDescriptor(), project, null) ?: return
+        read(project, file)
+    }
+
+    companion object {
+        fun read(project: Project, file: VirtualFile) {
+            val text = VfsUtilCore.loadText(file)
+            val diagnostics = RattleOutput.parse(text)
+            val root = RattleLabels.workspaceOf(project.guessProjectDir())?.path ?: project.basePath.orEmpty()
+            RattleGoals.of(project).report(file.name, root, diagnostics, if (diagnostics.isEmpty()) 0 else 1)
         }
     }
 }
