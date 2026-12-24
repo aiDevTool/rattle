@@ -14,7 +14,16 @@ object RtBuildFile {
         val testDeps: List<String>,
         /** For a `rattle_test`: the crate whose tests it runs, as `:stack`. */
         val crate: String? = null,
+        /** Whether its proofs are checked: `proved = False` says that they are not. */
+        val proved: Boolean = true,
     ) {
+        /**
+         * Whether Bazel has `NAME.dev`, the target that rechecks the crate as it is edited: the rules'
+         * `_add_dev` (`bazel/rules.bzl`) makes one for a proved crate whose name has no dot, and for its
+         * `NAME.tests`.
+         */
+        val hasDev: Boolean get() = proved && '.' !in name.removeSuffix(".tests")
+
         /** A crate's name is its target's, up to the first dot. */
         val crateName: String get() = name.substringBefore('.')
     }
@@ -55,10 +64,13 @@ object RtBuildFile {
                     while (open < length && (text[open] == ' ' || text[open] == '\t')) open++
                     if (open < length && text[open] == '(') {
                         val arguments = HashMap<String, List<String>>()
-                        i = arguments(text, open + 1, arguments)
-                        val name = arguments["name"]?.singleOrNull()
+                        val denied = HashSet<String>()
+                        val computed = HashSet<String>()
+                        i = arguments(text, open + 1, arguments, denied, computed)
+                        // A name that is put together, as `mode + "_library"`, is known only to Bazel.
+                        val name = arguments["name"]?.singleOrNull()?.takeIf { "name" !in computed }
                         if (name != null) {
-                            rules += Rule(kind, name, arguments["deps"].orEmpty(), arguments["test_deps"].orEmpty(), arguments["crate"]?.singleOrNull())
+                            rules += Rule(kind, name, arguments["deps"].orEmpty(), arguments["test_deps"].orEmpty(), arguments["crate"]?.singleOrNull(), "proved" !in denied)
                         }
                     }
                 }
@@ -95,8 +107,17 @@ object RtBuildFile {
         return text.length
     }
 
-    /** Reads a call's arguments from after its `(`, and gives the place after its `)`. */
-    private fun arguments(text: CharSequence, from: Int, found: MutableMap<String, List<String>>): Int {
+    /**
+     * Reads a call's arguments from after its `(`, and gives the place after its `)`. The arguments whose
+     * value is `False` go to [denied], and those whose value has a name or a `+` or `%` to [computed].
+     */
+    private fun arguments(
+        text: CharSequence,
+        from: Int,
+        found: MutableMap<String, List<String>>,
+        denied: MutableSet<String>,
+        computed: MutableSet<String>,
+    ): Int {
         var i = from
         var depth = 1
         var key: String? = null
@@ -142,6 +163,17 @@ object RtBuildFile {
                         key = text.subSequence(start, i).toString()
                         i = after + 1
                     }
+                }
+                depth == 1 && key != null && (c.isLetter() || c == '_') -> {
+                    val start = i
+                    while (i < text.length && (text[i].isLetterOrDigit() || text[i] == '_')) i++
+                    val word = text.subSequence(start, i).toString()
+                    if (word == "False") key?.let { denied += it }
+                    if (word != "False" && word != "True" && word != "None") key?.let { computed += it }
+                }
+                depth == 1 && key != null && (c == '+' || c == '%') -> {
+                    key?.let { computed += it }
+                    i++
                 }
                 else -> i++
             }

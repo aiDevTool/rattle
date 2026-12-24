@@ -207,4 +207,34 @@ class RattleToolchainTest : BasePlatformTestCase() {
         RattleToolchain.of(project).settings.rattle = "/nowhere/rattle"
         assertEquals("The compiler isn't found: give its path in Settings | Languages & Frameworks | Rattle", refusal())
     }
+
+    fun testNoTrialWhereBazelHasNone() {
+        myFixture.addFileToProject("MODULE.bazel", "module(name = \"mine\")")
+        val text = """
+            rattle_binary(
+                name = "depth",
+                proved = False,
+                deps = ["//libs/money"],
+            )
+
+            rattle_binary(
+                name = "depth.proved",
+                tags = ["manual"],
+            )
+
+            rattle_library(
+                name = "shapes",
+                proved = True,
+                sliced = False,
+            )
+        """.trimIndent()
+        val file = myFixture.addFileToProject("tools/depth/BUILD.bazel", text).virtualFile
+        fun commands(name: String) = RattleRunTargets.ofRule(file, text, text.indexOf("name = \"$name\"")).map { it.command }
+        assertEquals(listOf(RattleCommand.RUN, RattleCommand.BUILD), commands("depth"))
+        assertEquals(listOf(RattleCommand.RUN, RattleCommand.BUILD), commands("depth.proved"))
+        assertEquals(listOf(RattleCommand.DEV, RattleCommand.BUILD), commands("shapes"))
+        // A name that is put together is no rule to run.
+        val made = "rattle_library(\n    name = mode + \"_library\",\n)\nrattle_binary(\n    name = \"relay.\" + name,\n)\n"
+        assertEquals(emptyList<ai.dev.tools.rattle.project.RtBuildFile.Rule>(), ai.dev.tools.rattle.project.RtBuildFile.parse(made))
+    }
 }

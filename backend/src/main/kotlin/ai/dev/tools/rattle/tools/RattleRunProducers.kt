@@ -72,6 +72,8 @@ object RattleRunTargets {
     fun check(function: RtFunction): RattleRunTarget? {
         val generated = Generated.of(function) ?: return null
         val (folder, rule) = crateRule(function) ?: return null
+        // A crate that is not proved, or one of a variant such as `name.proved`, has no trial.
+        if (!rule.hasDev) return null
         // A crate's tests are proved by the trial of its NAME.tests.
         val name = if (function.isTest) rule.name + ".tests" else rule.name
         return make(folder, RattleCommand.DEV, name, generated.name)
@@ -85,14 +87,15 @@ object RattleRunTargets {
         val folder = file.parent ?: return emptyList()
         val start = RULE.findAll(text).map { it.range.first }.lastOrNull { it <= offset } ?: return emptyList()
         val rule = RtBuildFile.parse(text.subSequence(start, text.length)).firstOrNull() ?: return emptyList()
+        val dev = if (rule.hasDev) make(folder, RattleCommand.DEV, rule.name) else null
         return when (rule.kind) {
             "rattle_test" -> listOfNotNull(make(folder, RattleCommand.TEST, rule.name))
             "rattle_binary" -> listOfNotNull(
-                make(folder, RattleCommand.DEV, rule.name),
+                dev,
                 make(folder, RattleCommand.RUN, rule.name),
                 make(folder, RattleCommand.BUILD, rule.name),
             )
-            else -> listOfNotNull(make(folder, RattleCommand.DEV, rule.name), make(folder, RattleCommand.BUILD, rule.name))
+            else -> listOfNotNull(dev, make(folder, RattleCommand.BUILD, rule.name))
         }
     }
 
