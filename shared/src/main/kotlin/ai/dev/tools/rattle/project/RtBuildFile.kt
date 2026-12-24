@@ -80,6 +80,57 @@ object RtBuildFile {
         return rules
     }
 
+    private val CRATE_RULE = Regex("\\b(rattle_library|rattle_binary)\\s*\\(")
+
+    /**
+     * What to write where, so that the rule called [rule] has [label] among its `deps`: a place in the
+     * text and what goes there. It is null if the rule or its list can't be read.
+     */
+    fun withDep(text: CharSequence, rule: String, label: String): Pair<Int, String>? {
+        for (call in CRATE_RULE.findAll(text)) {
+            val open = call.range.last
+            val found = HashMap<String, List<String>>()
+            val computed = HashSet<String>()
+            val end = arguments(text, open + 1, found, HashSet(), computed)
+            if (found["name"]?.singleOrNull() != rule || "name" in computed) continue
+            val body = text.subSequence(open + 1, end - 1)
+            val deps = Regex("(?m)^([ \\t]*)deps\\s*=\\s*\\[").find(body)
+            if ("deps" in computed || (deps == null && "deps" in found)) return null
+            if (deps == null) {
+                // After the name's line, as the first of the lists.
+                val name = Regex("(?m)^([ \\t]*)name\\s*=\\s*\"[^\"\\n]*\",[ \\t]*\\n").find(body) ?: return null
+                return open + 1 + name.range.last + 1 to "${name.groupValues[1]}deps = [\"$label\"],\n"
+            }
+            val listStart = open + 1 + deps.range.last + 1
+            val close = text.indexOf(']', listStart).takeIf { it >= 0 } ?: return null
+            val inside = text.subSequence(listStart, close)
+            if (inside.isBlank()) return listStart to "\"$label\""
+            if ('\n' !in inside) {
+                val isFirst = found["deps"].orEmpty().none { order(it) < order(label) }
+                return if (isFirst) listStart to "\"$label\", " else close to ", \"$label\""
+            }
+            // One to a line: before the first line whose label comes after this one.
+            val indent = deps.groupValues[1] + "    "
+            var at = listStart + inside.indexOf('\n') + 1
+            while (at < close) {
+                val lineEnd = text.indexOf('\n', at).takeIf { it in 0 until close } ?: break
+                val line = text.subSequence(at, lineEnd).trim()
+                val written = Regex("^\"([^\"]*)\"").find(line)?.groupValues?.get(1)
+                if (written != null && order(written) > order(label)) break
+                at = lineEnd + 1
+            }
+            return at to "$indent\"$label\",\n"
+        }
+        return null
+    }
+
+    /** The order of a build file's labels: those of the package, those of the module, those of other modules. */
+    private fun order(label: String): String = when {
+        label.startsWith(":") -> "0$label"
+        label.startsWith("//") -> "1$label"
+        else -> "2$label"
+    }
+
     private fun lineEnd(text: CharSequence, from: Int): Int {
         var i = from
         while (i < text.length && text[i] != '\n') i++

@@ -27,7 +27,10 @@ import ai.dev.tools.rattle.psi.RtTraitItem
 import ai.dev.tools.rattle.psi.RtUseItem
 import ai.dev.tools.rattle.psi.RtUseTree
 import ai.dev.tools.rattle.resolve.RtAnttBridge
+import ai.dev.tools.rattle.project.RtBuildFile
 import ai.dev.tools.rattle.resolve.RtCrates
+import ai.dev.tools.rattle.tools.RattleLabels
+import ai.dev.tools.rattle.tools.RattleRunTargets
 import ai.dev.tools.rattle.resolve.RtLexicalScope
 import ai.dev.tools.rattle.resolve.RtModules
 import ai.dev.tools.rattle.resolve.RtPathResolver
@@ -45,6 +48,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
 import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.search.searches.ReferencesSearch
@@ -57,7 +61,7 @@ class RattleMoveRefusal(message: String) : Exception(message)
 
 /**
  * Move (F6) for what a file holds at its top: functions, structs, enums, traits, constants, statics and
- * type aliases go to another file of the same crate, and the impls of a struct or an enum go with it.
+ * type aliases go to another file, of the same crate or of another, and the impls of a struct or an enum go with it.
  */
 class RattleMoveItemsHandler : MoveHandlerDelegate() {
     override fun supportsLanguage(language: Language): Boolean = language === RattleLanguage
@@ -92,10 +96,9 @@ class RattleMoveItemsHandler : MoveHandlerDelegate() {
     }
 
     private fun choose(project: Project, source: RtFile): RtFile? {
-        val root = RtCrates.rootOf(source)
         val chooser = TreeFileChooserFactory.getInstance(project).createFileChooser(
             RattleBundle.message("move.move.to.a.file.of.the.crate"), source, RattleFileType,
-        ) { it is RtFile && it != source && RtCrates.rootOf(it) == root }
+        ) { it is RtFile && it != source && RtCrates.rootOf(it) != null }
         chooser.showDialog()
         return chooser.selectedFile as? RtFile
     }
@@ -123,7 +126,12 @@ class RattleMoveItemsHandler : MoveHandlerDelegate() {
     }
 }
 
-/** Works out what moving items to another file of their crate touches, refuses what it can't keep right, and moves them. */
+/**
+ * Works out what moving items to another file touches, refuses what it can't keep right, and moves them. The
+ * file may be of another crate: then what is named across the two has to be `pub`, each crate gets the other
+ * among the `deps` of its build file if it now names it, and a move after which two crates would need each
+ * other is refused.
+ */
 class RattleItemMover(private val project: Project, chosen: List<RtItem>, private val target: RtFile) {
     private val source = chosen.first().containingFile as RtFile
     private val context = RtResolveContext()
@@ -186,8 +194,11 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         if (moved.any { !RattleMoveItemsHandler.isMovable(it) }) refuse(RattleBundle.message("move.only.what.a.file.holds.at.its"))
         sourcePath = segments(source) ?: refuse(RattleBundle.message("move.is.in.no.crate", source.name))
         targetPath = segments(target) ?: refuse(RattleBundle.message("move.is.in.no.crate", target.name))
-        if (RtCrates.rootOf(source) != RtCrates.rootOf(target) || sourcePath.first() != targetPath.first()) {
-            refuse(RattleBundle.message("move.is.in.another.crate", target.name))
+        isAcross = RtCrates.rootOf(source) != RtCrates.rootOf(target) || sourcePath.first() != targetPath.first()
+        if (isAcross) {
+            // A module's files and a macro's rules name things by the crate that they are in.
+            if (moved.any { it is RtModDecl }) refuse(RattleBundle.message("move.a.module.cant.go.to.another.crate", target.name))
+            if (moved.any { it is RtMacroRules }) refuse(RattleBundle.message("move.a.macro.cant.go.to.another.crate", target.name))
         }
         val named = moved.filterIsInstance<RtNamedElement>()
         for (item in named) {
@@ -205,13 +216,105 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         regroup()
         for (item in moved) checkMembers(item)
         for (item in public) {
+            val visibility = item.node.findChildByType(RtElementTypes.VISIBILITY)
+            if (item in abroad) {
+                // Another crate sees only what is `pub` with no limit.
+                if (visibility != null && visibility.text != "pub") edit(item, visibility.textRange, "pub")
+            }
             if (item.isPublic) continue
             val first = item.node.getChildren(null).first {
                 it.psi !is RtAttribute && it.elementType !== RtTokens.WHITE_SPACE && it.elementType !in RtTokens.COMMENTS
             }
-            edit(item, TextRange.from(first.startOffset, 0), "pub(crate) ")
+            edit(item, TextRange.from(first.startOffset, 0), if (item in abroad) "pub " else "pub(crate) ")
         }
+        if (isAcross) depend()
         apply()
+    }
+
+    // Another crate
+
+    private var isAcross = false
+
+    /** The moved items that a crate other than the new one names. */
+    private val abroad = HashSet<RtItem>()
+
+    /** Which crate has to have which among its `deps`: the folder of the one, and the name of the other. */
+    private val needed = LinkedHashSet<Pair<VirtualFile, String>>()
+
+    /** The crates that need something, by their folders. */
+    private val users = HashMap<VirtualFile, String>()
+
+    private fun crateOf(element: PsiElement): Pair<VirtualFile, String>? {
+        val file = element.containingFile?.originalFile as? RtFile ?: return null
+        val folder = file.virtualFile?.let(RtCrates::crateFolder) ?: return null
+        return folder to (RtCrates.crateName(file) ?: return null)
+    }
+
+    /** The code at [user] names [meant]: its crate has to depend on the crate of that. */
+    private fun needs(user: PsiElement, meant: PsiElement) {
+        val (folder, name) = crateOf(user) ?: return
+        val (_, other) = crateOf(meant) ?: return
+        users[folder] = name
+        if (other != name) needed += folder to other
+    }
+
+    private fun crateRule(folder: VirtualFile, name: String): RtBuildFile.Rule? {
+        val rules = RattleRunTargets.rules(folder).filter { it.kind == "rattle_library" || it.kind == "rattle_binary" }
+        return rules.firstOrNull { it.name == name } ?: rules.firstOrNull { it.crateName == name } ?: rules.singleOrNull()
+    }
+
+    /** The crates that a crate names in its `deps`, by their names. */
+    private fun depsOf(folder: VirtualFile, name: String): List<String> =
+        crateRule(folder, name)?.deps.orEmpty().mapNotNull { RtBuildFile.label(it)?.crateName }
+
+    /**
+     * Writes into the build files what the move makes each crate need, and refuses a move after which
+     * two crates would need each other.
+     */
+    private fun depend() {
+        val targetFolder = crateOf(target)?.first ?: refuse(RattleBundle.message("move.is.in.no.crate", target.name))
+        val sourceFolder = crateOf(source)?.first ?: refuse(RattleBundle.message("move.is.in.no.crate", source.name))
+        val folders = HashMap<String, VirtualFile>()
+        folders[targetPath.first()] = targetFolder
+        folders[sourcePath.first()] = sourceFolder
+        for ((folder, name) in users) folders[name] = folder
+        fun folderOf(name: String): VirtualFile? = folders[name] ?: RtCrates.foldersNamed(project, name).singleOrNull()?.also { folders[name] = it }
+        val names = folders.entries.associate { it.value to it.key }
+        val fresh = needed.mapNotNull { (folder, other) -> (names[folder] ?: return@mapNotNull null) to other }
+            .filter { (name, other) -> other !in depsOf(folderOf(name) ?: return@filter false, name) }.distinct()
+
+        // With the new ones, no crate may reach itself.
+        fun reaches(from: String, to: String, seen: MutableSet<String>): Boolean {
+            if (from == to) return true
+            if (!seen.add(from)) return false
+            val next = folderOf(from)?.let { depsOf(it, from) }.orEmpty() + fresh.filter { it.first == from }.map { it.second }
+            return next.any { reaches(it, to, seen) }
+        }
+        for ((name, other) in fresh) {
+            if (reaches(other, name, HashSet())) refuse(RattleBundle.message("move.the.crates.would.need.each.other", name, other))
+        }
+        val written = LinkedHashMap<PsiFile, String>()
+        for ((name, other) in fresh) {
+            val folder = folderOf(name) ?: continue
+            // The label by which the crate that is left names it, if it does; or the one of its place.
+            val known = (crateRule(sourceFolder, sourcePath.first())?.deps.orEmpty() + crateRule(targetFolder, targetPath.first())?.deps.orEmpty())
+                .firstOrNull { RtBuildFile.label(it)?.crateName == other && (it.startsWith("//") || it.startsWith("@")) }
+            val otherFolder = folderOf(other)
+            val label = known ?: otherFolder?.let { place -> crateRule(place, other)?.let { RattleLabels.of(place, it.name) } }
+                ?: refuse(RattleBundle.message("move.has.no.label.for", name, other))
+            if (known == null && RattleLabels.workspaceOf(folder) != RattleLabels.workspaceOf(otherFolder)) {
+                refuse(RattleBundle.message("move.has.no.label.for", name, other))
+            }
+            val build = RtBuildFile.FILE_NAMES.firstNotNullOfOrNull { folder.findChild(it) }?.let { PsiManager.getInstance(project).findFile(it) }
+                ?: refuse(RattleBundle.message("move.has.no.label.for", name, other))
+            val rule = crateRule(folder, name) ?: refuse(RattleBundle.message("move.has.no.label.for", name, other))
+            // One after another, since each changes the text that the next is written into.
+            val text = written[build] ?: build.text
+            val (at, added) = RtBuildFile.withDep(text, rule.name, label)
+                ?: refuse(RattleBundle.message("move.cant.write.the.deps.of", name, build.virtualFile.path))
+            written[build] = text.substring(0, at) + added + text.substring(at)
+        }
+        for ((build, text) in written) edits.getOrPut(build) { ArrayList() } += TextRange(0, build.textLength) to text
     }
 
     /** The files of the modules that go, each with how far below the moved module it is, and where they go. */
@@ -360,7 +463,18 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
                 if (path.referenceName in localMacros) refuse(RattleBundle.message("move.calls.the.macro.of", (item as? RtNamedElement)?.name ?: "impl", path.referenceName, source.name))
                 continue
             }
-            if (path.node.findChildByType(RtTokens.CRATE) != null || path.node.findChildByType(RtTokens.SELF_TYPE) != null) continue
+            val crateWord = path.node.findChildByType(RtTokens.CRATE)
+            if (crateWord != null && isAcross && path.parent?.node?.elementType !== RtElementTypes.VISIBILITY) {
+                // `crate` meant the crate that is left.
+                val meant = (generateSequence(path) { it.parent as? RtPath }.last()).reference?.resolve()
+                if (meant != null && !isMoved(meant)) {
+                    abroadCheck(meant, path.text)
+                    needs(target, source)
+                    edit(path, crateWord.textRange, sourcePath.first())
+                }
+                continue
+            }
+            if (crateWord != null || path.node.findChildByType(RtTokens.SELF_TYPE) != null) continue
             val isSelf = path.node.findChildByType(RtTokens.SELF_VALUE) != null
             if (isSelf && path.parent !is RtPath) continue
             if (isSelf || path.node.findChildByType(RtTokens.SUPER) != null) {
@@ -381,6 +495,15 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val name = path.referenceName ?: continue
             val meant = path.reference?.resolve() ?: continue
             if (isMoved(meant)) continue
+            if (isAcross && meant.isPhysical) {
+                // Only a crate that the old one names in its `deps` is one to name here: the rest comes with the language.
+                val other = crateOf(meant)?.second
+                val isNamed = other == sourcePath.first() || other in depsOf(crateOf(source)!!.first, sourcePath.first())
+                if (other != null && isNamed) {
+                    needs(target, meant)
+                    if (other == sourcePath.first()) abroadCheck(meant, name)
+                }
+            }
             val whole = absolute(meant) ?: continue
             val there = RtLexicalScope.resolve(place, name, RtPathResolver.namespaces(path), context)
             if (there.any { manager.areElementsEquivalent(it, meant) }) continue
@@ -389,6 +512,13 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val line = imported(name, meant) ?: (written(whole, target) + if (whole.last() != name) " as $name" else "")
             imports.getOrPut(target) { LinkedHashSet() } += "use $line;"
         }
+    }
+
+    /** What stays in the old crate and is named from the new one has to be `pub` with no limit. */
+    private fun abroadCheck(meant: PsiElement, name: String) {
+        if (meant is RtFile || meant is RtEnumVariant) return
+        val visibility = meant.node.findChildByType(RtElementTypes.VISIBILITY)?.text
+        if (visibility != "pub") refuse(RattleBundle.message("move.what.is.moved.uses.which.another.crate", name, sourcePath.first()))
     }
 
     /** What is private to a module is seen from it and from the modules in it. */
@@ -443,6 +573,10 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
             val inside = isMoved(element)
             val module = RtModules.containing(element)
             if (!inside && !isWithin(module, targetPath)) isUsedOutside = true
+            if (isAcross && !inside && crateOf(element)?.second != targetPath.first()) {
+                abroad += item as RtItem
+                needs(element, target)
+            }
             when {
                 element is RtUseTree -> reimport(element, written(path, element), !inside && module == target)
                 element is RtPath && (element.qualifier != null || element.isAbsolute) -> {
@@ -527,7 +661,16 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         val members = PsiTreeUtil.findChildrenOfType(item, RtNamedField::class.java).filter { PsiTreeUtil.getParentOfType(it, RtEnumVariant::class.java) == null } +
             PsiTreeUtil.findChildrenOfType(item, RtFunction::class.java).filter { (it.owner as? RtImplItem)?.let { impl -> impl.traitRef == null } == true }
         for (member in members) {
-            if (member.node.findChildByType(RtElementTypes.VISIBILITY) != null) continue
+            val visibility = member.node.findChildByType(RtElementTypes.VISIBILITY)?.text
+            if (isAcross && visibility != null && visibility != "pub") {
+                val user = ReferencesSearch.search(member, member.useScope).findAll().map { it.element }
+                    .firstOrNull { it.isPhysical && !isMoved(it) && crateOf(it)?.second != targetPath.first() }
+                if (user != null) {
+                    val where = Refactor.functionOf(user)?.name?.let { "'$it'" } ?: user.containingFile.name
+                    refuse(RattleBundle.message("move.is.private.and.would.no.longer.reach", (member as RtNamedElement).name, where))
+                }
+            }
+            if (visibility != null) continue
             val user = ReferencesSearch.search(member, member.useScope).findAll().map { it.element }
                 .firstOrNull { it.isPhysical && !isMoved(it) && !isWithin(RtModules.containing(it), targetPath) } ?: continue
             val where = Refactor.functionOf(user)?.name?.let { "'$it'" } ?: user.containingFile.name
