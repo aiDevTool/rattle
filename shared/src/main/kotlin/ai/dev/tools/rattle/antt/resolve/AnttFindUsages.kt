@@ -1,5 +1,7 @@
 package ai.dev.tools.rattle.antt.resolve
 
+import ai.dev.tools.rattle.lang.kindText
+import ai.dev.tools.rattle.lang.RattleKinds
 import ai.dev.tools.rattle.psi.RtLabelDecl
 import ai.dev.tools.rattle.antt.lexer.AnttLexer
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
@@ -98,8 +100,8 @@ class AnttFindUsagesProvider : FindUsagesProvider {
     override fun getHelpId(element: PsiElement): String? = null
 
     override fun getType(element: PsiElement): String = when (element) {
-        is AnttDefinedName -> element.kind
-        is AnttFile -> "module"
+        is AnttDefinedName -> element.kindText
+        is AnttFile -> RattleKinds.shown("module")
         else -> ""
     }
 

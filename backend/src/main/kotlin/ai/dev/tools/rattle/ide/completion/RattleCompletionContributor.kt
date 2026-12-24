@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.completion
 
+import ai.dev.tools.rattle.lang.kindText
 import ai.dev.tools.rattle.index.RtCratesIndex
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtBindingPat
@@ -381,7 +382,7 @@ class RattleCompletionContributor : CompletionContributor() {
                     builder = builder.withTypeText(element.node.getChildren(RtElementTypes.TYPES).firstOrNull()?.text?.replace(SPACES, " "))
                 is RtEnumVariant -> builder = builder.withTypeText(element.enum?.name)
                 is RtFile -> builder = builder.withIcon(AllIcons.Nodes.Package).withTypeText("crate")
-                is RtNamedElement -> builder = builder.withTypeText(element.kind)
+                is RtNamedElement -> builder = builder.withTypeText(element.kindText)
             }
             return builder
         }

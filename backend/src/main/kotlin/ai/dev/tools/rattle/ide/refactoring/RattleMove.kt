@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.refactoring
 
+import ai.dev.tools.rattle.lang.kindText
 import ai.dev.tools.rattle.ide.RattleBundle
 import ai.dev.tools.rattle.lang.RattleFileType
 import ai.dev.tools.rattle.lang.RattleLanguage
@@ -191,7 +192,7 @@ class RattleItemMover(private val project: Project, chosen: List<RtItem>, privat
         val named = moved.filterIsInstance<RtNamedElement>()
         for (item in named) {
             val twin = target.items.firstOrNull { it is RtNamedElement && it.name == item.name && it.node.elementType === item.node.elementType }
-            if (twin != null) refuse(RattleBundle.message("move.already.has.a", target.name, item.kind, item.name))
+            if (twin != null) refuse(RattleBundle.message("move.already.has.a", target.name, item.kindText, item.name))
         }
         for (module in moved.filterIsInstance<RtModDecl>()) fromModule(module)
         // A macro's rules name things where the macro is called, and its calls name it with no module.

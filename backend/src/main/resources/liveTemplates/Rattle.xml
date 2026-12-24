@@ -1,19 +1,19 @@
 <templateSet group="Rattle">
-  <template name="f" value="fn $NAME$($PARAMS$) {&#10;    $END$&#10;}" description="A function" toReformat="false" toShortenFQNames="false">
+  <template name="f" value="fn $NAME$($PARAMS$) {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.f" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="pf" value="pub fn $NAME$($PARAMS$) {&#10;    $END$&#10;}" description="A public function" toReformat="false" toShortenFQNames="false">
+  <template name="pf" value="pub fn $NAME$($PARAMS$) {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.pf" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="tf" value="#[total]&#10;pub fn $NAME$($PARAMS$) -&gt; $RESULT$&#10;    ensures { $ENSURES$ }&#10;{&#10;    $END$&#10;}" description="A total function with what it ensures" toReformat="false" toShortenFQNames="false">
+  <template name="tf" value="#[total]&#10;pub fn $NAME$($PARAMS$) -&gt; $RESULT$&#10;    ensures { $ENSURES$ }&#10;{&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.tf" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="RESULT" expression="" defaultValue="" alwaysStopAt="true"/>
@@ -22,7 +22,7 @@
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="rf" value="pub fn $NAME$($PARAMS$) -&gt; $RESULT$&#10;    requires { $REQUIRES$ }&#10;    ensures { $ENSURES$ }&#10;{&#10;    $END$&#10;}" description="A function with what it requires and ensures" toReformat="false" toShortenFQNames="false">
+  <template name="rf" value="pub fn $NAME$($PARAMS$) -&gt; $RESULT$&#10;    requires { $REQUIRES$ }&#10;    ensures { $ENSURES$ }&#10;{&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.rf" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="RESULT" expression="" defaultValue="" alwaysStopAt="true"/>
@@ -32,121 +32,121 @@
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="tfn" value="#[test]&#10;fn $NAME$() {&#10;    $END$&#10;}" description="A test" toReformat="false" toShortenFQNames="false">
+  <template name="tfn" value="#[test]&#10;fn $NAME$() {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.tfn" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="st" value="pub struct $NAME$ {&#10;    $END$&#10;}" description="A struct" toReformat="false" toShortenFQNames="false">
+  <template name="st" value="pub struct $NAME$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.st" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="sd" value="#[derive(Drop)]&#10;pub struct $NAME$ {&#10;    $END$&#10;}" description="A struct that may go out of scope" toReformat="false" toShortenFQNames="false">
+  <template name="sd" value="#[derive(Drop)]&#10;pub struct $NAME$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.sd" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="en" value="pub enum $NAME$ {&#10;    $END$&#10;}" description="An enum" toReformat="false" toShortenFQNames="false">
+  <template name="en" value="pub enum $NAME$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.en" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="im" value="impl $TYPE$ {&#10;    $END$&#10;}" description="An impl" toReformat="false" toShortenFQNames="false">
+  <template name="im" value="impl $TYPE$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.im" toReformat="false" toShortenFQNames="false">
     <variable name="TYPE" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="imt" value="impl $TRAIT$ for $TYPE$ {&#10;    $END$&#10;}" description="An impl of a trait" toReformat="false" toShortenFQNames="false">
+  <template name="imt" value="impl $TRAIT$ for $TYPE$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.imt" toReformat="false" toShortenFQNames="false">
     <variable name="TRAIT" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="TYPE" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="tr" value="pub trait $NAME$ {&#10;    $END$&#10;}" description="A trait" toReformat="false" toShortenFQNames="false">
+  <template name="tr" value="pub trait $NAME$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.tr" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="gu" value="ghost { from $MODULE$ use $NAMES$ };" description="Names of an AnTT module for the clauses" toReformat="false" toShortenFQNames="false">
+  <template name="gu" value="ghost { from $MODULE$ use $NAMES$ };" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.gu" toReformat="false" toShortenFQNames="false">
     <variable name="MODULE" expression="" defaultValue='"native.List"' alwaysStopAt="true"/>
     <variable name="NAMES" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="dd" value="#[derive(Drop)]" description="May go out of scope" toReformat="false" toShortenFQNames="false">
+  <template name="dd" value="#[derive(Drop)]" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.dd" toReformat="false" toShortenFQNames="false">
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="tg" value='#![targets("x86_64-linux")]' description="The targets that the goals hold for" toReformat="false" toShortenFQNames="false">
+  <template name="tg" value='#![targets("x86_64-linux")]' resource-bundle="messages.RattleBundle" key="livetemplate.rattle.tg" toReformat="false" toShortenFQNames="false">
     <context>
       <option name="RATTLE_ITEM" value="true"/>
     </context>
   </template>
-  <template name="ifl" value="if let $PATTERN$ = $VALUE$ {&#10;    $END$&#10;}" description="if let" toReformat="false" toShortenFQNames="false">
+  <template name="ifl" value="if let $PATTERN$ = $VALUE$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.ifl" toReformat="false" toShortenFQNames="false">
     <variable name="PATTERN" expression="" defaultValue='"Some(x)"' alwaysStopAt="true"/>
     <variable name="VALUE" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="whl" value="while let $PATTERN$ = $VALUE$ {&#10;    $END$&#10;}" description="while let" toReformat="false" toShortenFQNames="false">
+  <template name="whl" value="while let $PATTERN$ = $VALUE$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.whl" toReformat="false" toShortenFQNames="false">
     <variable name="PATTERN" expression="" defaultValue='"Some(x)"' alwaysStopAt="true"/>
     <variable name="VALUE" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="lel" value="let $PATTERN$ = $VALUE$ else {&#10;    $END$&#10;};" description="let else" toReformat="false" toShortenFQNames="false">
+  <template name="lel" value="let $PATTERN$ = $VALUE$ else {&#10;    $END$&#10;};" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.lel" toReformat="false" toShortenFQNames="false">
     <variable name="PATTERN" expression="" defaultValue='"Some(x)"' alwaysStopAt="true"/>
     <variable name="VALUE" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="fori" value="for $I$ in 0..$N$ {&#10;    $END$&#10;}" description="A loop over indices" toReformat="false" toShortenFQNames="false">
+  <template name="fori" value="for $I$ in 0..$N$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.fori" toReformat="false" toShortenFQNames="false">
     <variable name="I" expression="" defaultValue='"i"' alwaysStopAt="true"/>
     <variable name="N" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="fore" value="for $X$ in $ITEMS$ {&#10;    $END$&#10;}" description="A loop over items" toReformat="false" toShortenFQNames="false">
+  <template name="fore" value="for $X$ in $ITEMS$ {&#10;    $END$&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.fore" toReformat="false" toShortenFQNames="false">
     <variable name="X" expression="" defaultValue='"x"' alwaysStopAt="true"/>
     <variable name="ITEMS" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="whi" value="let mut $I$ = 0;&#10;while $I$ &lt; $N$ {&#10;    $END$&#10;    $I$ += 1;&#10;}" description="A while loop over indices" toReformat="false" toShortenFQNames="false">
+  <template name="whi" value="let mut $I$ = 0;&#10;while $I$ &lt; $N$ {&#10;    $END$&#10;    $I$ += 1;&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.whi" toReformat="false" toShortenFQNames="false">
     <variable name="I" expression="" defaultValue='"i"' alwaysStopAt="true"/>
     <variable name="N" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="mat" value="match $VALUE$ {&#10;    $PATTERN$ =&gt; $END$,&#10;}" description="match" toReformat="false" toShortenFQNames="false">
+  <template name="mat" value="match $VALUE$ {&#10;    $PATTERN$ =&gt; $END$,&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.mat" toReformat="false" toShortenFQNames="false">
     <variable name="VALUE" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="PATTERN" expression="" defaultValue='"_"' alwaysStopAt="true"/>
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="pr" value="prove! { $END$ };" description="A fact stated once for the goals after it" toReformat="false" toShortenFQNames="false">
+  <template name="pr" value="prove! { $END$ };" resource-bundle="messages.RattleBundle" key="livetemplate.rattle.pr" toReformat="false" toShortenFQNames="false">
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>
   </template>
-  <template name="pl" value='println!("$END$");' description="println!, which needs #[unconfined]" toReformat="false" toShortenFQNames="false">
+  <template name="pl" value='println!("$END$");' resource-bundle="messages.RattleBundle" key="livetemplate.rattle.pl" toReformat="false" toShortenFQNames="false">
     <context>
       <option name="RATTLE_STATEMENT" value="true"/>
     </context>

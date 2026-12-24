@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.resolve
 
+import ai.dev.tools.rattle.lang.kindText
 import ai.dev.tools.rattle.lexer.RattleLexer
 import ai.dev.tools.rattle.lexer.RtTokens
 import ai.dev.tools.rattle.psi.RtNamedElement
@@ -87,7 +88,7 @@ class RattleFindUsagesProvider : FindUsagesProvider {
 
     override fun getHelpId(element: PsiElement): String? = null
 
-    override fun getType(element: PsiElement): String = (element as? RtNamedElement)?.kind.orEmpty()
+    override fun getType(element: PsiElement): String = (element as? RtNamedElement)?.kindText.orEmpty()
 
     override fun getDescriptiveName(element: PsiElement): String = (element as? RtNamedElement)?.name.orEmpty()
 

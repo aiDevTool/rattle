@@ -1,5 +1,7 @@
 package ai.dev.tools.rattle.ide.completion
 
+import ai.dev.tools.rattle.lang.kindText
+import ai.dev.tools.rattle.lang.RattleKinds
 import ai.dev.tools.rattle.antt.resolve.AnttResolveContext
 import ai.dev.tools.rattle.antt.resolve.AnttResolver
 import ai.dev.tools.rattle.ide.RattleBundle
@@ -78,7 +80,7 @@ class RattleClauseCompletionContributor : CompletionContributor() {
                         for ((name, elements) in RtContainers.allMembers(target, context, associated = false)) {
                             val element = elements.first()
                             if (element is RtFunction) continue
-                            add(name, element, (element as? RtNamedElement)?.kind, 0.0)
+                            add(name, element, (element as? RtNamedElement)?.kindText, 0.0)
                         }
                     }
                 }
@@ -97,14 +99,14 @@ class RattleClauseCompletionContributor : CompletionContributor() {
         if (type === RtElementTypes.GHOST_FIELD) {
             // A type's invariant is about its fields.
             for (field in PsiTreeUtil.getChildrenOfTypeAsList(holder.parent, RtNamedElement::class.java)) {
-                if (field !== holder && field.node.elementType === RtElementTypes.NAMED_FIELD) field.name?.let { add(it, field, "field", 5.0) }
+                if (field !== holder && field.node.elementType === RtElementTypes.NAMED_FIELD) field.name?.let { add(it, field, RattleKinds.shown("field"), 5.0) }
             }
         } else {
             for ((name, elements) in RtLexicalScope.visible(block, RtNamespace.VALUES_ONLY, context)) {
                 val element = elements.firstOrNull { it is RtBindingPat } ?: continue
                 // How the clause sees it: a `u8` as a `ℕ`, and what a `&mut` points to as `x.old` and `x.new`.
                 val seen = RtClauseView.ofVariable(RtTyping.typeOfBinding(element as RtBindingPat, context)).render(name)
-                add(name, element, seen ?: "parameter".takeIf { element.kind == "parameter" } ?: "variable", 5.0)
+                add(name, element, seen ?: element.kindText, 5.0)
             }
             val function = PsiTreeUtil.getParentOfType(block, RtFunction::class.java)
             if (function?.selfParameter != null) add("self", null, RattleBundle.message("clause.completion.contributor.the.receiver"), 5.0)

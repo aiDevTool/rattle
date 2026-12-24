@@ -1,5 +1,6 @@
 package ai.dev.tools.rattle.ide.antt
 
+import ai.dev.tools.rattle.lang.kindText
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.project.AnttProjects
 import ai.dev.tools.rattle.antt.psi.AnttDefinedName
@@ -203,7 +204,7 @@ object AnttLookups {
         builder = when (element) {
             is AnttDefinedName -> {
                 val type = (element.parent as? AnttSignature)?.type?.text?.replace(SPACES, " ")
-                builder.withIcon(element.icon).withTypeText(typeText ?: type?.let { if (it.length > 50) it.take(47) + "…" else it } ?: element.kind)
+                builder.withIcon(element.icon).withTypeText(typeText ?: type?.let { if (it.length > 50) it.take(47) + "…" else it } ?: element.kindText)
             }
             is AnttFile -> builder.withIcon(AllIcons.Nodes.Package).withTypeText(typeText ?: "module")
             else -> builder.withTypeText(typeText)

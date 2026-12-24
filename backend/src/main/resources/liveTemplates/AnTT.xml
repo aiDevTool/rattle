@@ -1,10 +1,10 @@
 <templateSet group="AnTT">
-  <template name="imports" value="from Prim.Native.Nat use suc, zero&#10;from RattleGenerated.Prelude use&#10;    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,&#10;    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&amp;&amp;◌, ◌*◌, ◌*ℤ◌, ◌++◌,&#10;    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌&lt;◌, ◌&lt;ℤ◌, ◌&gt;◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌&#10;from Rattle.core.specs.Lemmas.Unsafe.Elements use&#10;    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,&#10;    swap_permutes, take_next&#10;from native.List use&#10;    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set&#10;from std.List use Perm, append-nil, append_assoc, map, reverse&#10;use std.List.Perm&#10;from std.Path use ap, subst, sym, ◌∙◌&#10;$END$" description="The imports that a file of specs or proofs for Rattle starts with" toReformat="false" toShortenFQNames="false">
+  <template name="imports" value="from Prim.Native.Nat use suc, zero&#10;from RattleGenerated.Prelude use&#10;    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,&#10;    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&amp;&amp;◌, ◌*◌, ◌*ℤ◌, ◌++◌,&#10;    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌&lt;◌, ◌&lt;ℤ◌, ◌&gt;◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌&#10;from Rattle.core.specs.Lemmas.Unsafe.Elements use&#10;    at_back, at_bound, at_front, at_set, at_set_other, at_set_same, at_take, drop_next, has_some,&#10;    swap_permutes, take_next&#10;from native.List use&#10;    elements, get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or, lengths, replicate, set&#10;from std.List use Perm, append-nil, append_assoc, map, reverse&#10;use std.List.Perm&#10;from std.Path use ap, subst, sym, ◌∙◌&#10;$END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.imports" toReformat="false" toShortenFQNames="false">
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="spec" value="abbrev pub $NAME$ : $TYPE$&#10;$NAME$ $ARGS$ = $END$" description="A definition that clauses can name" toReformat="false" toShortenFQNames="false">
+  <template name="spec" value="abbrev pub $NAME$ : $TYPE$&#10;$NAME$ $ARGS$ = $END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.spec" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="TYPE" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="ARGS" expression="" defaultValue="" alwaysStopAt="true"/>
@@ -12,7 +12,7 @@
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="lemma" value="pub $NAME$ : $FACT$&#10;$NAME$ $ARGS$ = $END$" description="A lemma" toReformat="false" toShortenFQNames="false">
+  <template name="lemma" value="pub $NAME$ : $FACT$&#10;$NAME$ $ARGS$ = $END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.lemma" toReformat="false" toShortenFQNames="false">
     <variable name="NAME" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="FACT" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="ARGS" expression="" defaultValue="" alwaysStopAt="true"/>
@@ -20,40 +20,40 @@
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="invariants" value="from RattleGenerated.Prelude use ThisTarget&#10;mod invariants ⦃this_target : ThisTarget⦄ where&#10;&#10;from Rattle.$CRATE$.crate.given use $FUNCTION$-given&#10;$END$" description="The head of proofs/Invariants.antt" toReformat="false" toShortenFQNames="false">
+  <template name="invariants" value="from RattleGenerated.Prelude use ThisTarget&#10;mod invariants ⦃this_target : ThisTarget⦄ where&#10;&#10;from Rattle.$CRATE$.crate.given use $FUNCTION$-given&#10;$END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.invariants" toReformat="false" toShortenFQNames="false">
     <variable name="CRATE" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="FUNCTION" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="given" value="abbrev pub $FUNCTION$ {𝓁} : $FUNCTION$-given {𝓁, _}&#10;$FUNCTION$ = record {&#10;  loop-$LOOP$ = λ now. $END$;&#10;}" description="The invariants of a function's loops" toReformat="false" toShortenFQNames="false">
+  <template name="given" value="abbrev pub $FUNCTION$ {𝓁} : $FUNCTION$-given {𝓁, _}&#10;$FUNCTION$ = record {&#10;  loop-$LOOP$ = λ now. $END$;&#10;}" resource-bundle="messages.RattleBundle" key="livetemplate.antt.given" toReformat="false" toShortenFQNames="false">
     <variable name="FUNCTION" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="LOOP" expression="" defaultValue='"i"' alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="measure" value="loop-$LOOP$-measure = λ now. $END$;" description="What a loop makes smaller" toReformat="false" toShortenFQNames="false">
+  <template name="measure" value="loop-$LOOP$-measure = λ now. $END$;" resource-bundle="messages.RattleBundle" key="livetemplate.antt.measure" toReformat="false" toShortenFQNames="false">
     <variable name="LOOP" expression="" defaultValue='"i"' alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="proofs" value="from RattleGenerated.Prelude use ThisTarget&#10;mod proofs ⦃this_target : ThisTarget⦄ where&#10;&#10;from Rattle.core.specs.Lemmas.Auto use auto&#10;from Rattle.$CRATE$.crate.needs use $GOAL$-goal&#10;&#10;pub ruleset default_tactic = (auto)&#10;$END$" description="The head of proofs/Lib.antt" toReformat="false" toShortenFQNames="false">
+  <template name="proofs" value="from RattleGenerated.Prelude use ThisTarget&#10;mod proofs ⦃this_target : ThisTarget⦄ where&#10;&#10;from Rattle.core.specs.Lemmas.Auto use auto&#10;from Rattle.$CRATE$.crate.needs use $GOAL$-goal&#10;&#10;pub ruleset default_tactic = (auto)&#10;$END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.proofs" toReformat="false" toShortenFQNames="false">
     <variable name="CRATE" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="GOAL" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="goal" value="pub $GOAL$ {𝓁} : $GOAL$-goal {𝓁}&#10;$GOAL$ known = $END$" description="An answer to a goal" toReformat="false" toShortenFQNames="false">
+  <template name="goal" value="pub $GOAL$ {𝓁} : $GOAL$-goal {𝓁}&#10;$GOAL$ known = $END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.goal" toReformat="false" toShortenFQNames="false">
     <variable name="GOAL" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="cases" value="let cases : ($LEFT$) ⊎ ($RIGHT$) = omega in&#10;elim cases [ inl $L$ ↦ $END$ | inr $R$ ↦ _ ]" description="Split on numbers, with omega proving the cases" toReformat="false" toShortenFQNames="false">
+  <template name="cases" value="let cases : ($LEFT$) ⊎ ($RIGHT$) = omega in&#10;elim cases [ inl $L$ ↦ $END$ | inr $R$ ↦ _ ]" resource-bundle="messages.RattleBundle" key="livetemplate.antt.cases" toReformat="false" toShortenFQNames="false">
     <variable name="LEFT" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="RIGHT" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="L" expression="" defaultValue='"lt"' alwaysStopAt="true"/>
@@ -62,7 +62,7 @@
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="step" value="let $STEP$ : $FACT$ = grind_qf only ($FACTS$) in&#10;$END$" description="A typed step with just its facts" toReformat="false" toShortenFQNames="false">
+  <template name="step" value="let $STEP$ : $FACT$ = grind_qf only ($FACTS$) in&#10;$END$" resource-bundle="messages.RattleBundle" key="livetemplate.antt.step" toReformat="false" toShortenFQNames="false">
     <variable name="STEP" expression="" defaultValue='"step"' alwaysStopAt="true"/>
     <variable name="FACT" expression="" defaultValue="" alwaysStopAt="true"/>
     <variable name="FACTS" expression="" defaultValue="" alwaysStopAt="true"/>
@@ -70,7 +70,7 @@
       <option name="ANTT" value="true"/>
     </context>
   </template>
-  <template name="branch" value="elim known.$JOIN$.branch [ inl way ↦ $END$ | inr way ↦ _ ]" description="Split on the way an if or a match went" toReformat="false" toShortenFQNames="false">
+  <template name="branch" value="elim known.$JOIN$.branch [ inl way ↦ $END$ | inr way ↦ _ ]" resource-bundle="messages.RattleBundle" key="livetemplate.antt.branch" toReformat="false" toShortenFQNames="false">
     <variable name="JOIN" expression="" defaultValue="" alwaysStopAt="true"/>
     <context>
       <option name="ANTT" value="true"/>
