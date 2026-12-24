@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-24
+
+### Added
+
+- Move takes items to a file of another crate. What is named across the two crates becomes `pub`, `crate::`
+  in the moved code is written with the old crate's name, and each crate gets the other among the `deps`
+  of its `BUILD.bazel` if it now names it. The move is refused if two crates would need each other, if
+  what stays is not `pub`, and for a module with its files or a `macro_rules!`.
+- Tools | Read Rattle's Output from a File: what `rattle` or Bazel printed on another machine is shown in
+  the Rattle Goals window and in the code, as after a check.
+- Duplicates: operands of `+`, `*`, `&`, `|`, `^`, `==`, `!=`, `&&` and `||` that changed places are the
+  same code.
+
+### Fixed
+
+- Remote Development: brackets are paired, a doc comment goes on after Enter and AnTT symbols are typed in
+  the client. The handlers were registered for the client alone, which gives the keys to the host.
+
 ## [0.8.2] - 2026-12-24
 
 ### Added
