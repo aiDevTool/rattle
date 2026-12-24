@@ -1,0 +1,11 @@
+/// Doc
+fn take() {}
+fn f() {
+    let v: Vec = make();
+    let w: Vec = make();
+}
+fn half(n: u8) -> u8
+    ensures { f  }
+{
+    n / 2
+}

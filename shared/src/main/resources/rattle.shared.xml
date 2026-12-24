@@ -25,6 +25,12 @@
         <lang.braceMatcher language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttBraceMatcher"/>
         <lang.quoteHandler language="Rattle" implementationClass="ai.dev.tools.rattle.editor.RattleQuoteHandler"/>
         <lang.quoteHandler language="AnTT" implementationClass="ai.dev.tools.rattle.editor.AnttQuoteHandler"/>
+        <!-- What answers a key that is typed is here, and so on both sides of Remote Development: the client
+             of 2026.2 gives the keys of a file of a plugin's language to the host. -->
+        <typedHandler implementation="ai.dev.tools.rattle.editor.AnttSymbolTypedHandler"/>
+        <typedHandler implementation="ai.dev.tools.rattle.editor.RattleTypedHandler" order="first"/>
+        <backspaceHandlerDelegate implementation="ai.dev.tools.rattle.editor.RattleBackspaceHandler"/>
+        <enterHandlerDelegate implementation="ai.dev.tools.rattle.editor.RattleDocEnterHandler" order="first"/>
 
         <fileBasedIndex implementation="ai.dev.tools.rattle.index.RtNamesIndex"/>
         <fileBasedIndex implementation="ai.dev.tools.rattle.index.RtCratesIndex"/>

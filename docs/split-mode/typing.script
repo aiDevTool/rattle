@@ -1,0 +1,13 @@
+%openFile src/lib.rt
+%goto 1 8
+%pressKey ENTER
+%delayType 100|more
+%goto 3 8
+%delayType 100|<T
+%goto 5 15
+%delayType 100|<u8>
+%goto 6 15
+%delayType 100|<
+%pressKey BACKSPACE
+%goto 9 17
+%delayType 100|(x

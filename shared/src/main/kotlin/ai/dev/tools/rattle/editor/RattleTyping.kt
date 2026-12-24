@@ -1,4 +1,4 @@
-package ai.dev.tools.rattle.frontend
+package ai.dev.tools.rattle.editor
 
 import ai.dev.tools.rattle.antt.lexer.AnttTokens
 import ai.dev.tools.rattle.antt.psi.AnttFile

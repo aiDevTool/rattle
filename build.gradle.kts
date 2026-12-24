@@ -76,3 +76,16 @@ intellijPlatform {
         }
     }
 }
+
+// The check of typing in the client of Remote Development (docs/PLAN.md, M5): the host opens a project, and the
+// client runs a script of the bundled Performance Testing plugin that types in it.
+//   ./gradlew runIdeBackend -Prattle.split.project=DIR
+//   ./gradlew runIdeFrontend -Prattle.split.script=FILE
+tasks.named<org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask>("runIdeBackend") {
+    providers.gradleProperty("rattle.split.project").orNull?.let { project ->
+        argumentProviders.add(CommandLineArgumentProvider { listOf(project) })
+    }
+}
+tasks.named<org.jetbrains.intellij.platform.gradle.tasks.RunIdeTask>("runIdeFrontend") {
+    providers.gradleProperty("rattle.split.script").orNull?.let { jvmArgs("-Dtestscript.filename=$it") }
+}

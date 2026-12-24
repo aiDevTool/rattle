@@ -1,4 +1,4 @@
-package ai.dev.tools.rattle.frontend
+package ai.dev.tools.rattle.editor
 
 import ai.dev.tools.rattle.antt.editor.AnttSymbolInput
 import ai.dev.tools.rattle.antt.editor.AnttSymbols
